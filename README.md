@@ -20,6 +20,21 @@ The page is always honest about its own reach. Anything not plugged in is shown 
 
 This is an open design proposal and a clickable demo. Nothing here is incorporated, signed, or binding. The demo uses illustrative sample data only. The hardest technical, legal, and geopolitical problems are intentionally left open for others to solve: see [Open Questions for Society](docs/OPEN_QUESTIONS_FOR_SOCIETY.md).
 
+## How This Fits Existing Proposals
+
+Recent public discussions, including on LessWrong, have focused mostly on the *enforcement* side of pacing frontier AI:
+
+- [Cryptographic chip licensing and FlexHEGs](https://www.lesswrong.com/posts/ywrgeAPMn83FxzFBk/how-could-the-us-and-china-verifiably-slow-ai)
+- [TEEs for privacy-preserving monitoring in AI governance](https://www.lesswrong.com/posts/kauQxzfS7fT5yHN8C/on-tees-for-privacy-preserving-monitoring-in-ai-governance)
+- [Dead-switches as AI safety tools](https://www.lesswrong.com/posts/6zQTpEdEqWpGgcfyZ/dead-switches-as-ai-safety-tools)
+- [The "hardwired pause"](https://www.lesswrong.com/posts/jT272BNHFzgAR5u2m/hardwired-pause-should-likely-be-your-favorite-pause-plan)
+- [GPU shutdown treaties](https://www.lesswrong.com/posts/hbyZ4enqC9PpBwPuz/shut-it-all-down-is-currently-the-best-option-for-an)
+- [California OES shutdown powers](https://www.lesswrong.com/posts/S4epyDcpw9nZrLAxq/how-should-california-oes-use-shutdown-powers)
+
+Meanwhile, [civic-movement proposals](https://www.lesswrong.com/posts/aoqhszdEWqcFWbnda/existential-ai-safety-needs-an-effective-social-movement) point out that technical pause mechanisms still need a legible public mandate.
+
+Project RSI Alignment does not try to replace hardware or statutory enforcement. It focuses on the **civic interface and 24-hour lease-renewal layer** that can sit *above* whatever enforcement rail wins: contractual performance bonds early on; cryptographic chip licenses, FlexHEGs, TEEs, or statutory shutdown powers later. The lease rail is meant to be enforcement-agnostic, and it never asks labs for model weights or trade secrets. Whether a software or contractual layer can carry any binding force on its own, or only as a front-end to hardware or statutory enforcement, is an open question (see [E6](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)).
+
 ## Quick start
 
 The demo is a single standalone file with no dependencies and no network calls.
