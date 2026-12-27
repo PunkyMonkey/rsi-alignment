@@ -1,0 +1,210 @@
+# Architecture Specification
+
+Project RSI Alignment - unified specification of the Public View, the Industry / Plug-In Rail, and the neutral founding coalition.
+
+Status: open design proposal. Nothing described here is built, incorporated, signed, or binding. Unresolved problems are collected in [OPEN_QUESTIONS_FOR_SOCIETY.md](OPEN_QUESTIONS_FOR_SOCIETY.md).
+
+## Overview
+
+| Part | Purpose | Core idea |
+|---|---|---|
+| 1. Public View | Tell ordinary people what just became available, and give verified humans a real say | One-line breakthrough cards, an adaptive Details drawer, and a binding Proof-of-Personhood ON/OFF switch |
+| 2. Industry / Plug-In Rail | Make the public switch actually bite for participants, without exposing trade secrets | The Civic Lease Rail: 24-hour leases that renew only while verified humans say ON |
+| 3. Neutral Founding Coalition | Create an institution nobody can buy, and real leverage that turns pledges into binding plug-in | The Buyer's Covenant: neutral legal home, barred industry seats, buyer procurement as the wedge |
+
+---
+
+## Part 1 - Public View
+
+### 1.1 One-line breakthrough headline cards
+
+The front of the Public View leads with concrete breakthroughs society can actually use, not abstract status words.
+
+- Each card is **one line**: the breakthrough in plain English, plus access and price. Example: "Universal Cancer Cure - $10 Clinic".
+- A single **Details** button opens the detail drawer.
+- No jargon, charts, scores, or feeds on the front.
+- Headline rules: 60 characters or fewer, no unverified superlatives, access and price required.
+- A lab's draft headline is held back until an independent evaluator marks the claim verified against real-world outcome records. Unverified headlines never reach the front card.
+
+### 1.2 Adaptive Details drawer
+
+Behind **Details**, the same verified record can be shown in the style that suits the reader. The presentation is chosen for the reader, never controlled by the submitting lab.
+
+| Style | What the reader sees |
+|---|---|
+| **A - Breakthrough Bulletin** | A short plain-language bulletin of what was verified, plus a rare **Red Safety Hold** banner if an independent evaluator has flagged a safety concern |
+| **B - Two Lanes** | Two clearly separated lanes: **Drops** (new breakthroughs now available) and **Safety Pauses** (rollouts paused for review) |
+| **D - Countdown to Unlock** | A milestone view: the next unlock, progress stage, expected window, and gates remaining |
+
+Every detail view names the independent evaluator's signed verdict and links to the public summary. Confidential evaluation material stays with the evaluator.
+
+### 1.3 Binding Proof-of-Personhood public switch
+
+The public switch is a real, binding control for participating parties, not a preference or a placebo.
+
+- **Verified humans only.** Before a vote counts, the system verifies that the voter is a real, unique human, in a privacy-preserving way (see 2.1).
+- **ON:** verified breakthroughs keep rolling out for participants, and users are notified of new unlocks.
+- **OFF:** when verified human consensus turns OFF under the published threshold rule, participating labs and compute providers actually pause the covered rollout.
+- **Honest limits:** the switch has no effect on anyone who has not plugged in, and the page says so beside the switch.
+
+### 1.4 Notices
+
+Outward-facing alerts use the consistency of an emergency alert format without the alarm tone: calm wording, a fixed field order, the breakthrough, access and price, and a Details link. Alerts are also available through routes that do not require a smartphone, such as text message or print.
+
+---
+
+## Part 2 - Industry / Plug-In Rail: the Civic Lease Rail
+
+Participating labs and compute providers hold short operating permits ("leases") that renew only while verified humans say ON. When the vote flips OFF, renewals stop and covered rollouts stop automatically. A permission that expires unless renewed fails closed; a revocation list can be ignored.
+
+### 2.1 Proof of Personhood
+
+- **Use credentials people already have:** national or regional mobile ID and eID, regulated identity checks, bank-grade identity verification, or in-person civic sign-up at libraries, universities, and civic nonprofits.
+- **No name or face handed over.** Built on selective, unlinkable disclosure standards (W3C Verifiable Credentials, ISO/IEC 18013-5 mobile credentials). The institution stores no names, faces, biometrics, ID numbers, or network histories.
+- **One human, one vote per day.** Each 24-hour voting period stores only a period-specific nullifier that blocks a second ballot and cannot be linked across days.
+- **No single issuer dominates:** no issuer may represent more than 20% of active credentials in the binding tally; sudden registration spikes trigger an issuer-level review.
+- **Liveness:** flipping the switch requires a device user-presence check and a fresh challenge, without capturing biometrics.
+- **Inclusion:** in-person civic events and limited vouching by already verified humans help people without digital credentials. Unverified accounts may take part in a visibly separate, non-binding public pulse.
+
+### 2.2 OFF means a real stop: 24-hour leases
+
+- **No single kill switch.** Leases are issued by a threshold authority of 12 independent signers in four equal groups. While ON holds, renewals are signed automatically. When the audited tally crosses the OFF rule, signers are protocol-bound to withhold renewal.
+- **24-hour leases**, renewed every 6 hours while ON. Covered rollouts and public deployment endpoints pause or return to the last cleared baseline within the lease window. Isolated safety evaluation, defensive monitoring, and rollback environments stay operational.
+- **Dead-man's-switch lapse rule:** if the signed ON signal goes missing past a visible grace period, leases lapse automatically. Silence fails closed.
+- **Binding tiers, labelled per participant:** none (not plugged in), contract only, gateway lease enforced by the cloud or API provider, statute in an enacting jurisdiction, and prospective hardware leases. Each record states exactly what makes its pause binding, and never claims binding force where none exists.
+
+### 2.3 Where the pause bites
+
+Leases are bound to **both**:
+
+1. **Registered releases** and deployment services, checked by independent evaluators; and
+2. **Compute-level capacity categories** at the provider.
+
+Binding at the compute layer means renaming or relabelling a product ("research preview", "internal tool", a partner-branded endpoint) cannot dodge a pause.
+
+### 2.4 Thresholds and rule changes
+
+- **Pause:** OFF triggers only if, for two consecutive 24-hour periods, verified turnout exceeds the published floor (about 15% of the active verified pool) and OFF reaches at least **60%** of votes cast.
+- **Restart (symmetric):** a pause ends only when its timer has run and ON reaches at least **60%** for two consecutive periods, the same bar OFF needed to pause, and any Red Safety Hold has been cleared by a fresh signed evaluator conclusion.
+- **Pause length:** a first pause lasts 7 days; a repeat within 30 days lasts 30 days with a mandatory independent re-audit.
+- **Rule changes:** any change to the threshold rules requires **citizen ratification** by verified humans.
+
+### 2.5 Verification and the honest coverage strip
+
+- An append-only public transparency log records every lease, voting-period result, and evaluator signature, and anyone can mirror it.
+- Outside auditors probe covered public endpoints to confirm they actually halt or downgrade within 24 hours of lease expiry. A mismatch triggers an automatic breach badge.
+- A permanent **coverage strip** beside the switch shows the share of frontier compute the switch actually reaches, in three buckets:
+  - **LIVE TESTED** - plugged in, and an outside auditor has watched the pause work.
+  - **NOT PLUGGED IN - OFF SWITCH DOES NOT APPLY** - unsigned labs and providers.
+  - **SOVEREIGN-EXEMPT - OFF SWITCH DOES NOT APPLY** - capacity carved out by a government order, removed from the covered figure and shown publicly.
+
+### 2.6 Low-friction plug-in, zero trade secrets
+
+Labs submit one small signed record per release: a headline of 60 characters or fewer, access and price, and detail text for the three detail styles. The rail never ingests model weights, training data, architectures, or unreleased roadmaps.
+
+Illustrative record (example values only):
+
+```json
+{
+  "record_id": "CLR-2027-00419",
+  "schema_version": "1.0",
+  "submitted_at": "2027-03-14T08:00:00Z",
+  "binding_status": {
+    "tier": "GATEWAY_LEASE",
+    "lease_expires_at": "2027-03-15T08:00:00Z"
+  },
+  "front_card": {
+    "headline": "Universal Cancer Cure",
+    "access_summary": "Clinic access",
+    "price_display": "$10",
+    "verification_status": "VERIFIED"
+  },
+  "detail_views": {
+    "bulletin": "Independent evaluators confirmed the published outcome before release.",
+    "lane": "DROP",
+    "countdown": { "milestone": "Full clinic rollout", "stage": "3 of 4" }
+  },
+  "evaluator_conclusion": {
+    "verdict": "PASS",
+    "public_summary_hash": "sha256:...",
+    "confidential_dossier_ref": "held-by-evaluator"
+  },
+  "signatures": ["lab", "evaluator", "compute_provider", "lease_authority"]
+}
+```
+
+Who signs what: the lab signs card metadata; the evaluator signs claim accuracy, verdict, and any safety hold; the compute provider signs enrollment and lease enforcement; the lease authority signs that the period is ON and the lease is valid. No signer can forge another's attestation. Evaluators inspect confidential material privately and publish only a signed verdict.
+
+---
+
+## Part 3 - Neutral Founding Coalition: the Buyer's Covenant
+
+Frontier labs will not voluntarily bind themselves to an external OFF switch. A decade of voluntary safety pledges shows that signatures without a chokepoint, an independent verifier, and a consequence for breach do not change behavior. Binding force has to come from gates the industry does not control, plus verification that counts only what an outside auditor has watched actually stop.
+
+### 3.1 Uncapturable legal home
+
+Two bodies with separate jobs, neither with owners or shareholders:
+
+- A **Swiss foundation** holds the mission, the public page, the vote, and the standard.
+- A **Dutch stichting** holds the contracts, performance bonds, and enforcement rights. It must enforce when written triggers are met and cannot waive a breach. Disputes go to neutral arbitration, enforceable in most major economies under the existing New York Convention, so no new treaty is needed.
+
+### 3.2 Who is in, and who is barred
+
+- **Founding members:** consumer, civil-liberties, labor, and disability organizations; universities and scientific academies; independent evaluators with no lab ownership; public-interest technologists; and anchor buyers such as hospital groups, universities, cities, and pension administrators. **Buyers bring leverage, not governance:** they get no seats.
+- **Barred from seats, funding, and operations:** frontier labs, compute providers, leading chip suppliers, their affiliates and trade bodies; anyone holding more than 1% of such a company; governments as funders or operators; political parties. Labs may comment publicly on drafts, on the published record, with no vote.
+
+### 3.3 The 12-seat council
+
+| Feature | Rule |
+|---|---|
+| Composition | Four equal groups of three: civic and public-interest bodies, independent evaluators, jurisdictional regulators, technical and academic trustees |
+| Selection | Open nomination, published conflict screening, then a lottery among qualified candidates |
+| Limits | At most two seats per country; one three-year term; staggered rotation |
+| Quorum | 8 of 12 to confirm the verified vote; signers have no discretion over the outcome |
+| Removal | By 7 of the other 11, or by citizen recall |
+| Vacancies | Shown as vacant, never filled with lookalikes; no binding lease begins until all 12 seats are filled |
+
+**Funding:** capped at 5% per source and 30% per category. Labs, compute providers, and governments contribute nothing. Launch requires 24 months of operating funds committed from at least 20 sources. Penalties are paid to affected buyers, never to the institution.
+
+### 3.4 The binding wedge: buyer procurement
+
+Anchor buyers (a starting target of at least 25 buyers covering $2 billion or more per year in AI and cloud spending) write the Civic Lease clause into purchasing contracts. This pushes leases down onto compute providers; insurers and lenders can reinforce it later.
+
+- **Lease clause:** the supplier keeps registered releases and frontier-capacity categories under live 24-hour leases, and its compute providers sign the same terms.
+- **Snap-in clause:** obligations go live only once at least two competing labs and 20% of frontier compute are live, so nobody pauses alone.
+- **No-substitution clause:** during a verified pause, buyers do not move the paused work to an unsigned supplier.
+- **Anti-dodge test:** another scheme counts as equivalent only if it has all five of: a pause trigger outside industry and government control; coverage of compute as well as releases; automatic lapse when authorization is missing; independent pause drills with public results; and contractual or statutory remedies for breach.
+- **Scope of a pause:** new releases and registered frontier capacity. Existing services that hospitals or other critical users depend on are not shut off.
+- **Competition law** is a real gate: buyers decide individually, share no price information, and stay free to leave; suppliers sign bilateral contracts with the stichting. Competition counsel and authorities must clear the design before activation.
+
+### 3.5 Verification before any stamp
+
+- Coverage is counted in three separate numbers: pledged, signed, and **live and tested**. Only live and tested appears as coverage.
+- **No stamp on signature.** A participant counts as live only after an outside auditor has witnessed a lapse test, repeated at least quarterly, performed by a rotated auditor the auditee does not pay. Unconfirmed capacity is shown as uncovered, never as pending.
+- Coverage of the highest frontier compute tier is published separately, so broad coverage of less consequential capacity cannot hide an uncovered frontier.
+- One auditor-confirmed unleased delivery during an OFF window strips a provider's plugged status across all tiers, automatically, with no discretion to waive.
+
+### 3.6 An honest Day 1 and rollout
+
+On Day 1 the page says plainly: **"Public switch: not yet binding. Coverage: 0%."** It is still useful, because it delivers the breakthrough headlines, access, and price.
+
+| Stage | Exit condition |
+|---|---|
+| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed a pause drill |
+| Stage 1 - First binding wedge (months 9-24) | At least 20% of frontier compute live and tested; at least two competing labs and two providers bound; published drills passed |
+| Stage 2 - Majority coverage (months 24-48) | At least 60% live and tested for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions |
+
+**24-month honesty rule:** if 20% is not live and tested by month 24, the page drops the word "binding" from its future promise. Reaching very broad global coverage will likely require domestic law.
+
+The lead design's own estimate: about 30% odds of reaching 20% live coverage within 24 months, and about 12% of reaching 60% within 48 months.
+
+---
+
+## Design principles
+
+1. **Breakthroughs first.** People should see what they can actually use.
+2. **Real, not placebo.** A public switch must do what it says, or say plainly that it does not yet.
+3. **Trust, but verify.** Only independently witnessed stops count.
+4. **Honest about limits.** Show who is not covered, right beside the switch.
+5. **Open protocol, private secrets.** Publish the rules and the loopholes; keep capabilities, keys, personal data, and trade secrets private.
+6. **Neutral.** No lab, company, or government controls the institution.
