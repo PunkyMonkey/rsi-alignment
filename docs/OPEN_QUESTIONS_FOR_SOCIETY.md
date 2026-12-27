@@ -147,9 +147,9 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 - **Good answer:** a launch plan that is honest, useful, and builds a real verified electorate.
 
 ### E6. What happens if the wedge fails?
-- **Why it matters:** an institution should not stay "almost binding" forever.
-- **Current proposal:** if 20% is not live and tested by month 24, the page drops the word "binding".
-- **Good answer:** clear failure criteria and a graceful path to a public-information role.
+- **Why it matters:** an institution should not stay "almost binding" forever. There is also real skepticism that software or contractual governance can bind anyone before hardware-enabled mechanisms ([FlexHEGs and cryptographic chip licensing](https://www.lesswrong.com/posts/ywrgeAPMn83FxzFBk/how-could-the-us-and-china-verifiably-slow-ai)) or statutory shutdown powers exist.
+- **Current proposal:** if 20% is not live and tested by month 24, the page drops the word "binding". The lease rail is designed to sit above whatever enforcement rail wins, starting with contractual bonds.
+- **Good answer:** clear failure criteria and a graceful path to a public-information role, plus a direct answer on sequencing: is a software or contractual standalone wedge worth building first, or does this layer only make sense as a civic front-end to hardware-enabled enforcement (FlexHEGs or cryptographic chip licensing) or statutory shutdown powers?
 
 ---
 

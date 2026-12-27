@@ -135,6 +135,18 @@ Illustrative record (example values only):
 
 Who signs what: the lab signs card metadata; the evaluator signs claim accuracy, verdict, and any safety hold; the compute provider signs enrollment and lease enforcement; the lease authority signs that the period is ON and the lease is valid. No signer can forge another's attestation. Evaluators inspect confidential material privately and publish only a signed verdict.
 
+### 2.7 Prior Art & Interoperability with Enforcement Rails
+
+The 24-hour Civic Lease Rail is designed to be **enforcement-agnostic**. It defines *who* decides (verified humans, through the public switch), *when* a covered rollout must pause (lease non-renewal), and *how* that decision is recorded and audited. It does not prescribe *what physically or legally forces* a participant to comply. That binding force can come from different enforcement rails, and the binding tier labelled on each participant's record (see 2.2) states which one applies:
+
+- **Contractual rails (early stage):** buyer procurement clauses, performance bonds, and arbitration, as described in Part 3.
+- **Hardware-enabled rails:** [cryptographic chip licensing and FlexHEGs](https://www.lesswrong.com/posts/ywrgeAPMn83FxzFBk/how-could-the-us-and-china-verifiably-slow-ai), [TEEs for privacy-preserving monitoring](https://www.lesswrong.com/posts/kauQxzfS7fT5yHN8C/on-tees-for-privacy-preserving-monitoring-in-ai-governance), and hardware-level pause designs such as the ["hardwired pause"](https://www.lesswrong.com/posts/jT272BNHFzgAR5u2m/hardwired-pause-should-likely-be-your-favorite-pause-plan).
+- **Statutory rails:** shutdown authorities such as [California OES shutdown powers](https://www.lesswrong.com/posts/S4epyDcpw9nZrLAxq/how-should-california-oes-use-shutdown-powers), and international arrangements such as [GPU shutdown treaties](https://www.lesswrong.com/posts/hbyZ4enqC9PpBwPuz/shut-it-all-down-is-currently-the-best-option-for-an).
+
+The lease's lapse-unless-renewed logic is related to existing work on [dead-switches as AI safety tools](https://www.lesswrong.com/posts/6zQTpEdEqWpGgcfyZ/dead-switches-as-ai-safety-tools). The public switch and coverage strip address the civic-mandate side raised by [social-movement proposals](https://www.lesswrong.com/posts/aoqhszdEWqcFWbnda/existential-ai-safety-needs-an-effective-social-movement).
+
+In every case, the rail layers *above* the enforcement mechanism: it passes a lease state (ON, OFF, or lapsed) and asks for one small signed record per release. It never asks labs for model weights, training data, trade secrets, or confidential evaluation material. Whether this layer can be binding on its own before hardware or statutory enforcement exists is left open (see [E6](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+
 ---
 
 ## Part 3 - Neutral Founding Coalition: the Buyer's Covenant
