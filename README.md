@@ -14,7 +14,7 @@ A neutral global civic institution for humanity in the era of rapidly advancing 
 1. **Public View.** Ultra-simple, one-line breakthrough alerts that tell ordinary people what just became available and what it costs, for example "Universal Cancer Cure - $10 Clinic". Behind a single **Details** tap sits as much depth as the reader wants. Beside the alerts sits a real **Proof-of-Personhood ON/OFF switch**: only verified, unique humans can vote, and when verified human consensus turns OFF, participating labs and compute providers actually pause the covered rollout.
 2. **Industry / Plug-In Rail (the Civic Lease Rail).** An open, low-friction way for labs and compute providers to plug in. Participants hold short 24-hour operating leases that renew only while verified humans say ON. The rail asks for one small signed record per release and never asks for trade secrets.
 
-The page is always honest about its own reach. Anything not plugged in is shown as not plugged in.
+The page is always honest about its own reach. Anything not plugged in is shown as not plugged in. **Global activation gate:** the binding ON/OFF switch activates only after the world's AI industry has plugged in and voters are verified real humans. Until then, the switch does not fire—partial pauses defeat the purpose of linking all of humanity to the global pace of RSI, while the one-line breakthrough alerts build public awareness as life-changing advancements arrive.
 
 ## Status: a proposal, not a live system
 

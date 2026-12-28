@@ -45,6 +45,7 @@ The public switch is a real, binding control for participating parties, not a pr
 - **Verified humans only.** Before a vote counts, the system verifies that the voter is a real, unique human, in a privacy-preserving way (see 2.1).
 - **ON:** verified breakthroughs keep rolling out for participants, and users are notified of new unlocks.
 - **OFF:** when verified human consensus turns OFF under the published threshold rule, participating labs and compute providers actually pause the covered rollout.
+- **Global activation gate (non-negotiable):** the binding ON/OFF switch activates only after the entire world's AI industry has plugged in and voters are verified real humans. Before global plug-in is reached, the switch stays inactive—partial pauses defeat the point of linking all of humanity to the global pace of RSI, while the Public View still delivers verified one-line breakthrough alerts so people can see life-changing advancements as they arrive.
 - **Honest limits:** the switch has no effect on anyone who has not plugged in, and the page says so beside the switch.
 
 ### 1.4 Notices
@@ -84,7 +85,8 @@ Binding at the compute layer means renaming or relabelling a product ("research 
 
 ### 2.4 Thresholds and rule changes
 
-- **Pause:** OFF triggers only if, for two consecutive 24-hour periods, verified turnout exceeds the published floor (about 15% of the active verified pool) and OFF reaches at least **60%** of votes cast.
+- **Activation precondition:** no binding pause can trigger until global AI industry plug-in and verified-human Proof of Personhood are both met.
+- **Pause:** once active, OFF triggers only if, for two consecutive 24-hour periods, verified turnout exceeds the published floor (about 15% of the active verified pool) and OFF reaches at least **60%** of votes cast.
 - **Restart (symmetric):** a pause ends only when its timer has run and ON reaches at least **60%** for two consecutive periods, the same bar OFF needed to pause, and any Red Safety Hold has been cleared by a fresh signed evaluator conclusion.
 - **Pause length:** a first pause lasts 7 days; a repeat within 30 days lasts 30 days with a mandatory independent re-audit.
 - **Rule changes:** any change to the threshold rules requires **citizen ratification** by verified humans.
@@ -203,10 +205,11 @@ On Day 1 the page says plainly: **"Public switch: not yet binding. Coverage: 0%.
 | Stage | Exit condition |
 |---|---|
 | Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed a pause drill |
-| Stage 1 - First binding wedge (months 9-24) | At least 20% of frontier compute live and tested; at least two competing labs and two providers bound; published drills passed |
-| Stage 2 - Majority coverage (months 24-48) | At least 60% live and tested for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions |
+| Stage 1 - Initial plug-in milestone (months 9-24) | At least 20% of frontier compute plugged in and drill-tested; at least two competing labs and two providers plugged in; published drills passed (binding switch remains inactive pending global plug-in) |
+| Stage 2 - Majority plug-in milestone (months 24-48) | At least 60% plugged in and drill-tested for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions (binding switch remains inactive pending global plug-in) |
+| Stage 3 - Global activation | Worldwide AI industry plugged in and verified-human Proof of Personhood live; the binding ON/OFF switch activates |
 
-**24-month honesty rule:** if 20% is not live and tested by month 24, the page drops the word "binding" from its future promise. Reaching very broad global coverage will likely require domestic law.
+**24-month honesty rule:** if 20% is not plugged in and drill-tested by month 24, the page drops the word "binding" from its future promise. Reaching global coverage will likely require domestic law.
 
 The lead design's own estimate: about 30% odds of reaching 20% live coverage within 24 months, and about 12% of reaching 60% within 48 months.
 
