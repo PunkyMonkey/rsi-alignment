@@ -25,6 +25,9 @@ The front of the Public View leads with concrete breakthroughs society can actua
 - No jargon, charts, scores, or feeds on the front.
 - Headline rules: 60 characters or fewer, no unverified superlatives, access and price required.
 - A lab's draft headline is held back until an independent evaluator marks the claim verified against real-world outcome records. Unverified headlines never reach the front card.
+- **Zero intake questionnaire:** every human sees the exact same universal one-line alert (readable in ~5 seconds, no personalization or filter bubbles).
+- **Strict anti-hype breakthrough bar:** every breakthrough must be independently verified (never self-reported by the lab), actually working (no marketing, teaser demos, or cherry-picked benchmarks), publicly accessible to anyone plugged in (no invite-only waitlists), and **affordable** to everyday people.
+- **Rare `[INTERNAL]` speedometer alarm:** verified internal AI self-improvement jumps surface on the daily line only when independent verifiers confirm a hard threshold has been crossed. Crossing it never triggers an automatic pause—humanity's live ON/OFF vote is the speed limit.
 
 ### 1.2 Adaptive Details drawer
 
@@ -45,12 +48,14 @@ The public switch is a real, binding control for participating parties, not a pr
 - **Verified humans only.** Before a vote counts, the system verifies that the voter is a real, unique human, in a privacy-preserving way (see 2.1).
 - **ON:** verified breakthroughs keep rolling out for participants, and users are notified of new unlocks.
 - **OFF:** when verified human consensus turns OFF under the published threshold rule, participating labs and compute providers actually pause the covered rollout.
-- **Global activation gate (non-negotiable):** the binding ON/OFF switch activates only after the entire world's AI industry has plugged in and voters are verified real humans. Before global plug-in is reached, the switch stays inactive—partial pauses defeat the point of linking all of humanity to the global pace of RSI, while the Public View still delivers verified one-line breakthrough alerts so people can see life-changing advancements as they arrive.
+- **Global activation gate (non-negotiable):** the binding ON/OFF switch activates only after the entire world's AI industry has plugged in and voters are verified real humans. Before global plug-in is reached, the switch stays **visibly locked** beside a **Global Plug-In Progress Bar** (*"Switch arms at 100%"*) with no live shadow vote—partial pauses defeat the point of linking all of humanity to the global pace of RSI, while the Public View still delivers verified one-line breakthrough alerts as life-changing advancements arrive. Once a year on **World Switch Day (Jan 1 / New Year's Day)**, the switch unlocks in sandbox mode across a rolling ~48-hour window covering every local Jan 1 (`UTC+14` to `UTC-12`, one vote per verified human) to test human verification and the 24-hour pause plumbing at global scale.
 - **Honest limits:** the switch has no effect on anyone who has not plugged in, and the page says so beside the switch.
 
 ### 1.4 Notices
 
 Outward-facing alerts use the consistency of an emergency alert format without the alarm tone: calm wording, a fixed field order, the breakthrough, access and price, and a Details link. Alerts are also available through routes that do not require a smartphone, such as text message or print.
+
+- **Max one alert per day:** outward push alerts are hard-capped at one per day, and quiet days send nothing. If multiple verified breakthroughs land on the same UTC day, they bundle into that single line (for example, *"50 verified breakthroughs today..."*) so people feel the real pace of acceleration without news-app spam. Devices deliver that universal line during calm local daytime hours so no one is woken up overnight.
 
 ---
 
@@ -194,7 +199,7 @@ Anchor buyers (a starting target of at least 25 buyers covering $2 billion or mo
 ### 3.5 Verification before any stamp
 
 - Coverage is counted in three separate numbers: pledged, signed, and **live and tested**. Only live and tested appears as coverage.
-- **No stamp on signature.** A participant counts as live only after an outside auditor has witnessed a lapse test, repeated at least quarterly, performed by a rotated auditor the auditee does not pay. Unconfirmed capacity is shown as uncovered, never as pending.
+- **No stamp on signature.** A participant counts as live only after an outside auditor has witnessed a lapse test, repeated via **unannounced monthly sandbox lease inspections** performed by a rotated auditor the auditee does not pay. These inspections are lab-only (zero public notifications) and publish as a simple public pass/fail badge on the registry. Unconfirmed capacity is shown as uncovered, never as pending.
 - Coverage of the highest frontier compute tier is published separately, so broad coverage of less consequential capacity cannot hide an uncovered frontier.
 - One auditor-confirmed unleased delivery during an OFF window strips a provider's plugged status across all tiers, automatically, with no discretion to waive.
 
@@ -204,9 +209,9 @@ On Day 1 the page says plainly: **"Public switch: not yet binding. Coverage: 0%.
 
 | Stage | Exit condition |
 |---|---|
-| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed a pause drill |
-| Stage 1 - Initial plug-in milestone (months 9-24) | At least 20% of frontier compute plugged in and drill-tested; at least two competing labs and two providers plugged in; published drills passed (binding switch remains inactive pending global plug-in) |
-| Stage 2 - Majority plug-in milestone (months 24-48) | At least 60% plugged in and drill-tested for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions (binding switch remains inactive pending global plug-in) |
+| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed an unannounced sandbox lease inspection |
+| Stage 1 - Initial plug-in milestone (months 9-24) | At least 20% of frontier compute plugged in and passing unannounced monthly sandbox lease inspections; at least two competing labs and two providers plugged in; annual Jan 1 World Switch Day sandbox test passed (binding switch stays visibly locked pending global plug-in) |
+| Stage 2 - Majority plug-in milestone (months 24-48) | At least 60% plugged in and passing unannounced monthly sandbox lease inspections for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions; annual Jan 1 World Switch Day sandbox test passed (binding switch stays visibly locked pending global plug-in) |
 | Stage 3 - Global activation | Worldwide AI industry plugged in and verified-human Proof of Personhood live; the binding ON/OFF switch activates |
 
 **24-month honesty rule:** if 20% is not plugged in and drill-tested by month 24, the page drops the word "binding" from its future promise. Reaching global coverage will likely require domestic law.
