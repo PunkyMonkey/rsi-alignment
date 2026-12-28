@@ -20,13 +20,13 @@ Status: open design proposal. Nothing described here is built, incorporated, sig
 
 The front of the Public View leads with concrete breakthroughs society can actually use, not abstract status words.
 
-- Each card is **one line**: the breakthrough in plain English, plus access and price. Example: "Universal Cancer Cure - $10 Clinic".
+- Each card is **one line**: the breakthrough in plain English, plus how to access it. Illustrative examples: "Universal Cancer Cure - Free (Clinic)", "Clean Water - Free", "Electricity - Free".
 - A single **Details** button opens the detail drawer.
 - No jargon, charts, scores, or feeds on the front.
 - Headline rules: 60 characters or fewer, no unverified superlatives, access and price required.
 - A lab's draft headline is held back until an independent evaluator marks the claim verified against real-world outcome records. Unverified headlines never reach the front card.
 - **Zero intake questionnaire:** every human sees the exact same universal one-line alert (readable in ~5 seconds, no personalization or filter bubbles).
-- **Strict anti-hype breakthrough bar:** every breakthrough must be independently verified (never self-reported by the lab), actually working (no marketing, teaser demos, or cherry-picked benchmarks), publicly accessible to anyone plugged in (no invite-only waitlists), and **affordable** to everyday people.
+- **Strict anti-hype breakthrough bar (free, no strings attached):** every breakthrough on the pulse must be independently verified (never self-reported by the lab), actually working (no marketing, teaser demos, or cherry-picked benchmarks), publicly accessible to anyone plugged in (no invite-only waitlists), and **free with no strings attached**. Rollouts include clear anti-abuse terms and conditions solved in advance (for example, preventing hoarding or resale of free water or electricity) without adding commercial catches.
 - **Rare `[INTERNAL]` speedometer alarm:** verified internal AI self-improvement jumps surface on the daily line only when independent verifiers confirm a hard threshold has been crossed. Crossing it never triggers an automatic pause—humanity's live ON/OFF vote is the speed limit.
 
 ### 1.2 Adaptive Details drawer
@@ -123,7 +123,7 @@ Illustrative record (example values only):
   "front_card": {
     "headline": "Universal Cancer Cure",
     "access_summary": "Clinic access",
-    "price_display": "$10",
+    "price_display": "Free",
     "verification_status": "VERIFIED"
   },
   "detail_views": {
