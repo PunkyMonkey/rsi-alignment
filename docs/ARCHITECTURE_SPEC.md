@@ -17,6 +17,12 @@ The two interfaces share a protocol. Verified information travels from labs to t
 | Private industry plug-in | Submit minimal release records and enforce lease expiry for covered rollouts. | [Part 2](#part-2---industry--plug-in-rail-the-civic-lease-rail) |
 | Temporary founding coalition | Set up participation, inspections and contracts. Transfer validated tasks and retire operator privileges. | [Part 3](#part-3---neutral-founding-coalition-the-buyers-covenant) |
 
+## Implementation status
+
+The [public demo](../demo/index.html) runs in a browser and uses separate sample settings. The [local rehearsal](../scripts/rehearse.cjs) runs signed synthetic requests through a SQLite registry, a daily count and two provider processes. It uses isolated files and a simulated clock. The diagram shows the intended system. The browser has no connection to the registry or the trial providers.
+
+Reviewers can follow [one request through the code](VERIFICATION.md#local-reference-implementation) or [reproduce the exercise](../REVIEW.md). No real credential, human approval, independent coverage audit or production lease is issued.
+
 ## Sunset rules
 
 The [proposed founding clause](../README.md#proposed-founding-clause) separates **public authority** from **administrative access**. Verified people choose ON or OFF and separately ratify rule changes. A saved rollout preference never authorizes a protocol amendment. Automation executes published decisions. Neither an operator nor software can change its own mandate, extend its term or infer a person’s preference.
@@ -115,7 +121,7 @@ Participating labs and compute providers hold short operating permits ("leases")
 
 ### 2.1 Proof of Personhood
 
-[Verification and lease decisions](VERIFICATION.md) describes the evidence required at each step. Credential formats alone do not establish global uniqueness. The demo uses fictional results for every external check.
+[Verification and lease decisions](VERIFICATION.md) describes the evidence required at each step. Credential formats alone do not establish global uniqueness. The browser uses fictional results for every external check. The reference code verifies test signatures and enforces unique synthetic tags and holder keys. It cannot establish that unrelated tags belong to the same person.
 
 - **Use credentials people already have:** national or regional mobile ID and eID, regulated identity checks, bank-grade identity verification, or in-person civic sign-up at libraries, universities, and civic nonprofits.
 - **No name or face handed over.** The proposed design would minimize disclosed information and require independent tests for unlinkability. The institution stores no names, faces, biometrics, ID numbers, or network histories.
@@ -131,6 +137,8 @@ Participating labs and compute providers hold short operating permits ("leases")
 - **24-hour leases**, renewed every 6 hours while ON. Covered rollouts and public deployment endpoints pause or return to the last cleared baseline within the lease window. Isolated safety evaluation, defensive monitoring, and rollback environments stay operational.
 - **Dead-man's-switch lapse rule:** if the signed ON signal is missing, withhold renewal. Any grace period fits within the existing lease. At expiry, the provider pauses the covered rollout. A late signal cannot revive the expired lease.
 - **Binding tiers, labelled per participant:** none (not plugged in), contract only, gateway lease enforced by the cloud or API provider, statute in an enacting jurisdiction, and prospective hardware leases. Each record states exactly what makes its pause binding, and never claims binding force where none exists.
+
+The [trial provider](../reference/provider.cjs) verifies a scoped decision signed by eight of twelve test seats. An ON window also requires signatures for the lab, enrolled provider, evaluator and inspector. A confirmed OFF can stand without their consent. A registered provider only performs a covered file task while its local check permits it. Live enforcement and restart remain open.
 
 ### 2.3 Where the pause bites
 

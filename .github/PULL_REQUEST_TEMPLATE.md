@@ -1,0 +1,16 @@
+## Change and scope
+
+What behavior changes? Which open problem does this address? Include the exact commit reviewed.
+
+## Reproduction
+
+- [ ] Ran `node scripts/verify.cjs` and recorded the Node.js version and operating system.
+- [ ] Replayed `node scripts/rehearse.cjs` and checked the counts and expiry.
+- [ ] Added a regression test for the failure this change addresses, or explained why it does not apply.
+- [ ] Checked the [review guide](https://github.com/PunkyMonkey/rsi-alignment/blob/main/REVIEW.md) and updated relevant limitations.
+
+## Human review
+
+Name the human reviewer and scope, or write **pending**. Record any AI assistance, assumptions, untested paths, risks, objections and evidence still required. A passing test run cannot substitute for independent review.
+
+Keep private findings, credentials, registry data and provider secrets out of this public discussion.

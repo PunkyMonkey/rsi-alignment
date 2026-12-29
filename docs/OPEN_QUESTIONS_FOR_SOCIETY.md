@@ -2,6 +2,8 @@
 
 Start with the [system overview](../README.md#system-overview), [founding clause](../README.md#proposed-founding-clause) and [architecture](ARCHITECTURE_SPEC.md). The [engineering and cybersecurity checklist](ACTIVATION.md#engineering-and-cybersecurity-blockers) describes what the offline demo leaves unsolved and the evidence a real implementation needs.
 
+See the [human review guide](../REVIEW.md) for runnable evidence, unresolved trust assumptions and review priorities. A local check can narrow a question without resolving it worldwide.
+
 **Ground rules for contributions**
 
 - Keep the protocol open and the secrets private. Do not post dangerous capability details, personal data, keys, or confidential evaluation material.
@@ -64,7 +66,7 @@ See the [verification guide](VERIFICATION.md#human-verification) for the boundar
 
 ### B2. How are duplicates across issuers handled?
 - **Why it matters:** unlinkable issuers cannot always detect one person holding two credentials.
-- **Current proposal:** a single active preference across providers and devices. Independent issuer audits must cover recovery and replacements. Cross-issuer deduplication is unresolved. A supermajority cannot guarantee that duplicate votes are harmless.
+- **Current proposal:** a single active preference across providers and devices. Independent issuer audits must cover recovery and replacements. The [local registry](../reference/registry.cjs) rejects reused tags and keys. Matching different credentials for one human across issuers is unresolved. A supermajority cannot guarantee that duplicate votes are harmless.
 - **Good answer:** a cross-issuer uniqueness method that preserves unlinkability, or a measured bound on overlap.
 
 ### B3. How do people without digital credentials take part?
@@ -91,7 +93,7 @@ See the [verification guide](VERIFICATION.md#human-verification) for the boundar
 ### B7. How can a person withdraw privately across every device?
 
 - **Why it matters.** A delayed edit from an old phone must never restore a withdrawn preference. A publicly visible edit history could identify a participant.
-- **Current proposal.** Confirm the latest accepted revision and count it once. Honor withdrawal immediately for future counts and preserve closed results. Keep evidence of changes separate from identity records.
+- **Current proposal.** Confirm the latest accepted revision and count it once. Honor withdrawal immediately for future counts and preserve closed results. The reference registry encrypts the choice and rejects outdated edits. Its operator can still link records to identifiers. Private, distributed withdrawal remains open.
 - **Good answer.** Demonstrate concurrent edits, lost confirmations, recovery without the old phone and an update at a cutoff. Show the person that withdrawal succeeded without exposing their choice to others.
 
 ### B8. How can people participate without depending on a platform?

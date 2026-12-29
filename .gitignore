@@ -1,0 +1,10 @@
+# Local test data and credentials never belong in a commit.
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.key
+*.pem
+.env
+.env.*
+node_modules/

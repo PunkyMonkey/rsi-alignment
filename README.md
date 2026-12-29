@@ -4,7 +4,9 @@
 
 Choose once. Change your mind or withdraw at any time. No daily check-in. Your preference stays in effect while your verification is current. Participating labs and compute providers still need a **24-hour lease**.
 
-**Open proposal and offline demo.** The demo uses fictional data. It cannot verify a real person, send a vote or control a rollout.
+**Prototype only. Global activation is locked.** The phone demo and the engineering tests use fictional data. No real person is verified and no real rollout is controlled.
+
+**[Independent human review is pending](REVIEW.md).** The code and tests were developed with AI assistance.
 
 [Try the demo](#try-the-demo) · [Global activation](#when-would-the-switch-count) · [Founding clause](#proposed-founding-clause) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)
 
@@ -39,7 +41,16 @@ Each daily count uses your latest valid preference once. Your choice has no rene
 
 The 95% target is a **stress test**. One provider controlling 8% could hold coverage to 92%. The [activation proposal](docs/ACTIVATION.md) explains how to test coverage and free access, who could still be left out and what requires public approval.
 
-**What remains unsolved?** We still need to prevent duplicate identities across issuers, keep withdrawals private and reliable across devices, audit counts and global coverage, and demonstrate that real providers can pause without disrupting critical services. The [engineering and cybersecurity checklist](docs/ACTIVATION.md#engineering-and-cybersecurity-blockers) names the evidence needed for each.
+## What works today?
+
+| Working local checks | Still needs independent proof |
+|---|---|
+| Signed credentials, encrypted preferences and withdrawal across competing edits | One real person per entitlement, private recovery and anonymity |
+| Two counting methods, linked daily totals and eight distinct approval signatures | Independent counters, trustworthy keys and resistance to collusion |
+| Two local provider processes stop covered test tasks at lease expiry | Enforcement on real infrastructure with critical services protected |
+| Signed capacity inventories and tests for missing groups | Accurate global coverage, accessible participation and legitimate thresholds |
+
+These checks run separately from the phone demo. [Reproduce the rehearsal and inspect each limitation](REVIEW.md).
 
 ## Proposed founding clause
 
@@ -106,8 +117,15 @@ The Civic Lease Rail links public decisions to a 24-hour authorization. Whether 
 
 ## Contribute
 
-Start with the [first engineering test](docs/ACTIVATION.md#first-engineering-test) or pick an [open question](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) and share a proposal, critique, measurement or prototype in an issue or pull request. Preserve minority objections in the author's own words. Keep private or sensitive material out of public submissions.
+Start with the [human review guide](REVIEW.md) or pick an [open question](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) and share a proposal, critique, measurement or prototype in an issue or pull request. Preserve minority objections in the author's own words. Keep private or sensitive material out of public submissions.
 
-Run the [decision tests](tests/protocol.test.cjs) and [settings tests](tests/settings.test.cjs) with `node --test tests/*.test.cjs` from the project root. The tests use only built-in Node.js modules.
+With Node.js 24.24.0, run the checks and watch the local rehearsal. No package installation is needed.
+
+```sh
+node scripts/verify.cjs
+node scripts/rehearse.cjs
+```
+
+The [engineering and cybersecurity checklist](docs/ACTIVATION.md#engineering-and-cybersecurity-blockers) describes the evidence still missing before deployment.
 
 [MIT License](LICENSE)

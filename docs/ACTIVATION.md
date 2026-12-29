@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Verification and leases](VERIFICATION.md) · [Open questions](OPEN_QUESTIONS_FOR_SOCIETY.md)
 
-**Status — locked.** There is no validated global activation threshold. This project contains an offline simulator. No provider is connected to it. The examples below test a possible rule. They supply no evidence of real coverage.
+**Status — locked.** There is no validated global activation threshold. The browser and the local reference implementation run isolated exercises. No external provider is connected. The examples below test a possible rule. They supply no evidence of real coverage.
 
 The central question is whether enough of the industry can demonstrably pause **and** people everywhere can freely participate. Both must hold at once. Even then, the switch would reach only participating capacity.
 
@@ -42,7 +42,7 @@ The 20% and 60% milestones come from the original rollout proposal. **95% is a n
 
 ## Engineering and cybersecurity blockers
 
-**All rows are open.** The demo tests local decisions with fictional inputs. A passing example establishes none of these real-world guarantees.
+**All deployment blockers remain open.** The [independent review guide](../REVIEW.md#what-to-verify-first) separates the checks that already run on one machine from the guarantees still missing in the field.
 
 | Area | What still needs solving | Evidence needed to close it |
 |---|---|---|
@@ -58,9 +58,11 @@ Before trials, publish owners, acceptable error rates and stop conditions. After
 
 ## First engineering test
 
-Run an isolated rehearsal with synthetic identities, two independent test issuers and two provider test environments. Accept a withdrawal just before a cutoff. Deliver a delayed older edit from another device. Have independent counters reproduce the result. Then remove renewal authorization and witness both providers stop the covered workload by expiry while a protected service stays available. Record elapsed times and any disagreement. **This end-to-end test has not been run.**
+**Completed locally with synthetic data.** [Run the rehearsal](../scripts/rehearse.cjs) with `node scripts/rehearse.cjs`. Six issuer keys enroll 100 synthetic members. A withdrawal one second before the cutoff breaks the OFF streak. A late edit is rejected. Two local provider processes use separate databases. At simulated hour 24, covered file writes stop and protected writes continue.
 
-In the [offline demo](../README.md#try-the-demo), open **Global activation** to compare seven fictional cases. The [model](../demo/index.html) checks ordered daily percentages and supplied audit findings. It assumes the external stage checks and measurements are trustworthy. It cannot collect them, authenticate them, grant authorization or operate a provider.
+**Still untested independently.** Repeat this exercise with independently controlled test issuers, counters and two provider test environments. Separate the clocks, keys, operators and failure domains. Test outages and recovery between checks. Have external observers verify the stop time and protected service continuity. Publish aggregate findings and disagreements. No real provider has passed this trial here.
+
+In the [offline demo](../README.md#try-the-demo), open **Global activation** to compare seven fictional cases. The [model](../demo/index.html) checks ordered daily percentages and supplied audit findings. It assumes the external stage checks and measurements are trustworthy. The separate [inventory verifier](../reference/coverage.cjs) checks two signatures and derives daily percentages from supplied records. Neither tool can establish the completeness of the inventory or grant global activation.
 
 ## After activation
 

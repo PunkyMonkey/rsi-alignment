@@ -4,6 +4,33 @@
 
 **Scope.** The offline demo uses fictional inputs. It has no live identity service, signature verifier, shared registry or provider connection. Anyone can modify browser data. A local setting cannot authorize a deployment.
 
+## Local reference implementation
+
+**For human review.** The [rehearsal](../scripts/rehearse.cjs) and the browser are separate exercises. The rehearsal uses real signatures on synthetic data and stores state in temporary SQLite files. The browser only illustrates the interaction. Neither accepts live credentials. Follow the [review guide](../REVIEW.md) to reproduce the checks.
+
+| Step | Code and behavior | What the exercise assumes |
+|---|---|---|
+| Enroll | [Registry](../reference/registry.cjs) checks issuer and holder signatures, one tag and one holder key. Early verification renewal retains the choice. Lapse or revocation excludes it. | The six issuer keys use consistent artificial tags. A key alone says nothing about a person's uniqueness. |
+| Change | An edit signs the tag, expected revision, action and a window of at most 60 seconds. SQLite serializes writers before they read the revision. A retry of the last accepted edit within its window returns the same revision. | Writers share a trusted database and service clock. Lost devices, account recovery and replicated storage are open. |
+| Store | [Private state](../reference/private-state.cjs) protects the choice and retry digest with AES-256-GCM. A fresh 12-byte random IV accompanies each write. Authentication binds each value to the member, credential state and revision. | One trial holds the storage key in memory. The editor workers receive it on standard input. Provider workers receive no storage key. Tags, public keys and revisions are visible. |
+| Close | The next UTC cutoff must close before new edits. The SQL count and a row scan must agree. [Tally checks](../reference/tally.cjs) require consecutive daily totals, a supplied checkpoint and at most 20% of eligible credentials per issuer. | The same process controls both counts. It cannot repair a skipped day, prove honest inputs or detect every rollback. |
+| Authorize | [Proof checks](../reference/proofs.cjs) verify Ed25519 signatures over ordered fields including the trial domain, purpose and signer. A provider recomputes the result from the aggregate history. | One test harness owns the keys. The public roster and initial aggregate checkpoint are supplied by the harness. Key revocations are local to a trust instance. |
+| Enforce | The [trial provider](../reference/provider.cjs) persists the approved scope, checkpoint, last clock reading, expiry and OFF state. Every check occurs in a fresh process in the rehearsal. | The clock is synthetic. A hostile host could bypass the file task, replace its database or misreport time. |
+
+### Trial authorization
+
+The signed fields bind a specific provider, lab, release, capacity, revision, six-hour slot, day, aggregate history and ON or OFF result. Eight distinct seats on a fixed 12-seat roster must agree. ON also requires separate lab, provider, evaluator and auditor signatures. Trial packets never represent global activation.
+
+A new trial starts without permission. An accepted ON window ends 24 hours after its slot began. Replaying it cannot move this deadline. OFF prevents new renewals even if a lab withholds its signature. Missing or invalid packets leave an existing deadline unchanged. Expiry and observed clock rollback are terminal for the trial. The reference implementation has no restart or administrative override.
+
+### Inventory evidence
+
+[Coverage checks](../reference/coverage.cjs) verify the same daily inventory under two distinct auditor keys. The example counts whole capacity units, excludes stale inspections after 30 days and uses independently supplied upper bounds for both denominators. It rejects repeated IDs and missing predeclared groups. Completion estimates are supplied in hundredths of a percentage point. The [coverage tests](../tests/coverage.test.cjs) feed 180 verified example reports into the browser's decision function. Even ideal inputs reach review only.
+
+### Storage and trust limits
+
+The registry stores stable synthetic identifiers. It seals individual choices, but the trusted counting process can read them. Whole-file restoration, row omission, metadata inference and compromise of the local key remain concerns. Public totals can reveal changes in small groups. Keep all data synthetic. The trial has no secure production key distribution, independent transparency service, incident response or independent security assessment.
+
 ## Human verification
 
 A person chooses once. Routine counts run in the background, without repeated taps or a daily proof from their phone. The system must distinguish a real person, a current authorization and an explicit choice.
@@ -95,7 +122,7 @@ A fresh valid ON can resolve a missing signal **before** expiry. A confirmed OFF
 
 ## Security boundaries
 
-The simulator supplies all roles from the same script. A live design needs independent checks at each boundary.
+The browser supplies all roles from the same script. The rehearsal gives them separate keys controlled by one fixture. A live design needs independent checks at each boundary.
 
 | Boundary | Failure to test | Required behavior |
 |---|---|---|
@@ -115,7 +142,7 @@ A missing current audit gives no coverage credit. One missing, duplicate or fail
 
 ## Evidence required before a live pilot
 
-The full [engineering and cybersecurity checklist](ACTIVATION.md#engineering-and-cybersecurity-blockers) is open. In particular, a local revision counter cannot resolve concurrent network requests, an example credential flag cannot prove uniqueness and a simulated countdown cannot enforce a stop.
+Every deployment item in the [engineering and cybersecurity checklist](ACTIVATION.md#engineering-and-cybersecurity-blockers) is open. In particular, a local revision counter cannot resolve concurrent network requests, an example credential flag cannot prove uniqueness and a simulated countdown cannot enforce a stop.
 
 | Area | Evidence to publish before considering activation |
 |---|---|
@@ -132,5 +159,7 @@ Thresholds for acceptable error rates and the implementation of cross-issuer uni
 - [NIST SP 800-63A-4](https://pages.nist.gov/800-63-4/sp800-63a.html) covers identity proofing, enrollment and redress.
 - [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) covers authentication and replay resistance.
 - [W3C Verifiable Credentials Data Model 2.0](https://www.w3.org/TR/vc-data-model-2.0/) describes credential roles and privacy risks, including correlation.
+
+- [Node.js cryptography APIs](https://nodejs.org/docs/latest-v24.x/api/crypto.html) and [SQLite transaction behavior](https://www.sqlite.org/lang_transaction.html) are implementation references for the local exercise.
 
 These are review references. The project claims no certification or compliance.
