@@ -6,7 +6,9 @@ Choose once. Change your mind or withdraw at any time. No daily check-in. Your p
 
 **Prototype only. Global activation is locked.** The phone demo and the engineering tests use fictional data. No real person is verified and no real rollout is controlled.
 
-**[Start here for human review](REVIEW.md).** The code and tests were developed with AI assistance. Independent review is pending.
+The code and tests were developed with AI assistance. Independent review is pending.
+
+**[Human review guide](REVIEW.md) · [AI agents and swarms](AGENTS.md)**
 
 [Try the demo](#try-the-demo) · [Industry invitation](INDUSTRY.md) · [Global activation](#when-would-the-switch-count) · [Founding clause](#proposed-founding-clause) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)
 
