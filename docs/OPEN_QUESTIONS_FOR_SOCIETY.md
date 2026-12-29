@@ -17,7 +17,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### A1. Which breakthroughs qualify for the front card, and who decides?
 - **Why it matters:** the front card is the reason ordinary people pay attention. If labs can place marketing claims there, trust collapses.
-- **Current proposal:** one-line headlines of 60 characters or fewer, with access and price, held back until an independent evaluator verifies the claim.
+- **Current proposal:** one-line headlines of 60 characters or fewer, with how to get it and a link to the breakthrough's plain-language Official Rules, held back until an independent evaluator verifies the claim.
 - **Good answer:** a public, testable definition of "verified breakthrough", and a dispute process for rejected headlines.
 
 ### A2. How should the Details drawer adapt to each person?
@@ -26,7 +26,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 - **Good answer:** evidence on which style helps which readers, accessibility requirements, and a way to adapt without profiling people.
 
 ### A3. How do alerts reach people without smartphones?
-- **Why it matters:** a civic institution must not exclude people by device.
+- **Why it matters:** the protocol must not exclude people by device.
 - **Current proposal:** calm alerts, also delivered by text message or print.
 - **Good answer:** an equal-access delivery plan across languages, regions, and devices.
 
@@ -34,6 +34,22 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 - **Why it matters:** alarm-style alerts that ask nothing of the reader train people to ignore them.
 - **Current proposal:** calm wording, fixed field order, clear reason and end date.
 - **Good answer:** tested notice templates and a closure message when a pause ends.
+
+### A5. When is the global activation gate met, and how is "frontier" defined?
+- **Why it matters:** if activation needs every single lab, one holdout can block it forever. If "frontier" is self-declared, a lab can dodge the gate by claiming it is not frontier. If verification reaches only a small or single-region group, the vote is not humanity's.
+- **Current proposal:** the industry side is measured as a share of frontier compute, not as every single lab. Human verification must be universal, free, and accessible to all of humanity. Neither side can be deadlocked by opt-outs. Both halves are shown on two independently audited public counters: the Global Plug-In Progress Bar and the Verified Humans Plugged In counter.
+- **Open:** the exact share of frontier compute, the exact measure of verified humans, the formulas behind both counters, who audits them, and a definition of "frontier" that labs cannot dodge.
+- **Good answer:** published thresholds and formulas that third parties can reproduce, with an audit method for both counters.
+
+### A6. Who pays for free breakthroughs?
+- **Why it matters:** every breakthrough on the pulse is free with no strings attached, so readers will ask who covers the cost. The answer must not turn into a price, a sign-up, or a catch.
+- **Current proposal:** none yet. Breakthroughs stay free, and their Official Rules cover anti-abuse terms only (such as resale, hoarding, or fraud), are drafted and signed off by licensed lawyers in each jurisdiction, and may never restrict who is eligible or require anyone to sign up.
+- **Good answer:** a funding model that keeps breakthroughs free for everyone, with no sign-up and no eligibility limits.
+
+### A7. How should corrections, cooling-off, and evaluator rotation work?
+- **Why it matters:** if handling a failed headline is left to case-by-case judgment, that discretion can be used to hype or bury a breakthrough.
+- **Current proposal:** the retraction rule is always on, with no exceptions: if a verified breakthrough later fails or stops being free, the pulse publishes a plain correction line, which counts as that day's single alert. A cooling-off window (no headline until the breakthrough is actually deployed and free) and evaluator rotation (the same evaluator cannot repeatedly verify the same lab) are a minimum floor. The council may make these stricter, but never looser.
+- **Good answer:** better strategies, brought in through the open public process, that keep corrections automatic and never weaken the floor.
 
 ---
 
@@ -58,6 +74,11 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 - **Why it matters:** if one issuer or country dominates, it can sway the tally.
 - **Current proposal:** no issuer above 20% of active credentials; spikes trigger review.
 - **Good answer:** rules for measuring and enforcing issuer and regional balance.
+
+### B5. How is verification made universal, free, and accessible to all of humanity?
+- **Why it matters:** verification is only for voting, and people who never sign up or verify still get every free breakthrough. But the vote itself must be open to all of humanity, not a small or single-region club, and opt-outs must not be able to deadlock activation.
+- **Current proposal:** a Verified Humans Plugged In counter, independently audited and shown beside the Global Plug-In Progress Bar (see A5).
+- **Good answer:** a way to measure and audit how open verification is across regions, languages, and access needs, plus the exact threshold for activation.
 
 ---
 
@@ -133,7 +154,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E3. How does the Buyer's Covenant survive competition law?
 - **Why it matters:** coordinated buying rules or competitor pauses could be challenged as unlawful collusion.
-- **Current proposal:** buyers decide individually, share no price information, and remain free to leave; suppliers sign bilateral contracts with the enforcement body; competition authorities are consulted before activation.
+- **Current proposal:** buyers decide individually, share no price information, and remain free to leave; suppliers sign pledges with each other, and the stichting only records and referees them; competition authorities are consulted before activation.
 - **Good answer:** a lawful design cleared by competition counsel in major jurisdictions, including a lawful no-substitution clause.
 
 ### E4. How is an "equivalent" industry standard judged?
@@ -148,8 +169,49 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E6. What happens if the wedge fails?
 - **Why it matters:** an institution should not stay "almost binding" forever. There is also real skepticism that software or contractual governance can bind anyone before hardware-enabled mechanisms ([FlexHEGs and cryptographic chip licensing](https://www.lesswrong.com/posts/ywrgeAPMn83FxzFBk/how-could-the-us-and-china-verifiably-slow-ai)) or statutory shutdown powers exist.
-- **Current proposal:** if 20% is not live and tested by month 24, the page drops the word "binding". The lease rail is designed to sit above whatever enforcement rail wins, starting with contractual bonds.
+- **Current proposal:** if 20% is not live and tested by month 24, the page drops the word "binding". The lease rail is designed to sit above whatever enforcement rail wins, starting with pledges that labs sign with each other.
 - **Good answer:** clear failure criteria and a graceful path to a public-information role, plus a direct answer on sequencing: is a software or contractual standalone wedge worth building first, or does this layer only make sense as a civic front-end to hardware-enabled enforcement (FlexHEGs or cryptographic chip licensing) or statutory shutdown powers?
+
+### E7. How broad should the council lottery pool be? (Open: better ideas welcome)
+- **Why it matters:** if the pool is limited to credentialed experts, the lottery can turn into a small club.
+- **Current proposal:** published conflict screening, then a lottery. Civic seats are drawn from all verified humans, like citizens' assemblies. How the evaluator, regulator, and technical seats are filled is still open. The protocol never becomes a world government.
+- **Good answer:** a broad pool for civic seats, open to all verified humans, that still screens for conflicts of interest, plus a way to fill the other seats without creating a small club.
+
+### E8. What happens if the council cannot reach 8 of 12? (Open: better ideas welcome)
+- **Why it matters:** 5 of 12 members can block an 8-of-12 vote, so a minority could stall decisions.
+- **Current proposal:** 8 of 12 to confirm the verified vote. No deadline or default rule exists yet.
+- **Good answer:** a deadline and default rule so stalling cannot freeze decisions, without letting anyone rush a decision past the council.
+
+### E9. How is the council kept a referee, never the holder of the switch? (Open: better ideas welcome)
+- **Why it matters:** if the council could set the pace itself, the global vote would stop being the speed limit.
+- **Current proposal:** the council runs checks such as inspections, retractions, and disputes, and never holds the switch. Humanity's global vote is the speed limit, as stated in the global activation gate.
+- **Good answer:** clear limits on council powers, and a way for the public to check that the council stays within them.
+
+### E10. How does the protocol stay clearly not a government? (Open: better ideas welcome)
+- **Why it matters:** a global council, binding rules for participants, and enforcement partners can start to look like a world government.
+- **Current proposal:** the protocol has no taxes, no laws over people, no enforcement or police power, no territory, and no authority over anyone who does not plug in. Its only powers are over its own pulse, badges, and switch. Labs can unplug and walk away.
+- **Good answer:** a design, and plain public wording, that keeps these limits real and checkable as the protocol grows.
+
+### E11. How should the notice period, vote blackout window, and exit checks for unplugging work? (Open: better ideas welcome)
+- **Why it matters:** if a lab could unplug immediately, it could leave the night before or the morning of an OFF vote and avoid it.
+- **Current proposal:** any lab can unplug, but unplugging only takes effect after a set waiting period. No unplugging can take effect inside a set window before any open vote or World Switch Day. During the notice period, the lab's badge reads "Unplugging", so the exit is public right away. A lab has one last inspection before leaving takes effect. The lengths of the waiting period and the blackout window are not yet set.
+- **Good answer:** a waiting period and blackout window long enough that a lab cannot use unplugging to avoid an OFF vote or World Switch Day, with an exit that is public and checked, while keeping leaving a real option for every lab.
+
+### E12. How should outside parties use the protocol's public badges and status? (Open: better ideas welcome)
+- **Why it matters:** if the protocol forced anyone to comply, it would no longer be voluntary. If labs could unplug without a public record, it would be harder for others to make informed choices.
+- **Current proposal:** the protocol never forces anyone. Any pressure comes from others who choose to rely on its public badges and Plugged in / Unplugging / Unplugged status, such as regulators in their own countries, compute providers, insurers, investors, and customers. Unplugging stays legal, but it is public. The protocol's only tools are honesty and visibility.
+- **Good answer:** an accurate public record that outside parties may choose to rely on independently, while unplugging remains legal and the protocol never forces anyone.
+
+### E13. Which of the 12 AI aftermath scenarios must this protocol never drift into, and what stops it? (Open: better ideas welcome)
+- **Source:** Max Tegmark's 12 scenarios in *Life 3.0*, as summarized by the Future of Life Institute ([AI Aftermath Scenarios](https://futureoflife.org/ai/ai-aftermath-scenarios/)).
+- **Why it matters:** if AI referees made the decisions, the protocol could drift toward scenarios such as Benevolent Dictator, Gatekeeper, or Protector God, in which AI runs or steers society, which would be a world government run by AI. Verification that relied on heavy surveillance could drift toward 1984. Whoever controls the switch matters, as the Enslaved God scenario shows.
+- **Current proposal:** humanity's vote stays the speed limit, humans hold the switch, labs can unplug, and AI assists but never decides. The protocol never becomes a world government.
+- **Good answer:** a clear list of the scenarios the protocol must never drift into, and checkable safeguards that keep it away from each one.
+
+### E14. How do labs bind each other without the foundation enforcing anything? (Open: better ideas welcome)
+- **Why it matters:** if the foundation held enforcement rights, it could start to look like a government. If nobody could hold a lab to its pledge, pledges could become empty.
+- **Current proposal:** labs sign pledges with each other. The Dutch stichting only records and referees those pledges and holds no enforcement rights. Any enforcement happens in ordinary courts, brought by affected parties, not by the foundation. Penalties are paid to affected buyers, never to the institution. Who holds any performance bonds, if they are used at all, is an open question (Open: better ideas welcome); one option is an independent escrow that pays out under a published rule.
+- **Good answer:** a pledge design that labs can hold each other to through ordinary courts, with remedies that reach affected parties, while the foundation never enforces.
 
 ---
 
@@ -164,8 +226,8 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 - **Good answer:** model statutory language that preserves neutrality and citizen control.
 
 ### F3. What legal remedies make a breach costly?
-- **Current proposal:** performance bonds, procurement consequences, and arbitration enforceable under the New York Convention.
-- **Good answer:** enforceable remedies that work across borders and cannot be waived by the institution.
+- **Current proposal:** labs sign pledges with each other, and procurement consequences can follow a breach. The foundation only records and referees. Any enforcement happens in ordinary courts, brought by affected parties, not by the foundation. Penalties are paid to affected buyers, never to the institution. Who holds any performance bonds, if they are used at all, is an open question (Open: better ideas welcome); one option is an independent escrow that pays out under a published rule (see E14).
+- **Good answer:** remedies that work across borders and reach affected parties, and that the foundation cannot waive, while the foundation never enforces.
 
 ---
 

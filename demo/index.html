@@ -186,6 +186,11 @@
     <div class="section-title"><h2>Verified Breakthroughs</h2><span id="bt-count"></span></div>
     <div id="bt-list"></div>
     <div class="note" style="margin: 4px 4px 0;">Headlines appear only after an independent evaluator verifies the claim. Sample data for illustration.</div>
+
+    <section class="card" id="official-rules">
+      <div class="label">Official Rules</div>
+      <p style="font-size:14px; margin:8px 0;">Every breakthrough on the pulse is free. Its Official Rules are plain-language anti-abuse terms only, such as rules against resale, hoarding, or fraud. They are drafted and signed off by licensed lawyers in each jurisdiction. They never restrict who is eligible and never require anyone to sign up.</p>
+    </section>
   </main>
 
   <!-- ================= INDUSTRY VIEW ================= -->
@@ -242,8 +247,8 @@
   },
   "front_card": {
     "headline": "Universal Cancer Cure",
-    "access_summary": "Clinic access",
-    "price_display": "$10",
+    "access_summary": "Free - at clinics",
+    "price_display": "Free",
     "verification_status": "VERIFIED"
   },
   "evaluator_conclusion": { "verdict": "PASS" },
@@ -284,18 +289,18 @@
   "use strict";
 
   var items = [
-    { id: 1, h: "Universal Cancer Cure", p: "$10 Clinic", access: "Clinic access worldwide", price: "$10",
-      bulletin: "Independent evaluators confirmed the published clinical outcomes before release. Available through participating clinics.",
+    { id: 1, h: "Universal Cancer Cure", p: "Free (Clinic)", access: "Free - at clinics",
+      bulletin: "Independent evaluators confirmed the published clinical outcomes before release. Available free at participating clinics, with no sign-up needed.",
       lane: "drop", laneText: "Now available at participating clinics.",
       milestone: "Full clinic rollout", stage: 3, total: 4, window: "Next quarter", gates: 1 },
-    { id: 2, h: "Clean Grid Storage", p: "Public Utility", access: "Public utility programs", price: "Utility rate",
-      bulletin: "Long-duration clean storage verified in public utility pilots. Offered through public utility programs.",
-      lane: "drop", laneText: "Rolling out through public utility programs.",
-      milestone: "Regional grid integration", stage: 2, total: 4, window: "This year", gates: 2 },
-    { id: 3, h: "Regulated Bio-Synthesis", p: "25+ / $10", access: "Licensed, regulated providers, age 25+", price: "$10",
-      bulletin: "Available only through licensed, regulated providers to verified adults aged 25 and older.",
-      lane: "drop", laneText: "Available through licensed, regulated providers.",
-      milestone: "Licensed provider network", stage: 3, total: 4, window: "Next quarter", gates: 1 }
+    { id: 2, h: "Clean Water", p: "Free", access: "Free - at public water points",
+      bulletin: "Independent evaluators confirmed the published water-quality outcomes before release. Available free to everyone, with no sign-up needed.",
+      lane: "drop", laneText: "Now available at local public water points.",
+      milestone: "Regional water rollout", stage: 2, total: 4, window: "This year", gates: 2 },
+    { id: 3, h: "Electricity", p: "Free", access: "Free - from the local grid",
+      bulletin: "Independent evaluators confirmed the published power-supply outcomes before release. Available free to everyone, with no sign-up needed.",
+      lane: "drop", laneText: "Now available through the local grid.",
+      milestone: "Regional grid rollout", stage: 3, total: 4, window: "This year", gates: 1 }
   ];
 
   var state = { verified: false, on: true, coverage: "day1", style: "A", current: null };
@@ -392,8 +397,8 @@
     if (state.style === "A") {
       if (paused) html += '<div class="hold">Paused for participants while the verified switch is OFF.</div>';
       html += "<p>" + it.bulletin + "</p>";
-      html += '<div class="kv"><span>Access</span><span>' + it.access + "</span></div>";
-      html += '<div class="kv"><span>Price</span><span>' + it.price + "</span></div>";
+      html += '<div class="kv"><span>How to get it</span><span>' + it.access + "</span></div>";
+      html += '<div class="kv"><span>Official Rules</span><span><a href="#official-rules">Anti-abuse terms</a></span></div>';
       html += '<div class="kv"><span>Safety hold</span><span>None</span></div>';
     } else if (state.style === "B") {
       html += '<div class="lane drop"><b>Drops</b>' + it.h + " - " + it.laneText + "</div>";
@@ -431,6 +436,10 @@
     btn.onclick = function () { state.style = btn.getAttribute("data-style"); renderDetail(); };
   });
   $("d-close").onclick = closeDrawer;
+  $("d-body").addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#official-rules"]');
+    if (a) closeDrawer();
+  });
   $("scrim").onclick = closeDrawer;
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
 
