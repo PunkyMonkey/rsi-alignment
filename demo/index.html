@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Project RSI Alignment - Public Demo</title>
+<title>RSI Alignment | Offline demo</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -66,11 +66,8 @@
   .seg { display: inline-flex; background: #e9e9ee; border-radius: 9px; padding: 2px; }
   .seg button { border: 0; background: transparent; font: inherit; font-size: 12px; padding: 5px 9px; border-radius: 7px; cursor: pointer; color: var(--ink); }
   .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
-  .cov-big { font-size: 17px; font-weight: 650; margin: 10px 0 10px; letter-spacing: -.2px; }
   .bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #ececf0; }
   .bar span { display: block; height: 100%; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--slate); }
-  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
   .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
 
   /* Breakthrough cards */
@@ -84,7 +81,6 @@
   .bt .h { font-size: 16px; font-weight: 600; letter-spacing: -.2px; }
   .bt .p { font-size: 13.5px; color: var(--muted); margin-top: 1px; }
   .bt .more { font-size: 14px; color: var(--blue); font-weight: 500; white-space: nowrap; }
-  .bt.paused-item { opacity: .7; }
 
   /* Drawer */
   .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 10; }
@@ -120,6 +116,7 @@
   .lease-meta .s { color: var(--muted); font-size: 13px; margin-top: 2px; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .controls .btn { font-size: 13px; padding: 8px 12px; }
+  #view-industry .btn:not(.ghost) { background: #6735a7; }
   .events { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; }
   .events li { padding: 7px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
   .events li span:first-child { color: var(--muted); white-space: nowrap; }
@@ -129,6 +126,60 @@
   pre { background: #1d1d1f; color: #f5f5f7; border-radius: 14px; padding: 14px; font-size: 12px; overflow: auto; margin: 10px 0 0; line-height: 1.45; }
   .links a { color: var(--blue); text-decoration: none; font-size: 14px; }
   footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px; }
+  /* Shared overview and accessible controls */
+  :root { --muted: #535762; --blue: #1756ac; }
+  .top, .cov-head, .section-title { flex-wrap: wrap; gap: 8px; }
+  .tabs button, .btn, .seg button, select, summary { min-height: 44px; }
+  .tabs button[aria-selected="true"] { color: #1756ac; }
+  #tab-industry[aria-selected="true"], #view-industry .label { color: #6735a7; }
+  #view-public .label { color: #1756ac; }
+  .btn:disabled, select:disabled { opacity: .65; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #1756ac; outline-offset: 3px; }
+  summary { cursor: pointer; padding: 12px 0; font-weight: 650; font-size: 14px; }
+  .guide { padding-block: 0; font-size: 14px; }
+  .guide[open] { padding-bottom: 16px; }
+  #overview > summary { color: #7b4904; }
+  .guide > p:last-child { margin-bottom: 0; }
+  .guide > p { margin-top: 0; }
+  .guide h2 { font-size: 16px; margin: 16px 0 0; }
+  .flow, .example { padding: 12px; margin: 8px 0; border-radius: 12px; }
+  .flow strong { display: block; margin-bottom: 3px; }
+  .public { background: #eaf4ff; color: #153f79; }
+  .shared { background: #fff6df; color: #683c02; }
+  .industry { background: #f3edff; color: #54268e; }
+  .clause { border-block: 1px solid var(--line); margin-top: 16px; }
+  .clause blockquote { margin: 0; border-left: 3px solid #dfb152; padding-left: 12px; }
+  .clause p:first-child { margin-top: 0; }
+  .guide label { display: flex; gap: 10px; padding: 9px 0; min-height: 44px; cursor: pointer; }
+  .guide input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
+  .guide .seg { margin: 10px 0 4px; width: 100%; }
+  .guide .seg button { flex: 1; font-size: 14px; }
+  .example { background: var(--bg); margin-bottom: 0; }
+  .example div + div { margin-top: 10px; }
+  .meter { display: flex; justify-content: space-between; flex-wrap: wrap; font-size: 13px; margin: 14px 0 5px; }
+  .bar span { background: #1756ac; }
+  .status-line { white-space: pre-line; }
+  .note { font-size: 14px; }
+  .verify { flex-wrap: wrap; }
+  .verify label { width: 100%; }
+  select { width: 100%; font: inherit; margin: 6px 0; padding: 8px; border: 1px solid #a4a6b0; background: #fff; color: var(--ink); border-radius: 10px; }
+  .verify label, .scenario { display: block; font-size: 14px; font-weight: 550; }
+  select { font-weight: 400; }
+  .scenario { margin-top: 15px; }
+  .drawer .kv { gap: 12px; }
+  .drawer .kv span + span { text-align: right; }
+  .bt .h, .kv, table.tiers td { overflow-wrap: anywhere; }
+  table.tiers td:first-child { white-space: normal; width: 37%; }
+  .lease-meta .big { font-size: 19px; }
+  .events li span:last-child { text-align: right; }
+  @media (max-width: 380px) {
+    .card { padding-inline: 13px; }
+    .bt { gap: 7px; padding-inline: 10px; }
+    .bt .h { font-size: 14px; }
+    .styles { flex-wrap: wrap; }
+    .ring { width: 70px; height: 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -137,67 +188,114 @@
   <header class="top">
     <div class="brand">
       <div class="mark">RSI</div>
-      <div><h1>RSI Alignment</h1><small>Open civic switch and breakthrough alerts</small></div>
+      <div><h1>RSI Alignment</h1><small>Public vote and industry leases</small></div>
     </div>
-    <div class="pill">Demo - sample data</div>
+    <div class="pill">Offline demo</div>
   </header>
 
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tab-public" aria-selected="true" aria-controls="view-public">Public View</button>
-    <button role="tab" id="tab-industry" aria-selected="false" aria-controls="view-industry">Industry / Plug-In</button>
+  <div class="tabs" role="tablist" aria-label="Demo views">
+    <button role="tab" id="tab-public" aria-selected="true" aria-controls="view-public">Public view</button>
+    <button role="tab" id="tab-industry" aria-selected="false" aria-controls="view-industry">Industry plug-in</button>
   </div>
 
-  <!-- ================= PUBLIC VIEW ================= -->
-  <main id="view-public" role="tabpanel">
-    <section class="card" aria-labelledby="sw-label">
-      <div class="label" id="sw-label">Global Rollout Switch</div>
-      <div class="switch-row">
-        <div>
-          <div class="switch-title" id="sw-state">ON</div>
-          <div class="switch-sub" id="sw-who">Verified humans only</div>
-        </div>
-        <button class="toggle" id="sw" role="switch" aria-checked="true" aria-label="Global Rollout Switch" disabled></button>
+  <details class="guide card" id="overview">
+    <summary>How it works</summary>
+    <p>People decide whether rollouts can continue. The protocol carries out their decision.</p>
+    <div class="flow public"><strong>Public phone view</strong>Read free, verified alerts. Once the switch activates, verified people vote ON or OFF.</div>
+    <div class="flow shared"><strong>Shared protocol</strong>Check signed verdicts, count votes and renew leases when the rules allow.</div>
+    <div class="flow industry"><strong>Private industry plug-in</strong>Labs share release records and keep model details private. When leases lapse, participants pause covered rollouts.</div>
+    <details class="clause">
+      <summary>Proposed founding clause</summary>
+      <blockquote>
+        <p>Every human administrative position shall be temporary by design, with an explicit mandate to automate its own responsibilities at the earliest independently validated opportunity.</p>
+        <p>All such positions and associated privileges shall expire no later than <strong>December 31, 2045</strong>.</p>
+        <p>Every amendment to the protocol shall carry an enforceable sunset clause. No individual, institution or automated system shall possess the unilateral authority to perpetuate its own power.</p>
+        <p>Humanity shall retain ultimate sovereignty over the protocol.</p>
+      </blockquote>
+    </details>
+    <section aria-labelledby="sunset-title">
+      <h2 id="sunset-title">Try the sunset rules</h2>
+      <p>Imagine a temporary rule that sorts inspection reports by lab. It expires on December 31, 2045, the same day all human operator access ends.</p>
+      <label><input type="checkbox" id="ratified"> Voters approved one more year of sorting by lab.</label>
+      <label><input type="checkbox" id="validated"> Independent tests passed for automated publishing.</label>
+      <div class="seg" role="group" aria-label="Example timeline">
+        <button id="before" aria-pressed="true">Before expiry</button>
+        <button id="after" aria-pressed="false">At expiry</button>
       </div>
-      <div class="verify">
-        <div class="v-text" id="v-text">Prove you are <b>one real, unique human</b>. No name or face is shared.</div>
-        <button class="btn" id="verify-btn">Verify</button>
+      <div class="example" aria-live="polite">
+        <div><b>Sorting rule</b> <span id="rule-result"></span></div>
+        <div><b>Publishing</b> <span id="task-result"></span></div>
+        <div><b>Voting</b> People keep the vote in every case.</div>
       </div>
-      <div class="status-line paused" id="sw-status">Verify to take part. Your choice is counted once per day, anonymously.</div>
     </section>
+  </details>
+
+  <!-- ================= PUBLIC VIEW ================= -->
+  <main id="view-public" role="tabpanel" aria-labelledby="tab-public">
+    <div class="section-title"><h2>Sample breakthroughs</h2><span id="bt-count"></span></div>
+    <div id="bt-list"></div>
+    <p class="note">These examples are fictional. Anyone could read the same free alert without signing up. At most one alert per day.</p>
 
     <section class="card" aria-labelledby="cov-label">
       <div class="cov-head">
-        <div class="label" id="cov-label">Coverage</div>
+        <div class="label" id="cov-label">Public switch</div>
         <div class="seg" role="group" aria-label="Coverage preview">
           <button id="cov-day1" aria-pressed="true">Day 1</button>
-          <button id="cov-live" aria-pressed="false">Live preview</button>
+          <button id="cov-live" aria-pressed="false">Sandbox</button>
         </div>
       </div>
-      <div class="cov-big" id="cov-big">Preview: 0% Live - Not Yet Binding</div>
-      <div class="bar" id="cov-bar" aria-hidden="true"></div>
-      <div class="legend">
-        <span><i style="background:#34c759"></i>Live Tested (Plugged In)</span>
-        <span><i style="background:#c7c7cc"></i>Not Plugged In</span>
-        <span><i style="background:#ff9f0a"></i>Sovereign-Exempt</span>
+      <div class="meter">Frontier compute <b id="compute-value"></b></div>
+      <div class="bar" aria-hidden="true"><span id="compute-bar"></span></div>
+      <div class="meter">Human verification <b id="human-value"></b></div>
+      <div class="bar" aria-hidden="true"><span id="human-bar"></span></div>
+      <p class="note" id="cov-note"></p>
+      <div class="switch-row">
+        <div>
+          <div class="switch-title" id="sw-state">Locked</div>
+          <div class="switch-sub" id="sw-who">Public switch is inactive</div>
+        </div>
+        <button class="toggle" id="sw" role="switch" aria-checked="false" aria-label="Your sample vote" aria-describedby="sw-status" disabled></button>
       </div>
-      <div class="note" id="cov-note">Public switch: not yet binding. Your vote today is a public signal. Not plugged in and sovereign-exempt: OFF switch does not apply.</div>
+      <div class="verify" id="verify-row" hidden>
+        <label>Sample verification
+          <select id="identity-case">
+            <option value="valid">Valid sample</option>
+            <option value="expired">Expired proof</option>
+            <option value="revoked">Revoked credential</option>
+            <option value="unknown">Uniqueness unknown</option>
+            <option value="duplicate">Already voted today</option>
+          </select>
+        </label>
+        <div class="v-text">Fictional proof. No ID input.</div>
+        <button class="btn" id="verify-btn">Verify</button>
+      </div>
+      <div id="ballots" hidden>
+        <p class="note">The same 19 other voters take part each day. Eleven vote OFF and eight vote ON. Your vote makes 20 out of 100 eligible people.</p>
+        <button class="btn" id="cast">Count day 1</button>
+      </div>
+      <div class="status-line paused" id="sw-status" role="status"></div>
+      <div class="controls" id="result-actions" hidden>
+        <button class="btn" id="try-lease">Try this result in a new lease demo</button>
+        <button class="btn ghost" id="try-again">Start over</button>
+      </div>
     </section>
 
-    <div class="section-title"><h2>Verified Breakthroughs</h2><span id="bt-count"></span></div>
-    <div id="bt-list"></div>
-    <div class="note" style="margin: 4px 4px 0;">Headlines appear only after an independent evaluator verifies the claim. Sample data for illustration.</div>
-
-    <section class="card" id="official-rules">
-      <div class="label">Official Rules</div>
+    <details class="card guide">
+      <summary>Who would the switch reach?</summary>
+      <p>Only independently tested, participating labs and providers. For example, if 35% of frontier compute passes inspection, 50% is outside the protocol and 15% is exempt, the switch reaches just 35%. This example sets no activation threshold.</p>
+    </details>
+    <details class="card guide" id="official-rules">
+      <summary>Official Rules</summary>
       <p style="font-size:14px; margin:8px 0;">Every breakthrough on the pulse is free. Its Official Rules are plain-language anti-abuse terms only, such as rules against resale, hoarding, or fraud. They are drafted and signed off by licensed lawyers in each jurisdiction. They never restrict who is eligible and never require anyone to sign up.</p>
-    </section>
+    </details>
   </main>
 
   <!-- ================= INDUSTRY VIEW ================= -->
-  <main id="view-industry" role="tabpanel" hidden>
+  <main id="view-industry" role="tabpanel" aria-labelledby="tab-industry" hidden>
     <section class="card">
-      <div class="label">Civic Lease - 24-Hour Simulator</div>
-      <div class="lease-state">
+      <div class="label">24-hour lease simulator</div>
+      <p class="note">Test a participating provider after activation. The simulator uses fictional checks and has no connection to a lab.</p>
+      <div class="lease-state" role="status">
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="42" fill="none" stroke="#ececf0" stroke-width="9"/>
           <circle id="ring-fg" cx="50" cy="50" r="42" fill="none" stroke="#34c759" stroke-width="9" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="263.9" stroke-dashoffset="0"/>
@@ -208,21 +306,37 @@
           <div class="s" id="lease-sub">Renewed every 6h while verified humans say ON.</div>
         </div>
       </div>
+      <label class="scenario">Next renewal
+        <select id="renewal-case">
+          <option value="valid">All checks pass</option>
+          <option value="incomplete">Incomplete record</option>
+          <option value="mismatch">Wrong provider</option>
+          <option value="verdict">Missing evaluator verdict</option>
+          <option value="expired">Expired evidence</option>
+          <option value="audit">Failed inspection</option>
+          <option value="hold">Active safety hold</option>
+        </select>
+      </label>
       <div class="controls">
-        <button class="btn ghost" id="sim-advance">Advance 6 hours</button>
+        <button class="btn" id="sim-advance">Advance 6 hours</button>
         <button class="btn ghost" id="sim-signal">Signal: ON</button>
         <button class="btn ghost" id="sim-reset">Reset</button>
       </div>
       <ul class="events" id="sim-events"></ul>
-      <div class="note">Dead-man's-switch: if the signed ON signal flips OFF or goes missing, renewals stop and the lease lapses. Silence fails closed.</div>
+      <p class="note">Select Signal to cycle through ON, OFF and MISSING before advancing. A confirmed OFF stops renewals for this example. Reset starts a new scenario.</p>
+      <details>
+        <summary>Inspect the renewal request</summary>
+        <p class="note">The provider checks these four fields against enrollment. The verdict, audit and authorization come from separate sources.</p>
+        <pre id="renewal-record"></pre>
+      </details>
     </section>
 
     <section class="card">
-      <div class="label">Where a Pause Bites</div>
+      <div class="label">What pauses?</div>
       <table class="tiers">
-        <tr><td>Registered releases</td><td>Checked by independent evaluators before a headline is published.</td></tr>
+        <tr><td>Registered releases</td><td>New covered rollouts pause at lease expiry. Existing critical services and safety checks continue.</td></tr>
         <tr><td>Compute capacity</td><td>Bound by capacity category at the provider, so renaming a product cannot dodge a pause.</td></tr>
-        <tr><td>Threshold</td><td>60% OFF to pause, 60% ON to restart, two consecutive days. Citizens ratify rule changes.</td></tr>
+        <tr><td>Threshold</td><td>Two qualifying days at 60% OFF stop renewals. Restart also requires the waiting period, two qualifying ON days and clearance of any safety hold.</td></tr>
       </table>
     </section>
 
@@ -237,7 +351,7 @@
     </section>
 
     <section class="card">
-      <div class="label">Minimal Plug-In Record</div>
+      <div class="label">Release record excerpt</div>
       <div class="note" style="margin-top:6px;">One small signed record per release. No model weights, training data, or trade secrets. Evaluators publish only a signed verdict.</div>
       <pre>{
   "record_id": "CLR-2027-00419",
@@ -261,18 +375,19 @@
       <div class="label">Open Questions</div>
       <p style="font-size:14px; margin:8px 0;">The hardest technical, legal, and geopolitical questions are open for society and industry to solve together.</p>
       <a href="../docs/OPEN_QUESTIONS_FOR_SOCIETY.md">Read the Swarm Guide</a> &middot;
-      <a href="../docs/ARCHITECTURE_SPEC.md">Architecture Spec</a>
+      <a href="../docs/ARCHITECTURE_SPEC.md">Architecture Spec</a> &middot;
+      <a href="../docs/VERIFICATION.md">Verification guide</a>
     </section>
   </main>
 
-  <footer>Open Protocol - Private Secrets - Neutral - Not run by any company or government</footer>
+  <footer>Open proposal · Sample data only · No votes leave this page</footer>
 </div>
 
 <!-- ================= DETAILS DRAWER ================= -->
 <div class="scrim" id="scrim"></div>
-<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true">
+<div class="drawer" id="drawer" inert role="dialog" aria-modal="true" aria-labelledby="d-title" aria-hidden="true">
   <div class="grab"></div>
-  <h3 id="d-title"></h3>
+  <h3 id="d-title" tabindex="-1"></h3>
   <div class="sub" id="d-sub"></div>
   <div class="styles" role="group" aria-label="Detail style">
     <button data-style="A" aria-pressed="true">Bulletin</button>
@@ -280,10 +395,192 @@
     <button data-style="D" aria-pressed="false">Countdown</button>
   </div>
   <div class="detail" id="d-body"></div>
-  <div class="verified" id="d-verified">Verified by independent evaluators</div>
+  <div class="verified" id="d-verified">Fictional example · No live evaluation</div>
   <div style="margin-top:16px;"><button class="btn ghost" id="d-close">Close</button></div>
 </div>
 
+<script id="protocol-model">
+// Pure examples used by both views. No network, storage, credentials or real time.
+const protocol = (() => {
+  const DAY = 24;
+  const STEP = 6;
+  // End of December 31, UTC for the demo. The protocol's time standard is open.
+  const cutoff = Date.UTC(2046, 0, 1);
+
+  function active(coverage) {
+    return coverage?.computeReady === true && coverage.verificationReady === true;
+  }
+
+  // This exercise starts ON. A vote is one ballot in a group, never a lease signal.
+  function validCounts(day) {
+    if (!day) return false;
+    const { off, cast, eligible } = day;
+    return [off, cast, eligible].every(n => Number.isSafeInteger(n) && n <= Number.MAX_SAFE_INTEGER / 100) &&
+      off >= 0 && off <= cast && cast <= eligible && eligible > 0;
+  }
+
+  function qualifies(day) {
+    if (!validCounts(day)) return false;
+    const { off, cast, eligible } = day;
+    return 100 * cast > 15 * eligible && 100 * off >= 60 * cast;
+  }
+
+  function outcome(coverage, days) {
+    if (!active(coverage)) return 'LOCKED';
+    if (!Array.isArray(days) || days.length < 2) return 'PENDING';
+    const [first, last] = days.slice(-2);
+    if (!first || !last || !Number.isSafeInteger(first.day) || first.day < 1 ||
+        !Number.isSafeInteger(last.day) || last.day !== first.day + 1 || !validCounts(first) || !validCounts(last)) return 'PENDING';
+    return qualifies(first) && qualifies(last) ? 'OFF' : 'ON';
+  }
+
+  const exact = (obj, keys) => obj !== null && typeof obj === 'object' && !Array.isArray(obj) &&
+    Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
+  const token = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
+  const time = t => Number.isSafeInteger(t) && t >= 0;
+  const current = (from, until, now) =>
+    time(from) && time(until) && time(now) && from <= now && now < until;
+
+  // Synthetic adapter outputs only. A browser cannot attest to personhood.
+  // A production verifier must supply these checks independently of the voter.
+  function checkProof(context, proof) {
+    if (!context || !active(context.coverage)) return 'locked';
+    if (!exact(proof, ['period', 'audience', 'challenge', 'tag', 'issued', 'until',
+                       'issuerTrusted', 'personUnique', 'present', 'status', 'signatureValid'])) return 'invalid';
+    if (!time(context.period) || context.period === 0 || proof.period !== context.period ||
+        proof.audience !== 'rollout-vote' || !token(proof.tag)) return 'scope';
+    if (!token(context.challenge) || proof.challenge !== context.challenge ||
+        !current(proof.issued, proof.until, context.now)) return 'stale';
+    if (proof.status !== 'current' || proof.issuerTrusted !== true ||
+        proof.signatureValid !== true || proof.present !== true || proof.personUnique !== true) return 'unverified';
+    return 'ready';
+  }
+
+  // Only anonymous, in-memory replay markers and totals survive acceptance.
+  function ballotBox(period) {
+    const spent = new Set();
+    const usedChallenges = new Set();
+    let off = 0;
+    return {
+      cast(context, proof, choice) {
+        const status = checkProof(context, proof);
+        if (status !== 'ready') return status;
+        if (period !== context.period || !['ON', 'OFF'].includes(choice)) return 'invalid';
+        if (spent.has(proof.tag)) return 'duplicate';
+        if (usedChallenges.has(context.challenge)) return 'stale';
+        usedChallenges.add(context.challenge);
+        spent.add(proof.tag);
+        if (choice === 'OFF') off++;
+        return 'counted';
+      },
+      totals() { return { cast: spent.size, off }; }
+    };
+  }
+
+  // A minimal renewal request is separate from public headline metadata.
+  // The expected scope comes from enrollment, never from the request itself.
+  const scopeFields = ['release', 'provider', 'capacity', 'revision'];
+  const validScope = scope => exact(scope, scopeFields) && scopeFields.every(k => token(scope[k]));
+  const matches = (left, right) => validScope(left) && validScope(right) &&
+    scopeFields.every(k => left[k] === right[k]);
+
+  function renewalCheck(enrolled, request, evidence, now) {
+    if (!matches(enrolled, request)) return 'record';
+    if (!exact(evidence, ['scope', 'start', 'end', 'signal', 'lab', 'evaluator', 'provider',
+                         'authority', 'audit', 'safetyHold', 'activated']) ||
+        !matches(enrolled, evidence.scope)) return 'scope';
+    if (!current(evidence.start, evidence.end, now) || evidence.end - evidence.start > STEP) return 'stale';
+    if (evidence.activated !== true) return 'locked';
+    if (evidence.authority !== true) return 'evidence';
+    if (evidence.signal === 'OFF') return 'off';
+    if (evidence.lab !== true || evidence.provider !== true || evidence.evaluator !== 'PASS' ||
+        evidence.audit !== 'PASS' || evidence.safetyHold !== false) return 'evidence';
+    if (evidence.signal !== 'ON') return 'missing';
+    return 'eligible';
+  }
+
+  function newLease(initial = 'ON') {
+    return { hours: 0, remaining: DAY, result: initial === 'OFF' ? 'off' : 'issued' };
+  }
+
+  function advance(lease, enrolled, request, evidence) {
+    if (!lease || !['issued','eligible','record','scope','stale','locked','evidence','off','missing','expired'].includes(lease.result) ||
+        !time(lease.hours) || lease.hours % STEP || !time(lease.remaining) ||
+        lease.remaining > DAY || lease.remaining % STEP || !time(lease.hours + STEP) ||
+        (lease.remaining === 0) !== (lease.result === 'expired')) {
+      throw new TypeError('Invalid simulated lease clock');
+    }
+    if (!lease.remaining) return lease;
+    const hours = lease.hours + STEP;
+    const remaining = lease.remaining - STEP;
+    // At the exact expiry instant there is no active lease left to renew.
+    if (!remaining) return { hours, remaining: 0, result: 'expired' };
+    // A confirmed OFF cannot be undone by selecting ON in a later check.
+    const check = renewalCheck(enrolled, request, evidence, hours);
+    const result = lease.result === 'off' ? 'off' : check;
+    return { hours, remaining: result === 'eligible' ? DAY : remaining, result };
+  }
+
+  // A new ratification covers one defined term. No automatic extensions.
+  function ruleAt(now, rule) {
+    if (!time(now) || !time(rule?.expires)) return 'paused';
+    if (now < rule.expires) return 'trial';
+    if (time(rule.ratifiedAt) && rule.ratifiedAt < rule.expires &&
+        time(rule.successorExpires) && now < rule.successorExpires) return 'renewed';
+    return rule.fallbackAvailable === true ? 'fallback' : 'paused';
+  }
+
+  function taskAt(now, mandate) {
+    if (!time(now) || !time(mandate?.ends)) return 'paused';
+    if (time(mandate.validatedAt) && now >= mandate.validatedAt) return 'automated';
+    if (now < Math.min(mandate.ends, cutoff)) return 'manual';
+    return 'paused';
+  }
+
+  return { active, qualifies, outcome, checkProof, ballotBox, renewalCheck, newLease, advance, ruleAt, taskAt, cutoff };
+})();
+
+// Fixed examples. No identity input, device access or private files.
+const examples = (() => {
+  const scope = Object.freeze({
+    release: 'CLR-2027-00419', provider: 'demo-cloud', capacity: 'frontier', revision: 'v1'
+  });
+
+  function voter(coverage, period, scenario) {
+    const context = { coverage, period, challenge: 'demo-request-' + period, now: 10 };
+    const proof = {
+      period, audience: 'rollout-vote', challenge: context.challenge,
+      tag: 'sample-day-' + period, issued: 8, until: 12,
+      issuerTrusted: true, personUnique: true, present: true, status: 'current', signatureValid: true
+    };
+    if (!['valid', 'duplicate', 'expired', 'revoked', 'unknown'].includes(scenario)) proof.issuerTrusted = false;
+    if (scenario === 'expired') proof.until = context.now;
+    if (scenario === 'revoked') proof.status = 'revoked';
+    if (scenario === 'unknown') proof.personUnique = false;
+    const box = protocol.ballotBox(period);
+    if (scenario === 'duplicate') box.cast(context, proof, 'ON');
+    return { context, proof, box };
+  }
+
+  function renewal(signal, scenario, hour) {
+    const request = { ...scope };
+    const evidence = {
+      scope: { ...scope }, start: hour, end: hour + 6, signal, lab: true,
+      evaluator: 'PASS', provider: true, authority: true, audit: 'PASS',
+      safetyHold: false, activated: true
+    };
+    if (!['valid', 'incomplete', 'mismatch', 'verdict', 'expired', 'audit', 'hold'].includes(scenario)) evidence.activated = false;
+    if (scenario === 'incomplete') delete request.capacity;
+    if (scenario === 'mismatch') evidence.scope.provider = 'other-cloud';
+    if (scenario === 'verdict') evidence.evaluator = 'UNKNOWN';
+    if (scenario === 'expired') { evidence.start -= 6; evidence.end -= 6; }
+    if (scenario === 'audit') evidence.audit = 'FAILED';
+    if (scenario === 'hold') evidence.safetyHold = true;
+    return { request, evidence };
+  }
+  return { scope, voter, renewal };
+})();
+</script>
 <script>
 (function () {
   "use strict";
@@ -303,7 +600,7 @@
       milestone: "Regional grid rollout", stage: 3, total: 4, window: "This year", gates: 1 }
   ];
 
-  var state = { verified: false, on: true, coverage: "day1", style: "A", current: null };
+  var state = { verified: false, on: true, style: "A", current: null };
 
   function $(id) { return document.getElementById(id); }
 
@@ -312,64 +609,167 @@
     var pub = which === "public";
     $("tab-public").setAttribute("aria-selected", pub ? "true" : "false");
     $("tab-industry").setAttribute("aria-selected", pub ? "false" : "true");
+    $("tab-public").tabIndex = pub ? 0 : -1;
+    $("tab-industry").tabIndex = pub ? -1 : 0;
     $("view-public").hidden = !pub;
     $("view-industry").hidden = pub;
   }
   $("tab-public").onclick = function () { showTab("public"); };
   $("tab-industry").onclick = function () { showTab("industry"); };
+  document.querySelector(".tabs").onkeydown = function (event) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const pub = event.key === "Home" || (event.key !== "End" && $("view-public").hidden);
+    const target = pub ? "public" : "industry";
+    showTab(target);
+    $("tab-" + target).focus();
+  };
 
-  // ---------- Switch ----------
-  function renderSwitch() {
-    var sw = $("sw");
-    sw.disabled = !state.verified;
-    sw.setAttribute("aria-checked", state.on ? "true" : "false");
-    $("sw-state").textContent = state.on ? "ON" : "OFF";
-    $("sw-who").textContent = state.verified ? "Verified Human" : "Verified humans only";
-    $("verify-btn").textContent = state.verified ? "Verified" : "Verify";
-    $("verify-btn").className = state.verified ? "btn ghost" : "btn";
-    var st = $("sw-status");
-    if (!state.verified) {
-      st.className = "status-line paused";
-      st.textContent = "Verify to take part. Your choice is counted once per day, anonymously.";
-    } else if (state.on) {
-      st.className = "status-line";
-      st.textContent = "ON - Verified breakthroughs keep rolling out for participants. You will be notified of new unlocks.";
-    } else {
-      st.className = "status-line off";
-      st.textContent = "OFF - When verified consensus reaches 60% OFF for two days, participating rollouts pause. Not plugged in: OFF switch does not apply.";
+  // ---------- Public switch and coverage ----------
+  const dayOne = { computeReady: false, verificationReady: false };
+  const sandbox = { computeReady: true, verificationReady: true };
+  let coverage = dayOne;
+  let days = [];
+  let voter;
+  const problems = {
+    stale: "This sample proof has expired. A fresh proof is required.",
+    unverified: "Credential status or uniqueness could not be verified.",
+    duplicate: "A vote already counted for this period. No second vote was added."
+  };
+  function verifySample() {
+    voter = examples.voter(coverage, days.length + 1, $("identity-case").value);
+    const status = protocol.checkProof(voter.context, voter.proof);
+    state.verified = status === "ready";
+    renderSwitch();
+    if (state.verified) $("sw").focus();
+    else {
+      voter = null;
+      $("sw-status").textContent = problems[status] || "Verification unavailable.";
     }
-    renderList();
   }
+
+  function renderSwitch() {
+    const ready = protocol.active(coverage);
+    const canVote = ready && state.verified;
+    const done = days.length === 2;
+    $("cov-day1").setAttribute("aria-pressed", String(!ready));
+    $("cov-live").setAttribute("aria-pressed", String(ready));
+    $("compute-value").textContent = ready ? "Assumed ready" : "0% covered";
+    $("human-value").textContent = ready ? "Assumed ready" : "Unavailable";
+    $("compute-bar").style.width = coverage.computeReady ? "100%" : "0%";
+    $("human-bar").style.width = coverage.verificationReady ? "100%" : "0%";
+    $("cov-note").textContent = ready
+      ? "Sandbox only. Assume both checks passed. Actual activation thresholds are still open."
+      : "Activation requires audited industry coverage and free, accessible verification worldwide.";
+    $("sw").disabled = !canVote || done;
+    $("sw").setAttribute("aria-checked", String(canVote && state.on));
+    $("sw-state").textContent = canVote ? (state.on ? "ON" : "OFF") : "Locked";
+    $("sw-who").textContent = !ready ? "No binding vote" : !canVote ? "Verify to try a vote" :
+      done ? "Your last sample vote" : "Your choice for day " + (days.length + 1);
+    $("verify-row").hidden = !ready || state.verified;
+    $("verify-btn").textContent = days.length ? "Verify day 2" : "Verify";
+    $("ballots").hidden = !canVote || done;
+    if (!done) $("cast").textContent = "Count day " + (days.length + 1);
+    $("result-actions").hidden = !done;
+    const result = protocol.outcome(coverage, days);
+    const st = $("sw-status");
+    st.className = "status-line" + (result === "OFF" ? " off" : result === "ON" ? "" : " paused");
+    const tally = days.map(d => "Day " + d.day + " · " + d.off + "/20 OFF (" + d.off * 5 + "%)").join("\n");
+    if (!ready) st.textContent = "Choose Sandbox to try the switch. No real votes are collected.";
+    else if (!canVote) st.textContent = days.length ? tally + "\nVerify again for day 2. You need a fresh proof each day." :
+      "Only verified people can vote. Reading alerts stays open to everyone.";
+    else if (!done) st.textContent = (tally ? tally + "\n" : "") +
+      "To stop renewals, at least 60% must vote OFF on both days, with turnout above 15% each day.";
+    else st.textContent = tally + "\n" + (result === "OFF"
+      ? "OFF threshold met. Renewals stop. The lease runs to expiry."
+      : "ON continues. The vote did not meet the OFF rule on both days.");
+  }
+
+  function changeCoverage(next) {
+    if (coverage === next) return;
+    voter = null;
+    coverage = next;
+    days = [];
+    state.on = true;
+    state.verified = false;
+    renderSwitch();
+  }
+  $("cov-day1").onclick = () => changeCoverage(dayOne);
+  $("cov-live").onclick = () => changeCoverage(sandbox);
   $("verify-btn").onclick = function () {
-    if (state.verified) return;
-    $("verify-btn").textContent = "Checking...";
-    setTimeout(function () { state.verified = true; renderSwitch(); }, 700);
+    if (!protocol.active(coverage) || state.verified) return;
+    verifySample();
   };
   $("sw").onclick = function () {
-    if (!state.verified) return;
+    if (this.disabled) return;
     state.on = !state.on;
     renderSwitch();
-    setSignal(state.on ? "ON" : "OFF");
+  };
+  $("cast").onclick = function () {
+    if (!protocol.active(coverage) || !state.verified || days.length >= 2) return;
+    const status = voter.box.cast(voter.context, voter.proof, state.on ? "ON" : "OFF");
+    if (status !== "counted") {
+      voter = null;
+      state.verified = false;
+      renderSwitch();
+      $("sw-status").textContent = problems[status] || "No ballot accepted.";
+      $("identity-case").focus();
+      return;
+    }
+    const totals = voter.box.totals();
+    days.push({ day: days.length + 1, off: 11 + totals.off, cast: 19 + totals.cast, eligible: 100 });
+    // Each simulated day has a fresh proof and a separate spent-tag set.
+    voter = null;
+    if (days.length < 2) state.verified = false;
+    renderSwitch();
+    $(days.length === 2 ? "try-lease" : "verify-btn").focus();
+  };
+  $("try-again").onclick = function () {
+    days = [];
+    state.on = true;
+    state.verified = false;
+    renderSwitch();
+    $("identity-case").focus();
+  };
+  $("try-lease").onclick = function () {
+    const result = protocol.outcome(coverage, days);
+    if (!["ON", "OFF"].includes(result)) return;
+    startLease(result);
+    showTab("industry");
+    $("tab-industry").focus();
+    $("tab-industry").scrollIntoView({ block: "start" });
   };
 
-  // ---------- Coverage ----------
-  function renderCoverage() {
-    var day1 = state.coverage === "day1";
-    $("cov-day1").setAttribute("aria-pressed", day1 ? "true" : "false");
-    $("cov-live").setAttribute("aria-pressed", day1 ? "false" : "true");
-    var bar = $("cov-bar");
-    if (day1) {
-      $("cov-big").textContent = "Preview: 0% Live - Not Yet Binding";
-      bar.innerHTML = '<span style="width:100%;background:#e5e5ea"></span>';
-      $("cov-note").textContent = "Public switch: not yet binding. Your vote today is a public signal. Not plugged in and sovereign-exempt: OFF switch does not apply.";
-    } else {
-      $("cov-big").textContent = "Illustrative: 35% Live Tested";
-      bar.innerHTML = '<span style="width:35%;background:#34c759"></span><span style="width:50%;background:#c7c7cc"></span><span style="width:15%;background:#ff9f0a"></span>';
-      $("cov-note").textContent = "Illustrative preview only. 35% Live Tested, 50% Not Plugged In, 15% Sovereign-Exempt. Only auditor-witnessed coverage counts as live.";
-    }
+  // ---------- Administrative sunset example, separate from voting and leases ----------
+  let atExpiry = false;
+  function renderSunset() {
+    const end = protocol.cutoff;
+    const earlier = end - 86400000;
+    const now = atExpiry ? end : earlier;
+    const rule = protocol.ruleAt(now, {
+      expires: end, fallbackAvailable: true,
+      ratifiedAt: $("ratified").checked ? earlier : null,
+      successorExpires: Date.UTC(2047, 0, 1)
+    });
+    const task = protocol.taskAt(now, {
+      ends: end, validatedAt: $("validated").checked ? earlier : null
+    });
+    $("before").setAttribute("aria-pressed", String(!atExpiry));
+    $("after").setAttribute("aria-pressed", String(atExpiry));
+    $("rule-result").textContent = {
+      trial: "The trial groups reports by lab.",
+      renewed: "Voters renewed grouping by lab for one year.",
+      fallback: "The trial expired. Reports return to date order."
+    }[rule];
+    $("task-result").textContent = {
+      manual: "A temporary operator publishes the reports.",
+      automated: "Software publishes the reports. Operator access has ended.",
+      paused: "Publishing pauses. Operator access has ended."
+    }[task];
   }
-  $("cov-day1").onclick = function () { state.coverage = "day1"; renderCoverage(); };
-  $("cov-live").onclick = function () { state.coverage = "live"; renderCoverage(); };
+  $("ratified").onchange = $("validated").onchange = renderSunset;
+  $("before").onclick = () => { atExpiry = false; renderSunset(); };
+  $("after").onclick = () => { atExpiry = true; renderSunset(); };
 
   // ---------- Breakthrough list ----------
   function renderList() {
@@ -377,14 +777,14 @@
     list.innerHTML = "";
     items.forEach(function (it) {
       var b = document.createElement("button");
-      b.className = "bt" + (state.verified && !state.on ? " paused-item" : "");
+      b.className = "bt";
       b.innerHTML = '<span class="dot"></span><span class="txt"><span class="h"></span><br><span class="p"></span></span><span class="more">Details &#8250;</span>';
       b.querySelector(".h").textContent = it.h;
-      b.querySelector(".p").textContent = (state.verified && !state.on) ? it.p + " - Paused for participants" : it.p;
+      b.querySelector(".p").textContent = it.p;
       b.onclick = function () { openDrawer(it); };
       list.appendChild(b);
     });
-    $("bt-count").textContent = items.length + " verified";
+    $("bt-count").textContent = items.length + " examples";
   }
 
   // ---------- Drawer ----------
@@ -392,17 +792,15 @@
     var it = state.current;
     if (!it) return;
     var body = $("d-body");
-    var paused = state.verified && !state.on;
     var html = "";
     if (state.style === "A") {
-      if (paused) html += '<div class="hold">Paused for participants while the verified switch is OFF.</div>';
       html += "<p>" + it.bulletin + "</p>";
       html += '<div class="kv"><span>How to get it</span><span>' + it.access + "</span></div>";
       html += '<div class="kv"><span>Official Rules</span><span><a href="#official-rules">Anti-abuse terms</a></span></div>';
       html += '<div class="kv"><span>Safety hold</span><span>None</span></div>';
     } else if (state.style === "B") {
       html += '<div class="lane drop"><b>Drops</b>' + it.h + " - " + it.laneText + "</div>";
-      html += '<div class="lane pause"><b>Safety Pauses</b>' + (paused ? "Participating rollout paused by verified OFF consensus." : "No safety pauses for this breakthrough.") + "</div>";
+      html += '<div class="lane pause"><b>Safety Pauses</b>No safety hold in this example.</div>';
     } else {
       html += "<p><b>" + it.milestone + "</b></p>";
       var steps = '<div class="steps">';
@@ -420,14 +818,23 @@
   }
   function openDrawer(it) {
     state.current = it;
+    state.trigger = document.activeElement;
+    $("drawer").inert = false;
+    document.querySelector(".app").inert = true;
+    $("drawer").scrollTop = 0;
     $("d-title").textContent = it.h;
     $("d-sub").textContent = it.p;
     renderDetail();
     $("drawer").classList.add("open");
     $("drawer").setAttribute("aria-hidden", "false");
     $("scrim").classList.add("open");
+    $("d-title").focus({ preventScroll: true });
   }
   function closeDrawer() {
+    if ($("drawer").inert) return;
+    document.querySelector(".app").inert = false;
+    state.trigger.focus({ preventScroll: true });
+    $("drawer").inert = true;
     $("drawer").classList.remove("open");
     $("drawer").setAttribute("aria-hidden", "true");
     $("scrim").classList.remove("open");
@@ -438,77 +845,97 @@
   $("d-close").onclick = closeDrawer;
   $("d-body").addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href="#official-rules"]');
-    if (a) closeDrawer();
+    if (a) { closeDrawer(); $("official-rules").open = true; }
   });
   $("scrim").onclick = closeDrawer;
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
 
   // ---------- Lease simulator ----------
-  var sim = { remaining: 24, sinceRenew: 0, signal: "ON", missing: 0, events: [] };
-  var CIRC = 263.9;
-  function logEvent(text) {
-    sim.events.unshift({ t: "T+" + (24 - sim.remaining) + "h", text: text });
-    if (sim.events.length > 6) sim.events.pop();
+  const reasons = {
+    record: "Incomplete or unexpected release record",
+    scope: "Evidence does not match enrollment",
+    stale: "Evidence is outside its validity window",
+    locked: "Activation checks are incomplete",
+    evidence: "Required approval or audit missing, or safety hold active",
+    off: "The collective result is OFF",
+    missing: "No current ON signal"
+  };
+  let lease;
+  let signal;
+  const events = [];
+  function logEvent(message) {
+    events.unshift({ hour: lease.hours, message });
+    if (events.length > 6) events.pop();
+  }
+  function nextEvidence() {
+    return examples.renewal(signal, $("renewal-case").value, lease.hours + 6);
   }
   function renderSim() {
-    var active = sim.remaining > 0;
-    var fg = $("ring-fg");
-    fg.setAttribute("stroke-dashoffset", String(CIRC * (1 - sim.remaining / 24)));
-    fg.setAttribute("stroke", active ? (sim.signal === "ON" ? "#34c759" : "#ff9f0a") : "#ff3b30");
-    $("ring-txt").textContent = Math.max(0, sim.remaining) + "h";
-    $("lease-big").textContent = active ? (sim.signal === "ON" ? "Lease active" : "Renewal withheld") : "Lease lapsed - paused";
-    $("lease-sub").textContent = active
-      ? (sim.signal === "ON" ? "Renewed every 6h while verified humans say ON." : "Signal is " + sim.signal + ". No renewal; lease runs out in " + sim.remaining + "h.")
-      : "Covered rollouts paused for participants. Outside auditors verify the stop.";
-    $("sim-signal").textContent = "Signal: " + sim.signal;
-    var ul = $("sim-events");
-    ul.innerHTML = "";
-    sim.events.forEach(function (e) {
-      var li = document.createElement("li");
-      var a = document.createElement("span"); a.textContent = e.t;
-      var b = document.createElement("span"); b.textContent = e.text;
-      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
-    });
+    const active = lease.remaining > 0;
+    const { request, evidence } = nextEvidence();
+    const check = lease.result === "off" ? "off" :
+      protocol.renewalCheck(examples.scope, request, evidence, lease.hours + 6);
+    const eligible = check === "eligible" && lease.remaining > 6;
+    const ring = $("ring-fg");
+    ring.setAttribute("stroke-dashoffset", String(263.9 * (1 - lease.remaining / 24)));
+    ring.setAttribute("stroke", !active ? "#c42b24" : eligible ? "#29944a" : "#c57700");
+    $("ring-txt").textContent = lease.remaining + "h";
+    $("lease-big").textContent = !active ? "Rollout paused" : eligible ? "Lease active" : "Renewal withheld";
+    $("lease-sub").textContent = !active ? "Lease expired. Reset to start a separate example." :
+      lease.remaining === 6 ? "The lease expires at the next check. It cannot renew at expiry." :
+      eligible ? "Renewal requires fresh evidence every 6 hours." : reasons[check] + ".";
+    $("sim-signal").textContent = "Signal: " + signal;
+    $("sim-advance").disabled = !active;
+    $("sim-signal").disabled = $("renewal-case").disabled = !active || lease.result === "off";
+    $("renewal-record").textContent = JSON.stringify(request, null, 2);
+    const list = $("sim-events");
+    list.replaceChildren();
+    for (const event of events) {
+      const row = document.createElement("li");
+      const stamp = document.createElement("span");
+      const msg = document.createElement("span");
+      stamp.textContent = "T+" + event.hour + "h";
+      msg.textContent = event.message;
+      row.append(stamp, msg);
+      list.append(row);
+    }
   }
-  function setSignal(s) {
-    sim.signal = s;
-    logEvent(s === "ON" ? "Verified signal ON." : s === "OFF" ? "Verified consensus OFF. Renewals withheld." : "Signed ON signal missing.");
+  function startLease(result) {
+    lease = protocol.newLease(result);
+    signal = result;
+    events.length = 0;
+    $("renewal-case").value = "valid";
+    logEvent("Example starts with 24h left. Signal " + result + ".");
     renderSim();
   }
+  $("renewal-case").onchange = renderSim;
   $("sim-signal").onclick = function () {
-    var order = ["ON", "OFF", "MISSING"];
-    setSignal(order[(order.indexOf(sim.signal) + 1) % 3]);
+    const order = ["ON", "OFF", "MISSING"];
+    signal = order[(order.indexOf(signal) + 1) % order.length];
+    logEvent("Sample signal changed to " + signal + ".");
+    renderSim();
   };
   $("sim-advance").onclick = function () {
-    if (sim.remaining <= 0) { logEvent("Lease already lapsed. Participants remain paused."); renderSim(); return; }
-    sim.remaining = Math.max(0, sim.remaining - 6);
-    sim.sinceRenew += 6;
-    if (sim.signal === "ON") {
-      sim.remaining = 24;
-      logEvent("Renewal signed. Lease reset to 24h.");
-    } else if (sim.remaining > 0) {
-      logEvent("No renewal (" + sim.signal + "). " + sim.remaining + "h left.");
-    }
-    if (sim.remaining === 0) logEvent("Lease expired. Covered rollout paused.");
+    const { request, evidence } = nextEvidence();
+    lease = protocol.advance(lease, examples.scope, request, evidence);
+    if (!lease.remaining) logEvent("Lease expired. Covered rollout paused.");
+    else if (lease.result === "eligible") logEvent("All checks passed. Renewed for 24h.");
+    else logEvent(reasons[lease.result] + ". " + lease.remaining + "h left.");
     renderSim();
   };
-  $("sim-reset").onclick = function () {
-    sim = { remaining: 24, sinceRenew: 0, signal: "ON", missing: 0, events: [] };
-    logEvent("Lease issued for 24h.");
-    renderSim();
-  };
+  $("sim-reset").onclick = () => startLease("ON");
 
-  // Deep link: ?view=industry, ?details=1&style=B
-  var q = new URLSearchParams(location.search);
-  if (q.get("view") === "industry") showTab("industry");
+  const q = new URLSearchParams(location.search);
+  showTab(q.get("view") === "industry" ? "industry" : "public");
   renderSwitch();
-  renderCoverage();
-  logEvent("Lease issued for 24h.");
-  renderSim();
-  if (q.get("details")) {
-    var s = q.get("style");
-    if (s === "A" || s === "B" || s === "D") state.style = s;
-    openDrawer(items[Math.max(0, Math.min(items.length - 1, parseInt(q.get("details"), 10) - 1))]);
+  renderSunset();
+  renderList();
+  startLease("ON");
+  if (q.get("details") && !$("view-public").hidden) {
+    const style = q.get("style");
+    if (["A", "B", "D"].includes(style)) state.style = style;
+    const index = Number(q.get("details")) - 1;
+    if (Number.isInteger(index) && items[index]) openDrawer(items[index]);
   }
 })();
 </script>

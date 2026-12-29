@@ -1,6 +1,6 @@
 # Open Questions for Society - Swarm Guide
 
-Project RSI Alignment is an open proposal. The design in [ARCHITECTURE_SPEC.md](ARCHITECTURE_SPEC.md) is a starting point, not a finished answer. The hardest technical, cryptographic, legal, economic, and geopolitical questions are listed here so that engineers, cryptographers, evaluators, civil society, standards bodies, competition lawyers, and industry can pick them up, fork them, and solve them together.
+Project RSI Alignment is an open proposal. Read the [system overview](../README.md#system-overview) and [proposed founding clause](../README.md#proposed-founding-clause) first. The design in [ARCHITECTURE_SPEC.md](ARCHITECTURE_SPEC.md) is a starting point, not a finished answer. The hardest technical, cryptographic, legal, economic, and geopolitical questions are listed here so that engineers, cryptographers, evaluators, civil society, standards bodies, competition lawyers, and industry can pick them up, fork them, and solve them together.
 
 **Ground rules for contributions**
 
@@ -48,12 +48,14 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### A7. How should corrections, cooling-off, and evaluator rotation work?
 - **Why it matters:** if handling a failed headline is left to case-by-case judgment, that discretion can be used to hype or bury a breakthrough.
-- **Current proposal:** the retraction rule is always on, with no exceptions: if a verified breakthrough later fails or stops being free, the pulse publishes a plain correction line, which counts as that day's single alert. A cooling-off window (no headline until the breakthrough is actually deployed and free) and evaluator rotation (the same evaluator cannot repeatedly verify the same lab) are a minimum floor. The council may make these stricter, but never looser.
+- **Current proposal:** the retraction rule is always on, with no exceptions: if a verified breakthrough later fails or stops being free, the pulse publishes a plain correction line, which counts as that day's single alert. A cooling-off window (no headline until the breakthrough is actually deployed and free) and evaluator rotation (the same evaluator cannot repeatedly verify the same lab) are a minimum floor. The temporary council can propose stricter rules for voter approval. It cannot weaken the minimum.
 - **Good answer:** better strategies, brought in through the open public process, that keep corrections automatic and never weaken the floor.
 
 ---
 
 ## B. Proof of Personhood
+
+See the [verification guide](VERIFICATION.md#human-verification) for the boundary between simulated checks and evidence a live pilot would need.
 
 ### B1. How do we prove "one real, unique human" without surveillance?
 - **Why it matters:** the switch is only legitimate if bots and duplicate accounts cannot vote, and only acceptable if voters are not identified or tracked.
@@ -62,7 +64,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### B2. How are duplicates across issuers handled?
 - **Why it matters:** unlinkable issuers cannot always detect one person holding two credentials.
-- **Current proposal:** civic credential priority, random audits of issuers (never users), a published residual duplicate rate, and a 60% supermajority that absorbs bounded overlap.
+- **Current proposal:** an anonymous one-use tag per voting period and independent issuer audits. Cross-issuer deduplication is unresolved. A supermajority cannot guarantee that duplicate votes are harmless.
 - **Good answer:** a cross-issuer uniqueness method that preserves unlinkability, or a measured bound on overlap.
 
 ### B3. How do people without digital credentials take part?
@@ -84,6 +86,8 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ## C. Binding the Industry: the Civic Lease Rail
 
+See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an example request and a timeline of missed renewals.
+
 ### C1. Do frontier labs want a binding external switch at all?
 - **Why it matters:** left alone, most actors would prefer a voluntary pledge that leaves them in control. Pausing alone while a rival keeps shipping is a prisoner's dilemma.
 - **Current proposal:** symmetric rules for competitors, external chokepoint leverage, and public labelling of anyone not plugged in.
@@ -96,7 +100,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### C3. How is a dead-man's-switch lapse implemented safely?
 - **Why it matters:** if the ON signal goes missing, leases must lapse; but false lapses caused by outages would be costly.
-- **Current proposal:** 24-hour leases renewed every 6 hours while ON; missing signals lapse after a visible grace period.
+- **Current proposal:** 24-hour leases renewed every 6 hours while ON; a missing signal stops renewal. Any grace period ends by current lease expiry.
 - **Good answer:** a fault-tolerant renewal protocol with clear grace periods, tested in drills.
 
 ### C4. How can outside auditors verify that a pause really happened?
@@ -106,7 +110,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### C5. Who controls the thresholds?
 - **Why it matters:** whoever can move the bar can neutralize the switch.
-- **Current proposal:** symmetric 60% OFF to pause and 60% ON to restart, about 15% turnout floor, two consecutive days, and citizen ratification for any threshold change.
+- **Current proposal:** symmetric 60% OFF to pause and 60% ON to restart, about 15% turnout floor, two consecutive days, and voter ratification for any threshold change. Every amendment has an expiry date and a fallback (see E14).
 - **Good answer:** analysis of turnout floors, regional balance, and ratification procedures.
 
 ### C6. What must keep running during a pause?
@@ -120,7 +124,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### D1. How do we stop theater by paper lease?
 - **Minority stress test:** "The most likely death is theater by paper lease." A signed lease that no auditor watched stop can make the coverage strip look real when nothing stops.
-- **Current proposal:** no stamp on signature; a stamp only after a witnessed lapse test, repeated at least quarterly, by a rotated auditor the auditee does not pay. Unconfirmed capacity is shown as uncovered.
+- **Current proposal:** no stamp on signature; a stamp only after a witnessed lapse test, repeated monthly without advance notice, by a rotated auditor the auditee does not pay. Unconfirmed capacity is shown as uncovered.
 - **Good answer:** a drill protocol, auditor rotation rules, and funding that keeps auditors independent.
 
 ### D2. How do we stop coverage selection at the frontier tier?
@@ -144,7 +148,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E1. How is the founding coalition kept uncapturable?
 - **Why it matters:** a captured institution would be worse than none.
-- **Current proposal:** ownerless Swiss foundation and Dutch stichting; labs, compute providers, chip suppliers, and governments barred from seats, funding, and operations; lottery-filled 12-seat council; funding caps of 5% per source and 30% per category.
+- **Current proposal:** ownerless Swiss foundation and Dutch stichting; labs, compute providers, chip suppliers, and governments barred from seats, funding, and operations; temporary 12-seat council selected by lottery; funding caps of 5% per source and 30% per category.
 - **Good answer:** legal review of both structures, and attack analysis of indirect influence through funders, staff, or auditors.
 
 ### E2. How is capture by the chokepoint partners themselves prevented?
@@ -179,12 +183,12 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E8. What happens if the council cannot reach 8 of 12? (Open: better ideas welcome)
 - **Why it matters:** 5 of 12 members can block an 8-of-12 vote, so a minority could stall decisions.
-- **Current proposal:** 8 of 12 to confirm the verified vote. No deadline or default rule exists yet.
+- **Current proposal:** during the transition, 8 of 12 confirm the verified result. The response window for any single tally remains open. A delay cannot extend a mandate or authorize a missing ON signal.
 - **Good answer:** a deadline and default rule so stalling cannot freeze decisions, without letting anyone rush a decision past the council.
 
 ### E9. How is the council kept a referee, never the holder of the switch? (Open: better ideas welcome)
 - **Why it matters:** if the council could set the pace itself, the global vote would stop being the speed limit.
-- **Current proposal:** the council runs checks such as inspections, retractions, and disputes, and never holds the switch. Humanity's global vote is the speed limit, as stated in the global activation gate.
+- **Current proposal:** the temporary council oversees inspections, retractions and disputes until each duty transfers or expires. It never holds the switch. Humanity's global vote is the speed limit, as stated in the global activation gate.
 - **Good answer:** clear limits on council powers, and a way for the public to check that the council stays within them.
 
 ### E10. How does the protocol stay clearly not a government? (Open: better ideas welcome)
@@ -205,8 +209,28 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 ### E13. Which of the 12 AI aftermath scenarios must this protocol never drift into, and what stops it? (Open: better ideas welcome)
 - **Source:** Max Tegmark's 12 scenarios in *Life 3.0*, as summarized by the Future of Life Institute ([AI Aftermath Scenarios](https://futureoflife.org/ai/ai-aftermath-scenarios/)).
 - **Why it matters:** if AI referees made the decisions, the protocol could drift toward scenarios such as Benevolent Dictator, Gatekeeper, or Protector God, in which AI runs or steers society, which would be a world government run by AI. Verification that relied on heavy surveillance could drift toward 1984. Whoever controls the switch matters, as the Enslaved God scenario shows.
-- **Current proposal:** humanity's vote stays the speed limit, humans hold the switch, labs can unplug, and AI assists but never decides. The protocol never becomes a world government.
+- **Current proposal:** verified people hold the switch and approve amendments. Software can carry out published rules but cannot choose policy, cast votes or extend its own authority. Labs can unplug under the exit terms.
 - **Good answer:** a clear list of the scenarios the protocol must never drift into, and checkable safeguards that keep it away from each one.
+
+### E14. How does a rule expire?
+
+- **Why it matters.** An expiring amendment could restore a rule that has also expired, or change the voting threshold halfway through a tally.
+- **Current proposal.** Each change names its end date and a fallback. Only a fresh vote can approve a successor. See [Sunset rules](ARCHITECTURE_SPEC.md#sunset-rules).
+- **Good answer.** Specify who checks the fallback and when a new version takes effect. Show the result for overlapping amendments, an unfinished vote and a missing fallback.
+
+### E15. How can people verify that an operator has given up control?
+
+- **Why it matters.** A former operator could retain an override, or the replacement could quietly depend on a single vendor.
+- **Current proposal.** Transfer each duty as soon as independent tests pass. Remove the corresponding access and record the handover publicly. By December 31, 2045 all remaining administrative privileges expire. A task without validated automation pauses. Voting continues.
+- **Good answer.** Demonstrate an early transfer and a failed transfer at the deadline. Show how outsiders check the evidence, challenge an error and verify that neither the operator nor its replacement can extend its own power.
+
+### E16. Which duties could outlast the council?
+
+- **Why it matters.** Contracts, appeals, evaluation and independent audits may still require human judgment after the council retires.
+- **Current proposal.** Separate evidence and external legal duties from control over the protocol. Preserve the public vote and existing critical services. A missing mandatory check cannot authorize a new lease.
+- **Good answer.** Map the council's duties and signing requirements to validated successors or explicit pause conditions. Test a disputed verdict and a stalled renewal across the deadline. Identify the applicable time standard and any obligations that need an alternative legal structure.
+
+---
 
 ## F. Geopolitics and Law
 

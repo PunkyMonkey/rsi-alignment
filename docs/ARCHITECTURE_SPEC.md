@@ -1,16 +1,48 @@
 # Architecture Specification
 
-Project RSI Alignment - unified specification of the Public View, the Industry / Plug-In Rail, and the neutral founding coalition.
+**Open proposal.** The [offline demo](../demo/index.html) uses sample data. This specification describes an intended system. All thresholds, institutions and enforcement arrangements remain proposals.
 
-Status: open design proposal. Nothing described here is built, incorporated, signed, or binding. Unresolved problems are collected in [OPEN_QUESTIONS_FOR_SOCIETY.md](OPEN_QUESTIONS_FOR_SOCIETY.md).
+[System overview](../README.md#system-overview) · [Proposed founding clause](../README.md#proposed-founding-clause) · [Open questions](OPEN_QUESTIONS_FOR_SOCIETY.md)
 
 ## Overview
 
-| Part | Purpose | Core idea |
+The two interfaces share a protocol. Verified information travels from labs to the public. Authorization travels from verified voters to participating labs and compute providers.
+
+![Public alerts and votes, automated governance, industry leases and the two sunset rules](../assets/rsi-system-overview.svg)
+
+| Component | Responsibility | Details |
 |---|---|---|
-| 1. Public View | Tell ordinary people what just became available, and give verified humans a real say | One-line breakthrough cards, an adaptive Details drawer, and a binding Proof-of-Personhood ON/OFF switch |
-| 2. Industry / Plug-In Rail | Make the public switch actually bite for participants, without exposing trade secrets | The Civic Lease Rail: 24-hour leases that renew only while verified humans say ON |
-| 3. Neutral Founding Coalition | Create an institution nobody can buy, and real leverage that turns pledges into binding plug-in | The Buyer's Covenant: neutral legal home, barred industry seats, buyer procurement as the wedge |
+| Public phone view | Show free, independently verified breakthroughs and let verified people vote after activation. | [Part 1](#part-1---public-view) |
+| Shared governance protocol | Check signed verdicts, count ballots, apply renewal rules and enforce sunsets. | [Sunset rules](#sunset-rules) and [voting thresholds](#24-thresholds-and-rule-changes) |
+| Private industry plug-in | Submit minimal release records and enforce lease expiry for covered rollouts. | [Part 2](#part-2---industry--plug-in-rail-the-civic-lease-rail) |
+| Temporary founding coalition | Set up participation, inspections and contracts. Transfer validated tasks and retire operator privileges. | [Part 3](#part-3---neutral-founding-coalition-the-buyers-covenant) |
+
+## Sunset rules
+
+The [proposed founding clause](../README.md#proposed-founding-clause) separates **public authority** from **administrative access**. Verified people decide the rules and vote ON or OFF. Automation executes published decisions. Neither an operator nor software can change its own mandate, extend its term or cast a person's vote.
+
+### Protocol amendments
+
+1. Publish the proposed text, the affected rule, effective date, expiry date and exact fallback before a vote. The fallback must still be valid when the change expires. It cannot restore an expired grant of authority.
+2. Verified voters must ratify the change. Record the result, dates and fallback in the public log without exposing individual ballots.
+3. At expiry, apply the fallback automatically unless voters have ratified a successor with its own expiry date. Silence, a delayed vote or an operator request cannot extend a rule.
+4. Publish the outcome. If the fallback cannot run safely, suspend the affected task and report why. Expiry cannot issue an ON signal, cancel a safety hold or bypass restart conditions.
+
+### Administrative roles
+
+Every role starts with a public list of duties, permissions, an end date and an independent test for each replacement. This covers council and signer duties, including temporary manual overrides. A renamed role or replacement contractor inherits the same limits.
+
+| Event | Required outcome |
+|---|---|
+| Independent tests pass | Transfer that task immediately, remove its manual permissions and log the result. End the role when its last duty transfers. |
+| A mandate ends without validated automation | Revoke access and pause the affected task. Publish the gap. |
+| December 31, 2045 | By the end of the day, all remaining human administrative positions and privileges expire, including unfinished terms. Human voting and ratification continue. |
+
+If a paused task is necessary for lease renewal, no new lease can issue without the required evidence. Existing leases expire on their own schedule. A paused reporting task alone does not halt deployments. Existing critical services and isolated safety work retain the protections in Parts 2 and 3.
+
+Independent evidence still matters. Checking a signature does not establish that a breakthrough works. Outside evaluators, auditors and citizens may submit evidence or objections without gaining administrative access. Where a duty requires judgment that cannot be independently validated, the protocol cannot silently delegate it to an AI.
+
+The tests, fallback conflicts, continuity of legal duties and the transition from council sign-off remain [open design questions](OPEN_QUESTIONS_FOR_SOCIETY.md#e14-how-does-a-rule-expire).
 
 ---
 
@@ -27,7 +59,7 @@ The front of the Public View leads with concrete breakthroughs society can actua
 - **Official Rules (anti-abuse terms only):** each breakthrough links to plain-language Official Rules that cover abuse only, such as resale, hoarding, or fraud. They are drafted and signed off by licensed lawyers in each jurisdiction. They may never restrict who is eligible or require anyone to sign up. Who pays for free breakthroughs is an open question (see [A6](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - A lab's draft headline is held back until an independent evaluator marks the claim verified against real-world outcome records. Unverified headlines never reach the front card.
 - **Retraction rule (always on, no exceptions):** if a verified breakthrough later fails or stops being free, the pulse publishes a plain correction line. That correction counts as that day's single alert.
-- **Minimum floor for headline checks:** a cooling-off window, so no headline goes out until the breakthrough is actually deployed and free, and evaluator rotation, so the same evaluator cannot repeatedly verify the same lab. The council may make these stricter, but never looser. Better strategies come in through the open public process.
+- **Minimum floor for headline checks:** a cooling-off window, so no headline goes out until the breakthrough is actually deployed and free, and evaluator rotation, so the same evaluator cannot repeatedly verify the same lab. The temporary council may propose stricter checks for voter ratification under the [sunset rules](#sunset-rules). It cannot lower the minimum. Better strategies come in through the open public process.
 - **Zero intake questionnaire:** every human sees the exact same universal one-line alert (readable in ~5 seconds, no personalization or filter bubbles).
 - **Strict anti-hype breakthrough bar (free, no strings attached):** every breakthrough on the pulse must be independently verified (never self-reported by the lab), actually working (no marketing, teaser demos, or cherry-picked benchmarks), publicly accessible to anyone, including people who never sign up or verify (no invite-only waitlists), and **free with no strings attached**. Rollouts include clear anti-abuse terms and conditions solved in advance (for example, preventing hoarding or resale of free water or electricity) without adding commercial catches.
 - **Rare `[INTERNAL]` speedometer alarm:** verified internal AI self-improvement jumps surface on the daily line only when independent verifiers confirm a hard threshold has been crossed. Crossing it never triggers an automatic pause—humanity's live ON/OFF vote is the speed limit.
@@ -46,14 +78,14 @@ Every detail view names the independent evaluator's signed verdict and links to 
 
 ### 1.3 Binding Proof-of-Personhood public switch
 
-The public switch is a real, binding control for participating parties, not a preference or a placebo.
+After global activation, the proposed switch would bind participants through their published enforcement terms. The demo only simulates a vote.
 
 - **Verified humans only.** Before a vote counts, the system verifies that the voter is a real, unique human, in a privacy-preserving way (see 2.1).
 - **ON:** verified breakthroughs keep rolling out for participants, and users are notified of new unlocks.
 - **OFF:** when verified human consensus turns OFF under the published threshold rule, participating labs and compute providers actually pause the covered rollout.
 - **Global activation gate (non-negotiable):** the binding ON/OFF switch activates only when frontier AI developers and compute providers are plugged in, and human verification is universal, free, and accessible to all of humanity. The industry side is measured as a share of frontier compute, not as every single lab, so one holdout cannot block activation forever. Verification is open to all of humanity, never a small or single-region club, and neither side can be deadlocked by opt-outs. Both halves are shown on two independently audited public counters: the **Global Plug-In Progress Bar** and a **Verified Humans Plugged In** counter. "Frontier" must be defined so a lab cannot dodge the gate by claiming it is not frontier. The exact shares, formulas, and the definition of "frontier" are open questions (see [A5](OPEN_QUESTIONS_FOR_SOCIETY.md) and [B5](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - **Unconditional access:** people who never sign up or verify still get every free breakthrough on the pulse. Verification is only for voting.
-- **The council referees; it never holds the switch.** The 12-seat council (see 3.3) runs checks such as inspections, retractions, and disputes. Humanity's global vote is the speed limit.
+- **People control the switch.** The temporary 12-seat council (see 3.3) checks inspections, retractions and disputes during the transition. It cannot choose ON or OFF.
 - Before global plug-in is reached, the switch stays **visibly locked** beside two bars, each with its own "arms here" line: the **Global Plug-In Progress Bar** (share of frontier compute) and the **Verified Humans Plugged In** counter, each showing progress toward its own threshold (thresholds open; see [A5](OPEN_QUESTIONS_FOR_SOCIETY.md) and [B5](OPEN_QUESTIONS_FOR_SOCIETY.md)) with no live shadow vote—partial pauses defeat the point of linking all of humanity to the global pace of RSI, while the Public View still delivers verified one-line breakthrough alerts as life-changing advancements arrive. Once a year on **World Switch Day (Jan 1 / New Year's Day)**, the switch unlocks in sandbox mode across a rolling ~48-hour window covering every local Jan 1 (`UTC+14` to `UTC-12`, one vote per verified human) to test human verification and the 24-hour pause plumbing at global scale.
 - **Honest limits:** the switch has no effect on anyone who has not plugged in, and the page says so beside the switch.
 
@@ -67,22 +99,24 @@ Outward-facing alerts use the consistency of an emergency alert format without t
 
 ## Part 2 - Industry / Plug-In Rail: the Civic Lease Rail
 
-Participating labs and compute providers hold short operating permits ("leases") that renew only while verified humans say ON. When the vote flips OFF, renewals stop and covered rollouts stop automatically. A permission that expires unless renewed fails closed; a revocation list can be ignored.
+Participating labs and compute providers hold short operating permits ("leases") that renew only while verified humans say ON. When the audited vote meets the OFF rule, renewals stop. Participating providers pause covered rollouts by the time their current leases expire.
 
 ### 2.1 Proof of Personhood
 
+[Verification and lease decisions](VERIFICATION.md) describes the evidence required at each step. Credential formats alone do not establish global uniqueness. The demo uses fictional results for every external check.
+
 - **Use credentials people already have:** national or regional mobile ID and eID, regulated identity checks, bank-grade identity verification, or in-person civic sign-up at libraries, universities, and civic nonprofits.
-- **No name or face handed over.** Built on selective, unlinkable disclosure standards (W3C Verifiable Credentials, ISO/IEC 18013-5 mobile credentials). The institution stores no names, faces, biometrics, ID numbers, or network histories.
-- **One human, one vote per day.** Each 24-hour voting period stores only a period-specific nullifier that blocks a second ballot and cannot be linked across days.
+- **No name or face handed over.** The proposed design would minimize disclosed information and require independent tests for unlinkability. The institution stores no names, faces, biometrics, ID numbers, or network histories.
+- **One human, one vote per day.** Each 24-hour period uses an anonymous one-use tag to prevent duplicate ballots. A live system must make tags unlinkable across days and consume them atomically with ballot acceptance.
 - **No single issuer dominates:** no issuer may represent more than 20% of active credentials in the binding tally; sudden registration spikes trigger an issuer-level review.
 - **Liveness:** flipping the switch requires a device user-presence check and a fresh challenge, without capturing biometrics.
-- **Inclusion:** in-person civic events and limited vouching by already verified humans help people without digital credentials. Unverified accounts may take part in a visibly separate, non-binding public pulse.
+- **Inclusion:** in-person civic events and limited vouching by already verified humans help people without digital credentials. Reading alerts requires no verification. No unofficial vote runs while the switch is locked.
 
 ### 2.2 OFF means a real stop: 24-hour leases
 
-- **No single kill switch.** Leases are issued by a threshold authority of 12 independent signers in four equal groups. While ON holds, renewals are signed automatically. When the audited tally crosses the OFF rule, signers are protocol-bound to withhold renewal.
+- **No single kill switch.** The starting design uses 12 independent signers in four equal groups. Any human signing privileges are temporary. An automated replacement must preserve independent checks without letting one operator or system control the outcome. While ON holds, renewals are signed automatically. When the audited tally crosses the OFF rule, signers are protocol-bound to withhold renewal.
 - **24-hour leases**, renewed every 6 hours while ON. Covered rollouts and public deployment endpoints pause or return to the last cleared baseline within the lease window. Isolated safety evaluation, defensive monitoring, and rollback environments stay operational.
-- **Dead-man's-switch lapse rule:** if the signed ON signal goes missing past a visible grace period, leases lapse automatically. Silence fails closed.
+- **Dead-man's-switch lapse rule:** if the signed ON signal is missing, withhold renewal. Any grace period fits within the existing lease. At expiry, the provider pauses the covered rollout. A late signal cannot revive the expired lease.
 - **Binding tiers, labelled per participant:** none (not plugged in), contract only, gateway lease enforced by the cloud or API provider, statute in an enacting jurisdiction, and prospective hardware leases. Each record states exactly what makes its pause binding, and never claims binding force where none exists.
 
 ### 2.3 Where the pause bites
@@ -100,11 +134,11 @@ Binding at the compute layer means renaming or relabelling a product ("research 
 - **Pause:** once active, OFF triggers only if, for two consecutive 24-hour periods, verified turnout exceeds the published floor (about 15% of the active verified pool) and OFF reaches at least **60%** of votes cast.
 - **Restart (symmetric):** a pause ends only when its timer has run and ON reaches at least **60%** for two consecutive periods, the same bar OFF needed to pause, and any Red Safety Hold has been cleared by a fresh signed evaluator conclusion.
 - **Pause length:** a first pause lasts 7 days; a repeat within 30 days lasts 30 days with a mandatory independent re-audit.
-- **Rule changes:** any change to the threshold rules requires **citizen ratification** by verified humans.
+- **Rule changes.** All amendments, including threshold changes, require verified voter ratification, an expiry date and a published fallback. A rollout vote cannot amend the rules. See [Sunset rules](#sunset-rules).
 
 ### 2.5 Verification and the honest coverage strip
 
-- An append-only public transparency log records every lease, voting-period result, and evaluator signature, and anyone can mirror it.
+- An append-only public transparency log records every lease, voting-period result, evaluator signature, amendment, fallback and transfer or expiry of administrative access, and anyone can mirror it.
 - Outside auditors probe covered public endpoints to confirm they actually halt or downgrade within 24 hours of lease expiry. A mismatch triggers an automatic breach badge.
 - A permanent **coverage strip** beside the switch shows the share of frontier compute the switch actually reaches, in three buckets:
   - **LIVE TESTED** - plugged in, and an outside auditor has watched the pause work.
@@ -130,6 +164,7 @@ Illustrative record (example values only):
     "headline": "Universal Cancer Cure",
     "access_summary": "Clinic access",
     "price_display": "Free",
+    "official_rules": "https://example.org/rules/CLR-2027-00419",
     "verification_status": "VERIFIED"
   },
   "detail_views": {
@@ -139,14 +174,15 @@ Illustrative record (example values only):
   },
   "evaluator_conclusion": {
     "verdict": "PASS",
-    "public_summary_hash": "sha256:...",
-    "confidential_dossier_ref": "held-by-evaluator"
+    "public_summary_hash": "sha256:..."
   },
   "signatures": ["lab", "evaluator", "compute_provider", "lease_authority"]
 }
 ```
 
-Who signs what: the lab signs card metadata; the evaluator signs claim accuracy, verdict, and any safety hold; the compute provider signs enrollment and lease enforcement; the lease authority signs that the period is ON and the lease is valid. No signer can forge another's attestation. Evaluators inspect confidential material privately and publish only a signed verdict.
+The lab signs card metadata. The evaluator signs claim accuracy, verdict, and any safety hold; the compute provider signs enrollment and lease enforcement; the lease authority signs that the period is ON and the lease is valid. A live verifier must validate each role independently. Names in this example are placeholders. Evaluators inspect confidential material privately and publish only a signed verdict.
+
+The separate [renewal request](VERIFICATION.md#example-renewal-request) identifies the enrolled release, provider, capacity and revision. Only current evidence for that exact scope may authorize renewal.
 
 ### 2.7 Prior Art & Interoperability with Enforcement Rails
 
@@ -164,14 +200,14 @@ In every case, the rail layers *above* the enforcement mechanism: it passes a le
 
 ## Part 3 - Neutral Founding Coalition: the Buyer's Covenant
 
-Frontier labs will not voluntarily bind themselves to an external OFF switch. A decade of voluntary safety pledges shows that signatures without a chokepoint, an independent verifier, and a consequence for breach do not change behavior. Binding force has to come from gates the industry does not control, plus verification that counts only what an outside auditor has watched actually stop.
+The proposed coalition would help buyers negotiate enforceable commitments and arrange independent inspections. Its administrative powers are temporary. Neither the coalition nor a successor system can decide how people vote.
 
 ### 3.1 Uncapturable legal home
 
-Two bodies with separate jobs, neither with owners or shareholders:
+The proposal separates two functions across ownerless bodies. Neither body may retain human control of the protocol beyond the [administrative deadline](#administrative-roles). How each could meet continuing legal obligations is [unresolved](OPEN_QUESTIONS_FOR_SOCIETY.md#e16-which-duties-could-outlast-the-council).
 
 - A **Swiss foundation** holds the mission, the public page, the vote, and the standard.
-- A **Dutch stichting** holds the contracts, performance bonds, and enforcement rights. It must enforce when written triggers are met and cannot waive a breach. Disputes go to neutral arbitration, enforceable in most major economies under the existing New York Convention, so no new treaty is needed.
+- A **Dutch stichting** holds the contracts, performance bonds, and enforcement rights. It must enforce when written triggers are met and cannot waive a breach. The proposal calls for neutral arbitration. Cross-border enforcement remains an open question.
 
 ### 3.2 Who is in, and who is barred
 
@@ -180,21 +216,23 @@ Two bodies with separate jobs, neither with owners or shareholders:
 
 ### 3.3 The 12-seat council
 
+These are **transition rules**. Each administrative duty ends at handover or expiry. By December 31, 2045, all council terms and powers end. Council seats cannot turn into permanent sign-off requirements. If independent validation of a replacement is incomplete, the affected task pauses.
+
 | Feature | Rule |
 |---|---|
 | Composition | Four equal groups of three: civic and public-interest bodies, independent evaluators, jurisdictional regulators, technical and academic trustees |
 | Selection | Published conflict screening, then a lottery. Civic seats are drawn from all verified humans, like citizens' assemblies (open: better ideas welcome) |
-| Limits | At most two seats per country; one three-year term; staggered rotation |
+| Limits | At most two seats per country, one staggered term of up to three years, subject to earlier sunset |
 | Quorum | 8 of 12 to confirm the verified vote; signers have no discretion over the outcome |
 | Removal | By 7 of the other 11, or by citizen recall |
-| Vacancies | Shown as vacant, never filled with lookalikes; no binding lease begins until all 12 seats are filled |
+| Vacancies | Show vacancies publicly. While the manual council is required, all 12 seats must be filled before the first binding lease. |
 
 **Open areas: better ideas welcome.** Four parts of the council design are not settled. Each is also listed in [OPEN_QUESTIONS_FOR_SOCIETY.md](OPEN_QUESTIONS_FOR_SOCIETY.md).
 
 - **Lottery pool (open: better ideas welcome).** Civic seats are drawn by lottery from all verified humans, like citizens' assemblies, after published conflict screening. The pool is not limited to credentialed experts, so the council does not become a small club, and the protocol never becomes a world government. How the evaluator, regulator, and technical seats are filled is still open (see [E7](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - **Deadline if a vote stalls (open: better ideas welcome).** Because 5 of 12 can block an 8-of-12 vote, a deadline and default rule is needed so stalling cannot freeze decisions (see [E8](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - **The council does not hold the switch (open: better ideas welcome).** The council referees checks such as inspections, retractions, and disputes. Humanity's global vote is the speed limit, as stated in the global activation gate in 1.3 (see [E9](OPEN_QUESTIONS_FOR_SOCIETY.md)).
-- **AI assists, humans decide (open: better ideas welcome).** AI tools may assist referees by flagging claims, checking records, and drafting inspection findings. That assistance is always open and auditable. Humans sign off on every call. AI never decides (see [E13](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Automating administration.** Until each transfer, temporary referees remain accountable for manual checks. Validated software may execute a published rule, such as checking for a missing verdict. It cannot decide a disputed policy, grant itself more time or replace voter consent (see E13 and [E14–E16](OPEN_QUESTIONS_FOR_SOCIETY.md#e14-how-does-a-rule-expire)).
 
 **Funding:** capped at 5% per source and 30% per category. Labs, compute providers, and governments contribute nothing. Launch requires 24 months of operating funds committed from at least 20 sources. Penalties are paid to affected buyers, never to the institution.
 
@@ -222,7 +260,7 @@ On Day 1 the page says plainly: **"Public switch: not yet binding. Coverage: 0%.
 
 | Stage | Exit condition |
 |---|---|
-| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed an unannounced sandbox lease inspection |
+| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all required transitional seats are filled or their functions have passed independent validation, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed an unannounced sandbox lease inspection |
 | Stage 1 - Initial plug-in milestone (months 9-24) | At least 20% of frontier compute plugged in and passing unannounced monthly sandbox lease inspections; at least two competing labs and two providers plugged in; annual Jan 1 World Switch Day sandbox test passed (binding switch stays visibly locked pending global plug-in) |
 | Stage 2 - Majority plug-in milestone (months 24-48) | At least 60% plugged in and passing unannounced monthly sandbox lease inspections for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions; annual Jan 1 World Switch Day sandbox test passed (binding switch stays visibly locked pending global plug-in) |
 | Stage 3 - Global activation | The required share of frontier compute is plugged in, and universal, free, accessible human verification is live for all of humanity (exact thresholds open; see [A5](OPEN_QUESTIONS_FOR_SOCIETY.md) and [B5](OPEN_QUESTIONS_FOR_SOCIETY.md)); the binding ON/OFF switch activates |
@@ -241,6 +279,7 @@ The lead design's own estimate: about 30% odds of reaching 20% live coverage wit
 4. **Honest about limits.** Show who is not covered, right beside the switch.
 5. **Open protocol, private secrets.** Publish the rules and the loopholes; keep capabilities, keys, personal data, and trade secrets private.
 6. **Neutral.** No lab, company, or government controls the institution.
+7. **Temporary administration.** Every amendment expires, every administrative role ends, and people retain the vote.
 
 ## This is not a government
 

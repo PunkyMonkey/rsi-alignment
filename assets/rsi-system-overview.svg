@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1096" viewBox="0 0 1200 1096" role="img" aria-labelledby="title description">
+  <title id="title">RSI Alignment — Proposed system overview</title>
+  <desc id="description">On the left, labs submit release records with independent verdicts. The protocol checks signatures and publishes verified alerts to phones. On the right, verified people vote ON or OFF. The protocol checks global activation and the vote before renewing 24-hour leases for labs and compute providers. Rule changes revert to a stated fallback unless voters approve them again. Human operating roles end as soon as automation passes independent tests, with a final deadline of December 31, 2045. Tasks without validated automation pause at the deadline.</desc>
+  <style>
+    text{font-family:Inter,"Liberation Sans",Arial,sans-serif;fill:#13243c}
+    .title{font-size:48px;font-weight:700;letter-spacing:-1.8px}
+    .kicker{font-size:19px;font-weight:650;letter-spacing:2px;fill:#4a5d73}
+    .role{font-size:28px;font-weight:700;letter-spacing:-.6px}
+    .sub{font-size:21px;font-weight:500}
+    .node{font-size:27px;font-weight:650;letter-spacing:-.6px;text-anchor:middle}
+    .body{font-size:21px;font-weight:400;fill:#34465e;text-anchor:middle}
+    .transfer{font-size:20px;font-weight:550;fill:#40566e}
+    .public{fill:#1756ac}
+    .governance{fill:#885005}
+    .private{fill:#6735a7}
+    .small{font-size:21px;font-weight:450;fill:#374b62}
+    .rule{font-size:25px;font-weight:700;letter-spacing:-.4px}
+    .icon{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+    .connector{fill:none;stroke:#40566e;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1200" height="1096" fill="white"/>
+  <g id="heading">
+    <text x="36" y="75" class="title">RSI Alignment</text>
+    <text x="1164" y="69" class="kicker" text-anchor="end">PROPOSED SYSTEM OVERVIEW</text>
+  </g>
+  <g id="public-smartphone">
+    <rect x="32" y="112" width="1136" height="164" rx="18" fill="#eaf4ff" stroke="#a8c9f1" stroke-width="2"/>
+    <g class="icon" stroke="#1756ac" transform="translate(64,135)">
+      <rect width="25" height="39" rx="5"/><path d="M9 33h7M10 5h5"/>
+    </g>
+    <text x="60" y="215" class="role public">Public</text>
+    <text x="60" y="247" class="sub public">Smartphone app</text>
+    <path d="M289 134v120 M737 143v102" stroke="#b8d5f5" stroke-width="2"/>
+    <text x="513" y="187" class="node">Breakthrough alerts</text>
+    <text x="513" y="224" class="body">See availability and cost.</text>
+    <text x="952" y="187" class="node">ON / OFF switch</text>
+    <text x="952" y="224" class="body">Each verified person gets one vote.</text>
+  </g>
+  <g id="public-information-and-consent">
+    <path class="connector" d="M513 346V287m-9 10 9-10 9 10 M952 286v59m-9-10 9 10 9-10"/>
+    <text x="492" y="323" text-anchor="end" class="transfer">Verified summaries</text>
+    <text x="973" y="323" class="transfer">Anonymous votes</text>
+  </g>
+  <g id="automated-governance">
+    <rect x="32" y="356" width="1136" height="164" rx="18" fill="#fff6df" stroke="#e9c474" stroke-width="2"/>
+    <g class="icon" stroke="#955c0c" transform="translate(60,381)">
+      <path d="M18 0 35 6v11q0 13-17 21Q1 30 1 17V6Z"/><path d="m10 18 6 6 11-12"/>
+    </g>
+    <text x="60" y="459" class="role governance">Governance</text>
+    <text x="60" y="491" class="sub governance">Automated protocol</text>
+    <path d="M289 378v120 M737 387v102" stroke="#eed39d" stroke-width="2"/>
+    <text x="513" y="431" class="node">Publication rules</text>
+    <text x="513" y="468" class="body">Check the evaluator’s signed verdict.</text>
+    <text x="952" y="431" class="node">Civic Lease Rail</text>
+    <text x="952" y="468" class="body">Check global coverage and tally votes.</text>
+  </g>
+  <g id="industry-record-and-authorization">
+    <path class="connector" d="M513 590V531m-9 10 9-10 9 10 M952 530v59m-9-10 9 10 9-10"/>
+    <text x="492" y="567" text-anchor="end" class="transfer">Release record and verdict</text>
+    <text x="973" y="567" class="transfer">24-hour leases</text>
+  </g>
+  <g id="private-industry">
+    <rect x="32" y="600" width="1136" height="164" rx="18" fill="#f3edff" stroke="#c9b1ed" stroke-width="2"/>
+    <g class="icon" stroke="#6735a7" transform="translate(61,623)">
+      <path d="M9 12V8a9 9 0 0 1 18 0v4"/><rect x="2" y="12" width="32" height="25" rx="5"/><circle cx="18" cy="23" r="2"/><path d="M18 25v4"/>
+    </g>
+    <text x="60" y="703" class="role private">Private industry</text>
+    <text x="60" y="735" class="sub private">Industry plug-in</text>
+    <path d="M289 622v120 M737 631v102" stroke="#d7c6f0" stroke-width="2"/>
+    <text x="513" y="675" class="node">AI laboratories</text>
+    <text x="513" y="712" class="body">Keep model details private.</text>
+    <text x="952" y="675" class="node">Labs and compute providers</text>
+    <text x="952" y="712" class="body">Pause covered rollouts at lease expiry.</text>
+  </g>
+  <g id="sunset-clauses">
+    <text x="36" y="826" class="kicker">SUNSET CLAUSES</text>
+    <path d="M259 819H1165M590 857v126" stroke="#cbd6e2" stroke-width="2"/>
+    <text x="36" y="883" class="rule">Protocol changes</text>
+    <text x="36" y="920" class="small">Every change sets an expiry date and a fallback.</text>
+    <text x="36" y="951" class="small">Unless voters renew the change, the fallback</text>
+    <text x="36" y="982" class="small">takes effect automatically.</text>
+    <text x="626" y="883" class="rule">Human operators</text>
+    <text x="626" y="920" class="small">Automate each task as soon as independent</text>
+    <text x="626" y="951" class="small">tests pass. Human operator access ends</text>
+    <text x="626" y="982" class="small">by <tspan font-weight="700" fill="#13243c">December 31, 2045.</tspan></text>
+  </g>
+  <g id="deadline-fallback">
+    <path d="M36 1016H1164" stroke="#cbd6e2" stroke-width="2"/>
+    <text class="small" x="36" y="1061"><tspan font-weight="700" fill="#13243c">At the deadline</tspan><tspan dx="16">If automation has not passed its tests, the task pauses and operator access still expires.</tspan></text>
+  </g>
+</svg>
