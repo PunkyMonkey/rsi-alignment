@@ -154,7 +154,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E3. How does the Buyer's Covenant survive competition law?
 - **Why it matters:** coordinated buying rules or competitor pauses could be challenged as unlawful collusion.
-- **Current proposal:** buyers decide individually, share no price information, and remain free to leave; suppliers sign pledges with each other, and the stichting only records and referees them; competition authorities are consulted before activation.
+- **Current proposal:** buyers decide individually, share no price information, and remain free to leave; suppliers sign bilateral contracts with the enforcement body; competition authorities are consulted before activation.
 - **Good answer:** a lawful design cleared by competition counsel in major jurisdictions, including a lawful no-substitution clause.
 
 ### E4. How is an "equivalent" industry standard judged?
@@ -169,7 +169,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E6. What happens if the wedge fails?
 - **Why it matters:** an institution should not stay "almost binding" forever. There is also real skepticism that software or contractual governance can bind anyone before hardware-enabled mechanisms ([FlexHEGs and cryptographic chip licensing](https://www.lesswrong.com/posts/ywrgeAPMn83FxzFBk/how-could-the-us-and-china-verifiably-slow-ai)) or statutory shutdown powers exist.
-- **Current proposal:** if 20% is not live and tested by month 24, the page drops the word "binding". The lease rail is designed to sit above whatever enforcement rail wins, starting with pledges that labs sign with each other.
+- **Current proposal:** if 20% is not live and tested by month 24, the page drops the word "binding". The lease rail is designed to sit above whatever enforcement rail wins, starting with contractual bonds.
 - **Good answer:** clear failure criteria and a graceful path to a public-information role, plus a direct answer on sequencing: is a software or contractual standalone wedge worth building first, or does this layer only make sense as a civic front-end to hardware-enabled enforcement (FlexHEGs or cryptographic chip licensing) or statutory shutdown powers?
 
 ### E7. How broad should the council lottery pool be? (Open: better ideas welcome)
@@ -189,31 +189,24 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### E10. How does the protocol stay clearly not a government? (Open: better ideas welcome)
 - **Why it matters:** a global council, binding rules for participants, and enforcement partners can start to look like a world government.
-- **Current proposal:** the protocol has no taxes, no laws over people, no enforcement or police power, no territory, and no authority over anyone who does not plug in. Its only powers are over its own pulse, badges, and switch. Labs can unplug and walk away.
+- **Current proposal:** the protocol has no taxes, no laws over people, no police power, no enforcement beyond the contracts participants choose to sign, no territory, and no authority over anyone who does not plug in. Its only powers are over its own pulse, badges, and switch, and the contracts participants choose to sign. Labs can unplug and walk away, subject to the notice period, the vote blackout window, and the contracts they signed.
 - **Good answer:** a design, and plain public wording, that keeps these limits real and checkable as the protocol grows.
 
 ### E11. How should the notice period, vote blackout window, and exit checks for unplugging work? (Open: better ideas welcome)
 - **Why it matters:** if a lab could unplug immediately, it could leave the night before or the morning of an OFF vote and avoid it.
-- **Current proposal:** any lab can unplug, but unplugging only takes effect after a set waiting period. No unplugging can take effect inside a set window before any open vote or World Switch Day. During the notice period, the lab's badge reads "Unplugging", so the exit is public right away. A lab has one last inspection before leaving takes effect. The lengths of the waiting period and the blackout window are not yet set.
+- **Current proposal:** any lab can unplug, but unplugging only takes effect after a set waiting period. No unplugging can take effect inside a set window before any open vote or World Switch Day. No unplugging can take effect during a pause, and leaving never cancels a pause already underway. During the notice period, the lab's badge reads "Unplugging", so the exit is public right away. A lab has one last inspection before leaving takes effect. The lengths of the waiting period and the blackout window are not yet set.
 - **Good answer:** a waiting period and blackout window long enough that a lab cannot use unplugging to avoid an OFF vote or World Switch Day, with an exit that is public and checked, while keeping leaving a real option for every lab.
 
 ### E12. How should outside parties use the protocol's public badges and status? (Open: better ideas welcome)
 - **Why it matters:** if the protocol forced anyone to comply, it would no longer be voluntary. If labs could unplug without a public record, it would be harder for others to make informed choices.
-- **Current proposal:** the protocol never forces anyone. Any pressure comes from others who choose to rely on its public badges and Plugged in / Unplugging / Unplugged status, such as regulators in their own countries, compute providers, insurers, investors, and customers. Unplugging stays legal, but it is public. The protocol's only tools are honesty and visibility.
-- **Good answer:** an accurate public record that outside parties may choose to rely on independently, while unplugging remains legal and the protocol never forces anyone.
+- **Current proposal:** joining is voluntary, but the contracts a participant signs are binding. Outside pressure adds to that: others may choose to rely on its public badges and Plugged in / Unplugging / Unplugged status, such as regulators in their own countries, compute providers, insurers, investors, and customers. Unplugging stays legal, but it is public and subject to the notice period, the vote blackout window, and signed contracts.
+- **Good answer:** an accurate public record that outside parties may choose to rely on independently, while joining stays voluntary, signed contracts stay binding, and unplugging remains legal subject to the notice period, the vote blackout window, and signed contracts.
 
 ### E13. Which of the 12 AI aftermath scenarios must this protocol never drift into, and what stops it? (Open: better ideas welcome)
 - **Source:** Max Tegmark's 12 scenarios in *Life 3.0*, as summarized by the Future of Life Institute ([AI Aftermath Scenarios](https://futureoflife.org/ai/ai-aftermath-scenarios/)).
 - **Why it matters:** if AI referees made the decisions, the protocol could drift toward scenarios such as Benevolent Dictator, Gatekeeper, or Protector God, in which AI runs or steers society, which would be a world government run by AI. Verification that relied on heavy surveillance could drift toward 1984. Whoever controls the switch matters, as the Enslaved God scenario shows.
 - **Current proposal:** humanity's vote stays the speed limit, humans hold the switch, labs can unplug, and AI assists but never decides. The protocol never becomes a world government.
 - **Good answer:** a clear list of the scenarios the protocol must never drift into, and checkable safeguards that keep it away from each one.
-
-### E14. How do labs bind each other without the foundation enforcing anything? (Open: better ideas welcome)
-- **Why it matters:** if the foundation held enforcement rights, it could start to look like a government. If nobody could hold a lab to its pledge, pledges could become empty.
-- **Current proposal:** labs sign pledges with each other. The Dutch stichting only records and referees those pledges and holds no enforcement rights. Any enforcement happens in ordinary courts, brought by affected parties, not by the foundation. Penalties are paid to affected buyers, never to the institution. Who holds any performance bonds, if they are used at all, is an open question (Open: better ideas welcome); one option is an independent escrow that pays out under a published rule.
-- **Good answer:** a pledge design that labs can hold each other to through ordinary courts, with remedies that reach affected parties, while the foundation never enforces.
-
----
 
 ## F. Geopolitics and Law
 
@@ -226,8 +219,8 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 - **Good answer:** model statutory language that preserves neutrality and citizen control.
 
 ### F3. What legal remedies make a breach costly?
-- **Current proposal:** labs sign pledges with each other, and procurement consequences can follow a breach. The foundation only records and referees. Any enforcement happens in ordinary courts, brought by affected parties, not by the foundation. Penalties are paid to affected buyers, never to the institution. Who holds any performance bonds, if they are used at all, is an open question (Open: better ideas welcome); one option is an independent escrow that pays out under a published rule (see E14).
-- **Good answer:** remedies that work across borders and reach affected parties, and that the foundation cannot waive, while the foundation never enforces.
+- **Current proposal:** performance bonds, procurement consequences, and arbitration enforceable under the New York Convention.
+- **Good answer:** enforceable remedies that work across borders and cannot be waived by the institution.
 
 ---
 

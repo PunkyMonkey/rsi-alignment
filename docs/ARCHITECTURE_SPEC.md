@@ -152,7 +152,7 @@ Who signs what: the lab signs card metadata; the evaluator signs claim accuracy,
 
 The 24-hour Civic Lease Rail is designed to be **enforcement-agnostic**. It defines *who* decides (verified humans, through the public switch), *when* a covered rollout must pause (lease non-renewal), and *how* that decision is recorded and audited. It does not prescribe *what physically or legally forces* a participant to comply. That binding force can come from different enforcement rails, and the binding tier labelled on each participant's record (see 2.2) states which one applies:
 
-- **Contractual rails (early stage):** pledges that labs sign with each other and buyer procurement clauses, as described in Part 3. Labs bind each other, not the foundation, which only records and referees. Any enforcement happens in ordinary courts, brought by affected parties, not by the foundation. Penalties are paid to affected buyers, never to the institution. Who holds any performance bonds, if they are used at all, is an open question (Open: better ideas welcome); one option is an independent escrow that pays out under a published rule; see [E14](OPEN_QUESTIONS_FOR_SOCIETY.md) and [F3](OPEN_QUESTIONS_FOR_SOCIETY.md).
+- **Contractual rails (early stage):** buyer procurement clauses, performance bonds, and arbitration, as described in Part 3.
 - **Hardware-enabled rails:** [cryptographic chip licensing and FlexHEGs](https://www.lesswrong.com/posts/ywrgeAPMn83FxzFBk/how-could-the-us-and-china-verifiably-slow-ai), [TEEs for privacy-preserving monitoring](https://www.lesswrong.com/posts/kauQxzfS7fT5yHN8C/on-tees-for-privacy-preserving-monitoring-in-ai-governance), and hardware-level pause designs such as the ["hardwired pause"](https://www.lesswrong.com/posts/jT272BNHFzgAR5u2m/hardwired-pause-should-likely-be-your-favorite-pause-plan).
 - **Statutory rails:** shutdown authorities such as [California OES shutdown powers](https://www.lesswrong.com/posts/S4epyDcpw9nZrLAxq/how-should-california-oes-use-shutdown-powers), and international arrangements such as [GPU shutdown treaties](https://www.lesswrong.com/posts/hbyZ4enqC9PpBwPuz/shut-it-all-down-is-currently-the-best-option-for-an).
 
@@ -164,14 +164,14 @@ In every case, the rail layers *above* the enforcement mechanism: it passes a le
 
 ## Part 3 - Neutral Founding Coalition: the Buyer's Covenant
 
-Frontier labs will not voluntarily bind themselves to an external OFF switch. A decade of voluntary safety pledges shows that signatures without a chokepoint, an independent verifier, and a consequence for breach do not change behavior. Under this proposal, that consequence comes from the pledges labs sign with each other and is pursued in ordinary courts by affected parties, not by the foundation. Binding force has to come from gates the industry does not control, plus verification that counts only what an outside auditor has watched actually stop.
+Frontier labs will not voluntarily bind themselves to an external OFF switch. A decade of voluntary safety pledges shows that signatures without a chokepoint, an independent verifier, and a consequence for breach do not change behavior. Binding force has to come from gates the industry does not control, plus verification that counts only what an outside auditor has watched actually stop.
 
 ### 3.1 Uncapturable legal home
 
 Two bodies with separate jobs, neither with owners or shareholders:
 
 - A **Swiss foundation** holds the mission, the public page, the vote, and the standard.
-- A **Dutch stichting** records the pledges that labs sign with each other and referees them. Labs bind each other, not the foundation: the stichting holds no enforcement rights and does not enforce. Any enforcement happens in ordinary courts, brought by affected parties, not by the foundation. Penalties are paid to affected buyers, never to the institution. (Open: better ideas welcome; see [E14](OPEN_QUESTIONS_FOR_SOCIETY.md).)
+- A **Dutch stichting** holds the contracts, performance bonds, and enforcement rights. It must enforce when written triggers are met and cannot waive a breach. Disputes go to neutral arbitration, enforceable in most major economies under the existing New York Convention, so no new treaty is needed.
 
 ### 3.2 Who is in, and who is barred
 
@@ -207,7 +207,7 @@ Anchor buyers (a starting target of at least 25 buyers covering $2 billion or mo
 - **No-substitution clause:** during a verified pause, buyers do not move the paused work to an unsigned supplier.
 - **Anti-dodge test:** another scheme counts as equivalent only if it has all five of: a pause trigger outside industry and government control; coverage of compute as well as releases; automatic lapse when authorization is missing; independent pause drills with public results; and contractual or statutory remedies for breach.
 - **Scope of a pause:** new releases and registered frontier capacity. Existing services that hospitals or other critical users depend on are not shut off.
-- **Competition law** is a real gate: buyers decide individually, share no price information, and stay free to leave; suppliers sign pledges with each other, and the stichting only records and referees them. Competition counsel and authorities must clear the design before activation.
+- **Competition law** is a real gate: buyers decide individually, share no price information, and stay free to leave; suppliers sign bilateral contracts with the stichting. Competition counsel and authorities must clear the design before activation.
 
 ### 3.5 Verification before any stamp
 
@@ -246,10 +246,11 @@ The lead design's own estimate: about 30% odds of reaching 20% live coverage wit
 
 *Open: better ideas welcome (see [E10](OPEN_QUESTIONS_FOR_SOCIETY.md)).*
 
-The protocol has no taxes, no laws over people, no enforcement or police power, no territory, and no authority over anyone who does not plug in. Its only powers are over its own pulse, badges, and switch. Labs can unplug and walk away.
+The protocol has no taxes, no laws over people, no police power, no enforcement beyond the contracts participants choose to sign, no territory, and no authority over anyone who does not plug in. Its only powers are over its own pulse, badges, and switch, and the contracts participants choose to sign. Labs can unplug and walk away, subject to the notice period, the vote blackout window, and the contracts they signed.
 
 - **Unplug notice period (Open: better ideas welcome).** Any lab can unplug, but unplugging only takes effect after a set waiting period, so a lab cannot leave the night before or the morning of an OFF vote to avoid it. The exact length of the waiting period is not yet set (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - **Vote blackout window (Open: better ideas welcome).** No unplugging can take effect inside a set window before any open vote or World Switch Day. The length of that window is not yet set (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **No leaving during a pause (Open: better ideas welcome).** No unplugging can take effect during a pause, and leaving never cancels a pause already underway. (See [E11](OPEN_QUESTIONS_FOR_SOCIETY.md).)
 - **"Unplugging" badge during notice (Open: better ideas welcome).** During the notice period, the lab's badge reads **Unplugging**, so the exit is public right away (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - **Exit inspection (Open: better ideas welcome).** A lab has one last inspection before leaving takes effect (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
-- **Outside pressure, not protocol force (Open: better ideas welcome).** The protocol never forces anyone. Any pressure comes from others who choose to rely on its public badges and **Plugged in** / **Unplugging** / **Unplugged** status, such as regulators in their own countries, compute providers, insurers, investors, and customers. Unplugging stays legal, but it is public. The protocol's only tools are honesty and visibility (see [E12](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Outside pressure, adding to signed contracts (Open: better ideas welcome).** Joining is voluntary, but the contracts a participant signs are binding. Outside pressure adds to that: others may choose to rely on its public badges and **Plugged in** / **Unplugging** / **Unplugged** status, such as regulators in their own countries, compute providers, insurers, investors, and customers. Unplugging stays legal, but it is public and subject to the notice period, the vote blackout window, and signed contracts (see [E12](OPEN_QUESTIONS_FOR_SOCIETY.md)).

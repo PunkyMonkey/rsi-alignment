@@ -33,7 +33,7 @@ Recent public discussions, including on LessWrong, have focused mostly on the *e
 
 Meanwhile, [civic-movement proposals](https://www.lesswrong.com/posts/aoqhszdEWqcFWbnda/existential-ai-safety-needs-an-effective-social-movement) point out that technical pause mechanisms still need a legible public mandate.
 
-Project RSI Alignment does not try to replace hardware or statutory enforcement. It focuses on the **civic interface and 24-hour lease-renewal layer** that can sit *above* whatever enforcement rail wins: pledges that labs sign with each other early on, with any enforcement in ordinary courts brought by affected parties; cryptographic chip licenses, FlexHEGs, TEEs, or statutory shutdown powers later. The lease rail is meant to be enforcement-agnostic, and it never asks labs for model weights or trade secrets. Whether a software or contractual layer can carry any binding force on its own, or only as a front-end to hardware or statutory enforcement, is an open question (see [E6](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)).
+Project RSI Alignment does not try to replace hardware or statutory enforcement. It focuses on the **civic interface and 24-hour lease-renewal layer** that can sit *above* whatever enforcement rail wins: contractual performance bonds early on; cryptographic chip licenses, FlexHEGs, TEEs, or statutory shutdown powers later. The lease rail is meant to be enforcement-agnostic, and it never asks labs for model weights or trade secrets. Whether a software or contractual layer can carry any binding force on its own, or only as a front-end to hardware or statutory enforcement, is an open question (see [E6](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)).
 
 ## Quick start
 
