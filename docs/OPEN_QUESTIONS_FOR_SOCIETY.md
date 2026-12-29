@@ -1,6 +1,6 @@
 # Open Questions for Society - Swarm Guide
 
-Project RSI Alignment is an open proposal. Read the [system overview](../README.md#system-overview) and [proposed founding clause](../README.md#proposed-founding-clause) first. The design in [ARCHITECTURE_SPEC.md](ARCHITECTURE_SPEC.md) is a starting point, not a finished answer. The hardest technical, cryptographic, legal, economic, and geopolitical questions are listed here so that engineers, cryptographers, evaluators, civil society, standards bodies, competition lawyers, and industry can pick them up, fork them, and solve them together.
+Start with the [system overview](../README.md#system-overview), [founding clause](../README.md#proposed-founding-clause) and [architecture](ARCHITECTURE_SPEC.md). The [engineering and cybersecurity checklist](ACTIVATION.md#engineering-and-cybersecurity-blockers) describes what the offline demo leaves unsolved and the evidence a real implementation needs.
 
 **Ground rules for contributions**
 
@@ -37,8 +37,8 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### A5. When is the global activation gate met, and how is "frontier" defined?
 - **Why it matters:** if activation needs every single lab, one holdout can block it forever. If "frontier" is self-declared, a lab can dodge the gate by claiming it is not frontier. If verification reaches only a small or single-region group, the vote is not humanity's.
-- **Current proposal:** the industry side is measured as a share of frontier compute, not as every single lab. Human verification must be universal, free, and accessible to all of humanity. Neither side can be deadlocked by opt-outs. Both halves are shown on two independently audited public counters: the Global Plug-In Progress Bar and the Verified Humans Plugged In counter.
-- **Open:** the exact share of frontier compute, the exact measure of verified humans, the formulas behind both counters, who audits them, and a definition of "frontier" that labs cannot dodge.
+- **Current proposal.** The [ramp](ACTIVATION.md#proposed-ramp) tests 20%, then 60% and finally a candidate 95% of both overall and highest-tier capacity. Even the last milestone only opens review. A participant with over 5% of either pool could block that target.
+- **Open.** Define frontier compute, validate the denominator, set the acceptable uncovered share and agree how to proceed when coverage falls. Who authorizes the first rule before the switch is binding?
 - **Good answer:** published thresholds and formulas that third parties can reproduce, with an audit method for both counters.
 
 ### A6. Who pays for free breakthroughs?
@@ -59,17 +59,17 @@ See the [verification guide](VERIFICATION.md#human-verification) for the boundar
 
 ### B1. How do we prove "one real, unique human" without surveillance?
 - **Why it matters:** the switch is only legitimate if bots and duplicate accounts cannot vote, and only acceptable if voters are not identified or tracked.
-- **Current proposal:** existing credentials (mobile ID, eID, regulated identity checks, in-person civic sign-up), selective and unlinkable disclosure, and a per-day nullifier that blocks double voting without linking votes across days.
+- **Current proposal:** accept multiple credential routes, separate identity checks from preference management and count one current instruction per eligible person. Prevent public tracking of a person across daily results.
 - **Good answer:** a privacy proof and implementation that resists credential farms, coercion, and cross-issuer duplicates, with no biometric database.
 
 ### B2. How are duplicates across issuers handled?
 - **Why it matters:** unlinkable issuers cannot always detect one person holding two credentials.
-- **Current proposal:** an anonymous one-use tag per voting period and independent issuer audits. Cross-issuer deduplication is unresolved. A supermajority cannot guarantee that duplicate votes are harmless.
+- **Current proposal:** a single active preference across providers and devices. Independent issuer audits must cover recovery and replacements. Cross-issuer deduplication is unresolved. A supermajority cannot guarantee that duplicate votes are harmless.
 - **Good answer:** a cross-issuer uniqueness method that preserves unlinkability, or a measured bound on overlap.
 
 ### B3. How do people without digital credentials take part?
 - **Why it matters:** exclusion would skew the vote toward the already connected.
-- **Current proposal:** in-person civic events and limited vouching by verified humans.
+- **Current proposal:** in-person civic events and limited vouching by verified humans. Every access route must also support editing, withdrawal and recovery.
 - **Good answer:** an inclusion design that is hard to farm and easy to use worldwide.
 
 ### B4. How is issuer concentration limited?
@@ -79,8 +79,26 @@ See the [verification guide](VERIFICATION.md#human-verification) for the boundar
 
 ### B5. How is verification made universal, free, and accessible to all of humanity?
 - **Why it matters:** verification is only for voting, and people who never sign up or verify still get every free breakthrough. But the vote itself must be open to all of humanity, not a small or single-region club, and opt-outs must not be able to deadlock activation.
-- **Current proposal:** a Verified Humans Plugged In counter, independently audited and shown beside the Global Plug-In Progress Bar (see A5).
+- **Current proposal.** Test free access in every region and an assisted route without a phone. Try 99% completion worldwide and 95% in each audited group, with any known exclusion blocking review. These [trial targets](ACTIVATION.md#how-to-measure-readiness) measure the ability to participate. Enrollment remains optional.
 - **Good answer:** a way to measure and audit how open verification is across regions, languages, and access needs, plus the exact threshold for activation.
+
+### B6. When should verification be renewed?
+
+- **Why it matters.** Daily prompts exclude people who cannot check in often. Indefinite authorization can keep abandoned or compromised preferences active.
+- **Current proposal.** Count the preference until the person replaces or withdraws it, or verification lapses. The demo uses 90 days as an illustration. Revalidation after a lapse requires an explicit new choice.
+- **Good answer.** Compare renewal intervals, reminders and accessible recovery options. Measure exclusion, stale choices and delays in responding to death, credential revocation or lost devices.
+
+### B7. How can a person withdraw privately across every device?
+
+- **Why it matters.** A delayed edit from an old phone must never restore a withdrawn preference. A publicly visible edit history could identify a participant.
+- **Current proposal.** Confirm the latest accepted revision and count it once. Honor withdrawal immediately for future counts and preserve closed results. Keep evidence of changes separate from identity records.
+- **Good answer.** Demonstrate concurrent edits, lost confirmations, recovery without the old phone and an update at a cutoff. Show the person that withdrawal succeeded without exposing their choice to others.
+
+### B8. How can people participate without depending on a platform?
+
+- **Why it matters.** An easy phone setting can give a platform undue influence over defaults and access.
+- **Current proposal.** Give ON and OFF equal prominence at enrollment. Require explicit consent and keep notifications independent. Offer equivalent access without a smartphone.
+- **Good answer.** Test changes and withdrawal with assistive technology, shared devices, intermittent connectivity and in-person support. Measure how well people understand OFF versus withdrawal.
 
 ---
 
@@ -110,8 +128,8 @@ See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an examp
 
 ### C5. Who controls the thresholds?
 - **Why it matters:** whoever can move the bar can neutralize the switch.
-- **Current proposal:** symmetric 60% OFF to pause and 60% ON to restart, about 15% turnout floor, two consecutive days, and voter ratification for any threshold change. Every amendment has an expiry date and a fallback (see E14).
-- **Good answer:** analysis of turnout floors, regional balance, and ratification procedures.
+- **Current proposal:** two consecutive daily counts with participation above 15% in the example and at least 60% of active choices in the relevant direction. Each eligible person can count once at each cutoff. Changing a threshold requires separate ratification. Every amendment has an expiry date and a fallback (see E14).
+- **Good answer.** Publish both the eligible verified pool and the broader eligible population. Test the [small-pool problem](ACTIVATION.md#where-a-percentage-fails), stale choices, voluntary withdrawals, outages, regional balance and ratification.
 
 ### C6. What must keep running during a pause?
 - **Why it matters:** hospitals and other critical users depend on existing services.
@@ -122,7 +140,7 @@ See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an examp
 
 ## D. Verification and Honest Coverage
 
-### D1. How do we stop theater by paper lease?
+### D1. How can we prove a lease actually stops a rollout?
 - **Minority stress test:** "The most likely death is theater by paper lease." A signed lease that no auditor watched stop can make the coverage strip look real when nothing stops.
 - **Current proposal:** no stamp on signature; a stamp only after a witnessed lapse test, repeated monthly without advance notice, by a rotated auditor the auditee does not pay. Unconfirmed capacity is shown as uncovered.
 - **Good answer:** a drill protocol, auditor rotation rules, and funding that keeps auditors independent.
@@ -183,12 +201,12 @@ See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an examp
 
 ### E8. What happens if the council cannot reach 8 of 12? (Open: better ideas welcome)
 - **Why it matters:** 5 of 12 members can block an 8-of-12 vote, so a minority could stall decisions.
-- **Current proposal:** during the transition, 8 of 12 confirm the verified result. The response window for any single tally remains open. A delay cannot extend a mandate or authorize a missing ON signal.
+- **Current proposal:** during the transition, 8 of 12 confirm the audited count. The response window for any single tally remains open. A delay cannot extend a mandate or authorize a missing ON signal.
 - **Good answer:** a deadline and default rule so stalling cannot freeze decisions, without letting anyone rush a decision past the council.
 
 ### E9. How is the council kept a referee, never the holder of the switch? (Open: better ideas welcome)
 - **Why it matters:** if the council could set the pace itself, the global vote would stop being the speed limit.
-- **Current proposal:** the temporary council oversees inspections, retractions and disputes until each duty transfers or expires. It never holds the switch. Humanity's global vote is the speed limit, as stated in the global activation gate.
+- **Current proposal:** the temporary council oversees inspections, retractions and disputes until each duty transfers or expires. It never holds the switch. Verified preferences set the pace, as stated in the global activation gate.
 - **Good answer:** clear limits on council powers, and a way for the public to check that the council stays within them.
 
 ### E10. How does the protocol stay clearly not a government? (Open: better ideas welcome)
@@ -197,8 +215,8 @@ See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an examp
 - **Good answer:** a design, and plain public wording, that keeps these limits real and checkable as the protocol grows.
 
 ### E11. How should the notice period, vote blackout window, and exit checks for unplugging work? (Open: better ideas welcome)
-- **Why it matters:** if a lab could unplug immediately, it could leave the night before or the morning of an OFF vote and avoid it.
-- **Current proposal:** any lab can unplug, but unplugging only takes effect after a set waiting period. No unplugging can take effect inside a set window before any open vote or World Switch Day. No unplugging can take effect during a pause, and leaving never cancels a pause already underway. During the notice period, the lab's badge reads "Unplugging", so the exit is public right away. A lab has one last inspection before leaving takes effect. The lengths of the waiting period and the blackout window are not yet set.
+- **Why it matters:** if a lab could unplug immediately, it could leave just before an OFF determination and avoid it.
+- **Current proposal:** any lab can unplug, but unplugging only takes effect after a set waiting period. No unplugging can take effect inside a published window around a binding decision or World Switch Day. This restriction applies only to organizations. An individual can withdraw at any time. No unplugging can take effect during a pause, and leaving never cancels a pause already underway. During the notice period, the lab's badge reads "Unplugging", so the exit is public right away. A lab has one last inspection before leaving takes effect. The lengths of the waiting period and the blackout window are not yet set.
 - **Good answer:** a waiting period and blackout window long enough that a lab cannot use unplugging to avoid an OFF vote or World Switch Day, with an exit that is public and checked, while keeping leaving a real option for every lab.
 
 ### E12. How should outside parties use the protocol's public badges and status? (Open: better ideas welcome)
@@ -214,7 +232,7 @@ See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an examp
 
 ### E14. How does a rule expire?
 
-- **Why it matters.** An expiring amendment could restore a rule that has also expired, or change the voting threshold halfway through a tally.
+- **Why it matters.** An expiring amendment could restore a rule that has also expired, or change the participation threshold between consecutive daily counts.
 - **Current proposal.** Each change names its end date and a fallback. Only a fresh vote can approve a successor. See [Sunset rules](ARCHITECTURE_SPEC.md#sunset-rules).
 - **Good answer.** Specify who checks the fallback and when a new version takes effect. Show the result for overlapping amendments, an unfinished vote and a missing fallback.
 

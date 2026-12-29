@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1096" viewBox="0 0 1200 1096" role="img" aria-labelledby="title description">
   <title id="title">RSI Alignment — Proposed system overview</title>
-  <desc id="description">On the left, labs submit release records with independent verdicts. The protocol checks signatures and publishes verified alerts to phones. On the right, verified people vote ON or OFF. The protocol checks global activation and the vote before renewing 24-hour leases for labs and compute providers. Rule changes revert to a stated fallback unless voters approve them again. Human operating roles end as soon as automation passes independent tests, with a final deadline of December 31, 2045. Tasks without validated automation pause at the deadline.</desc>
+  <desc id="description">On the left, labs submit release records with independent verdicts. The protocol checks signatures and publishes verified alerts to phones. On the right, verified people choose ON or OFF once and can switch or withdraw at any time. The protocol counts current preferences daily and checks activation before renewing 24-hour leases for labs and compute providers. Rule changes revert to a stated fallback unless voters approve them again. Human operating roles end as soon as automation passes independent tests, with a final deadline of December 31, 2045. Tasks without validated automation pause at the deadline.</desc>
   <style>
     text{font-family:Inter,"Liberation Sans",Arial,sans-serif;fill:#13243c}
     .title{font-size:48px;font-weight:700;letter-spacing:-1.8px}
@@ -29,17 +29,17 @@
       <rect width="25" height="39" rx="5"/><path d="M9 33h7M10 5h5"/>
     </g>
     <text x="60" y="215" class="role public">Public</text>
-    <text x="60" y="247" class="sub public">Smartphone app</text>
+    <text x="60" y="247" class="sub public">Phone settings</text>
     <path d="M289 134v120 M737 143v102" stroke="#b8d5f5" stroke-width="2"/>
     <text x="513" y="187" class="node">Breakthrough alerts</text>
-    <text x="513" y="224" class="body">See availability and cost.</text>
-    <text x="952" y="187" class="node">ON / OFF switch</text>
-    <text x="952" y="224" class="body">Each verified person gets one vote.</text>
+    <text x="513" y="224" class="body">Free to read without signing up.</text>
+    <text x="952" y="187" class="node">Your ON / OFF setting</text>
+    <text x="952" y="224" class="body">Set once. Change or withdraw anytime.</text>
   </g>
   <g id="public-information-and-consent">
     <path class="connector" d="M513 346V287m-9 10 9-10 9 10 M952 286v59m-9-10 9 10 9-10"/>
     <text x="492" y="323" text-anchor="end" class="transfer">Verified summaries</text>
-    <text x="973" y="323" class="transfer">Anonymous votes</text>
+    <text x="973" y="323" class="transfer">Active choices</text>
   </g>
   <g id="automated-governance">
     <rect x="32" y="356" width="1136" height="164" rx="18" fill="#fff6df" stroke="#e9c474" stroke-width="2"/>
@@ -52,7 +52,7 @@
     <text x="513" y="431" class="node">Publication rules</text>
     <text x="513" y="468" class="body">Check the evaluator’s signed verdict.</text>
     <text x="952" y="431" class="node">Civic Lease Rail</text>
-    <text x="952" y="468" class="body">Check global coverage and tally votes.</text>
+    <text x="952" y="468" class="body">Count each valid choice once a day.</text>
   </g>
   <g id="industry-record-and-authorization">
     <path class="connector" d="M513 590V531m-9 10 9-10 9 10 M952 530v59m-9-10 9 10 9-10"/>

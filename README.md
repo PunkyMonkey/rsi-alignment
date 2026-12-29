@@ -1,20 +1,45 @@
 # Project RSI Alignment
 
-As AI systems learn to improve themselves, who should set the pace? Project RSI Alignment proposes a public vote on the rollout of new AI capabilities. Anyone could see which breakthroughs are available for free. Verified people would decide whether participating labs can continue a rollout.
+**What if setting the pace of AI rollout were as simple as changing a setting on your phone?**
 
-**Open proposal and offline demo.** All examples are fictional. No votes are collected, no leases are issued, and no rollout is controlled here.
+Choose once. Change your mind or withdraw at any time. No daily check-in. Your preference stays in effect while your verification is current. Participating labs and compute providers still need a **24-hour lease**.
 
-[Try the demo](#try-the-demo) · [Founding clause](#proposed-founding-clause) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)
+**Open proposal and offline demo.** The demo uses fictional data. It cannot verify a real person, send a vote or control a rollout.
+
+[Try the demo](#try-the-demo) · [Global activation](#when-would-the-switch-count) · [Founding clause](#proposed-founding-clause) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)
 
 ## System overview
 
-[![Verified alerts flow from labs to the public. Human votes guide 24-hour leases for participating labs and compute providers. Administrative access ends by December 31, 2045.](assets/rsi-system-overview.svg)](assets/rsi-system-overview.svg)
+[![Verified alerts flow to the public. Each person can change or withdraw one standing preference. Daily counts guide 24-hour industry leases.](assets/rsi-system-overview.svg)](assets/rsi-system-overview.svg)
 
-- **Public phone view.** Anyone can read verified alerts without signing up. Each verified person gets one anonymous ON/OFF vote per day once the switch activates.
-- **Shared protocol.** Published rules govern which alerts appear and when the vote authorizes lease renewal. People choose the rules and the pace of rollout.
-- **Private industry plug-in.** Labs submit a signed release record. Independent evaluators check the evidence privately. If a 24-hour lease expires, participating labs and compute providers pause the covered rollout.
+### One setting, three choices
 
-The switch starts **locked at 0% coverage**. It can activate only after independent audits confirm sufficient frontier compute participation and free, accessible human verification worldwide. The [activation thresholds](docs/OPEN_QUESTIONS_FOR_SOCIETY.md#a5-when-is-the-global-activation-gate-met-and-how-is-frontier-defined) are still open. The switch has no effect on nonparticipants.
+| Your setting | What counts |
+|---|---|
+| **ON** | You support continuing the rollout. |
+| **OFF** | You support pausing the rollout. |
+| **Withdraw preference** | Your choice stops counting. This is also how you start, with neither side selected. |
+
+Each daily count uses your latest valid preference once. Your choice has no renewal deadline of its own. Changing the setting replaces your previous choice. Withdrawal takes effect for future counts as soon as it is accepted. Completed results stay intact.
+
+**Breakthrough alerts are independent.** Anyone can read verified announcements for free, whether or not they participate.
+
+**Industry leases last 24 hours.** Every six hours, providers check for a valid collective ON signal and fresh evidence. If renewals stop, participants pause covered rollouts by lease expiry. One person's setting cannot directly stop or restart a lab.
+
+## When would the switch count?
+
+**The global switch is locked.** No threshold has been validated. The proposed ramp measures the share of frontier computing capacity where independent auditors have witnessed a stop.
+
+| Tested coverage | Next step |
+|---|---|
+| 0% | Start with isolated tests. |
+| 20% | Pilot with at least two competing labs and two providers. |
+| 60% for 180 days | Rehearse across providers and jurisdictions. |
+| 95% for 180 days, both overall and in the highest tier | Consider independent review only if worldwide access also passes. The switch stays locked. |
+
+The 95% target is a **stress test**. One provider controlling 8% could hold coverage to 92%. The [activation proposal](docs/ACTIVATION.md) explains how to test coverage and free access, who could still be left out and what requires public approval.
+
+**What remains unsolved?** We still need to prevent duplicate identities across issuers, keep withdrawals private and reliable across devices, audit counts and global coverage, and demonstrate that real providers can pause without disrupting critical services. The [engineering and cybersecurity checklist](docs/ACTIVATION.md#engineering-and-cybersecurity-blockers) names the evidence needed for each.
 
 ## Proposed founding clause
 
@@ -32,13 +57,25 @@ The switch starts **locked at 0% coverage**. It can activate only after independ
 
 [Download the project ZIP](https://github.com/PunkyMonkey/rsi-alignment/archive/refs/heads/main.zip), extract it and open [`demo/index.html`](demo/index.html) in a browser. The demo runs locally without a server, dependencies or network requests.
 
-1. In **Public view**, open an alert. Select **Sandbox** to test verification. Try an expired proof or use a valid sample to vote OFF on two consecutive days.
-2. In **Industry plug-in**, try a missing verdict, a mismatched provider or an OFF signal. Advance time in six-hour steps to watch the lease expire.
-3. Open **How it works** in either view to explore the proposed founding clause, a rule change and the 2045 deadline.
+1. In **Public settings**, select **Try sandbox**. Choose **ON** or **OFF**, then reload the page. Flip the switch or select **Withdraw preference**.
+2. Under **Global activation**, compare the seven trial scenarios. None changes your choice.
+3. Open **Collective result** to preview the next two daily counts. Follow **Preview the 24-hour lease** to see what a provider would do.
+4. In **Industry plug-in**, try missing activation evidence or an OFF signal. Advance time in six-hour steps.
+
+The browser saves sample settings locally when storage is available. The demo uses a **90-day** verification period as an example. The verification interval for a live system remains open. Under **Human verification**, simulate a lapse or clear the settings. After a lapse, verify and choose again.
 
 The [verification guide](docs/VERIFICATION.md) explains how these checks work, what the demo simulates and what still needs independent testing.
 
 ## How would it work in practice?
+
+<details>
+<summary><strong>Why a phone setting?</strong></summary>
+
+The inspiration is the simplicity of [Clean Energy Charging on iPhone](https://support.apple.com/en-us/108068). Set a preference and let the system handle routine work. Here, consent always requires an explicit choice. Neither a device maker nor AI can choose for you. People without smartphones need an equally accessible way to set, check and withdraw their preference.
+
+This repository demonstrates the interaction in a browser. It has no native iOS integration.
+
+</details>
 
 <details>
 <summary><strong>What qualifies for an alert?</strong></summary>
@@ -52,9 +89,9 @@ A rare `[INTERNAL]` notice can flag an independently verified jump in AI self-im
 <details>
 <summary><strong>How would participation and pauses be tested?</strong></summary>
 
-Two independently audited counters track frontier compute coverage and human verification. Unannounced monthly inspections test whether each participating provider can pause. The public sees pass/fail results without extra alerts.
+Two independently audited measures would show tested industry coverage and access to free verification. Unannounced monthly inspections test whether each participating provider can pause. The public sees pass/fail results without extra alerts.
 
-On January 1, World Switch Day gives people a sandbox vote across local time zones. The annual test has no effect on real rollouts. In a live system, a qualifying OFF vote would stop renewals. Critical existing services would continue. [Voting and lease rules](docs/ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes)
+On January 1, World Switch Day gives people an isolated test of the setting across local time zones. The annual test has no effect on real rollouts. In a live system, two consecutive daily counts with more than 15% participation among eligible verified people and at least 60% OFF among active choices would stop renewals. Critical existing services would continue. [Counting and lease rules](docs/ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes)
 
 </details>
 
@@ -69,8 +106,8 @@ The Civic Lease Rail links public decisions to a 24-hour authorization. Whether 
 
 ## Contribute
 
-Pick an [open question](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) and share a proposal, critique, measurement or prototype in an issue or pull request. Preserve minority objections in the author's own words. Keep private or sensitive material out of public submissions.
+Start with the [first engineering test](docs/ACTIVATION.md#first-engineering-test) or pick an [open question](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) and share a proposal, critique, measurement or prototype in an issue or pull request. Preserve minority objections in the author's own words. Keep private or sensitive material out of public submissions.
 
-Run the [decision tests](tests/protocol.test.cjs) with `node --test tests/protocol.test.cjs` from the project root. The tests use only built-in Node.js modules.
+Run the [decision tests](tests/protocol.test.cjs) and [settings tests](tests/settings.test.cjs) with `node --test tests/*.test.cjs` from the project root. The tests use only built-in Node.js modules.
 
 [MIT License](LICENSE)

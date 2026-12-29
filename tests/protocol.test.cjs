@@ -7,66 +7,175 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'demo/index.html'), 'utf8');
 const [, source] = page.match(/<script id="protocol-model">([\s\S]*?)<\/script>/);
-const { protocol: p, examples: ex } = vm.runInNewContext(source + '\n;({protocol,examples})');
+const { protocol: p, examples: ex, demoStorage } = vm.runInNewContext(source + '\n;({protocol,examples,demoStorage})');
 const gate = { computeReady: true, verificationReady: true };
-const voter = (scenario = 'valid', day = 1) => ex.voter(gate, day, scenario);
 const tally = (day, off = 12, cast = 20) => ({ day, cast, off, eligible: 100 });
 const step = (lease, signal, scenario = 'valid') => {
   const { request, evidence } = ex.renewal(signal, scenario, lease.hours + 6);
   return p.advance(lease, ex.scope, request, evidence);
 };
 
-test('both activation checks must pass explicitly', () => {
+const now = Date.UTC(2027, 0, 1, 10);
+const day = 86400000;
+function edit(r, action, at = now, sample = 'valid') {
+  const { context, proof } = ex.presentation(gate, r.revision, action, at, sample);
+  return p.editPreference(r, context, proof);
+}
+const verified = () => edit(p.blank(), 'VERIFY').record;
+const choose = choice => edit(verified(), choice).record;
+
+test('both activation gates are required for enrollment, editing and counting', () => {
+  const r = choose('ON');
   for (const coverage of [null, {}, {computeReady:true}, {verificationReady:true},
       {...gate,computeReady:1}, {...gate,verificationReady:false}]) {
-    const {box,context,proof} = voter();
+    for (const action of ['VERIFY','OFF']) {
+      const { context, proof } = ex.presentation(coverage,r.revision,action,now);
+      assert.equal(p.editPreference(r,context,proof).error,'locked');
+    }
     assert.equal(p.outcome(coverage,[tally(1),tally(2)]),'LOCKED');
-    assert.equal(box.cast({...context,coverage},proof,'OFF'),'locked');
-    assert.equal(box.totals().cast,0);
+    assert.equal(p.choiceAt(coverage,r,now),null);
+    assert.equal(p.preview(coverage,r,now).length,0);
   }
 });
 
-test('expired, revoked, untrusted or ambiguous credentials cannot vote', () => {
-  for (const scenario of ['expired','revoked','unknown','other']) {
-    const {box,context,proof} = voter(scenario);
-    assert.notEqual(box.cast(context,proof,'OFF'),'counted');
-    assert.equal(box.totals().cast,0);
-  }
+test('no implicit ON or OFF, including after successful verification', () => {
+  assert.equal(p.blank().choice,null);
+  assert.equal(edit(p.blank(),'ON').error,'expired');
+  const r = verified();
+  assert.equal(p.choiceAt(gate,r,now),null);
+  assert.equal(edit(r,'DEFAULT').error,'invalid');
+  assert.equal(p.preview(gate,r,now)[0].cast,19);
 });
 
-test('verify again at ballot acceptance, rejecting stale context and excess data', () => {
-  const {box,context,proof} = voter();
+test('expired, revoked, duplicate and uncertain proofs cannot authorize an edit', () => {
+  const original = choose('OFF');
+  for (const scenario of ['expired','revoked','unknown','duplicate','other']) {
+    for (const action of ['VERIFY','ON','WITHDRAW']) {
+      assert.ok(edit(original,action,now,scenario).error);
+    }
+  }
+  assert.equal(original.choice,'OFF');
+});
+
+test('reject stale challenges, changes to the intended action and excess fields', () => {
+  const r = verified();
+  const {context,proof} = ex.presentation(gate,r.revision,'OFF',now);
   assert.equal(p.checkProof(context,proof),'ready');
   for (const bad of [null, {}, {...proof, personName:'synthetic'}, {...proof, audience:'other'},
-      {...proof, issued:11}, {...proof, until:10}, {...proof, status:'unavailable'},
+      {...proof, issued:now+1}, {...proof, until:now}, {...proof, status:'unavailable'},
       {...proof, challenge:'wrong'}, {...proof, signatureValid:'true'}, {...proof, present:false},
-      {...proof, tag:''}, {...proof, period:2}, {...proof, issuerTrusted:false}]) {
-    assert.notEqual(box.cast(context,bad,'ON'),'counted');
+      {...proof, action:'ON'}, {...proof, revision:5}, {...proof, issuerTrusted:false}]) {
+    assert.ok(p.editPreference(r,context,bad).error);
   }
-  assert.equal(box.cast({...context,now:proof.until},proof,'ON'),'stale');
-  assert.equal(box.cast(context,proof,'UNKNOWN'),'invalid');
-  assert.equal(box.totals().cast,0);
-  assert.equal(box.cast(context,proof,'OFF'),'counted');
+  assert.equal(p.editPreference(r,{...context,now:proof.until},proof).error,'stale');
 });
 
-test('a spent voting tag or challenge cannot count twice, including a retry', () => {
-  const {box,context,proof} = voter();
-  assert.equal(box.cast(context,proof,'OFF'),'counted');
-  assert.equal(box.cast(context,proof,'ON'),'duplicate');
-  assert.equal(box.cast(context,{...proof,tag:'new-tag'},'ON'),'stale');
-  assert.equal(box.cast({...context,challenge:'new'},{...proof,challenge:'new'},'ON'),'duplicate');
-  assert.equal(box.totals().cast,1);
-  assert.equal(box.totals().off,1);
-  assert.deepEqual(Object.keys(box.totals()).sort(),['cast','off']);
-  const next = voter('valid',2);
-  assert.equal(next.box.cast(context,proof,'ON'),'invalid');
-  assert.equal(next.box.cast(next.context,next.proof,'ON'),'counted');
-  const repeated = voter('duplicate');
-  assert.equal(repeated.box.cast(repeated.context,repeated.proof,'OFF'),'duplicate');
-  assert.equal(repeated.box.totals().off,0);
+test('one explicit choice carries across many days without extending verification', () => {
+  const r = choose('OFF');
+  for (let d=0; d<90; d++) {
+    assert.equal(p.choiceAt(gate,r,now+d*day),'OFF');
+  }
+  const future = p.preview(gate,r,now+45*day);
+  assert.equal(p.outcome(gate,future),'OFF');
+  assert.equal(r.until,now+90*day);
+  assert.equal(p.choiceAt(gate,r,r.until),null);
 });
 
-test('two consecutive days, inclusive 60% OFF and strictly above 15% turnout', () => {
+test('changing a setting replaces its contribution, withdrawal removes it', () => {
+  let r = verified();
+  for (let i=0; i<100; i++) {
+    const action = ['OFF','ON','WITHDRAW'][i%3];
+    r = edit(r,action,now+i).record;
+    const [a,b] = p.preview(gate,r,now+i);
+    for (const snapshot of [a,b]) {
+      assert.equal(snapshot.off,action==='OFF'?12:11);
+      assert.equal(snapshot.cast,action==='WITHDRAW'?19:20);
+      assert.equal(snapshot.eligible,100);
+    }
+    assert.equal(r.until,now+90*day);
+  }
+});
+
+test('withdrawal rejects old edits and leaves an earlier snapshot intact', () => {
+  const original = verified();
+  const {context,proof} = ex.presentation(gate,original.revision,'OFF',now);
+  const r = p.editPreference(original,context,proof).record;
+  const [closed] = p.preview(gate,r,now);
+  assert.equal(p.editPreference(r,context,proof).error,'conflict');
+  const withdrawn = edit(r,'WITHDRAW',now+day).record;
+  assert.equal(p.editPreference(withdrawn,context,proof).error,'conflict');
+  const [next] = p.preview(gate,withdrawn,now+day);
+  assert.equal(closed.off,12);
+  assert.equal(next.off,11);
+  assert.equal(next.cast,19);
+  assert.equal(p.outcome(gate,[closed,next]),'ON');
+  assert.equal(edit(withdrawn,'VERIFY',now+2*day).record.choice,null);
+});
+
+test('expiry between snapshots excludes stale consent, with no silent revival', () => {
+  const r = choose('OFF');
+  const [first,second] = p.preview(gate,r,r.until-day);
+  assert.equal(first.off,12);
+  assert.equal(second.off,11);
+  assert.equal(edit(r,'ON',r.until).error,'expired');
+  assert.equal(edit(r,'VERIFY',r.until).record.choice,null);
+  assert.equal(edit(r,'VERIFY',r.until-1).record.choice,'OFF');
+  assert.equal(p.choiceAt(gate,r,now-1),null);
+});
+
+function mockStore() {
+  const values = new Map();
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key,value) => values.set(key,value),
+    removeItem: key => values.delete(key)
+  };
+}
+
+test('reload restores only the sample choice and dates, separately from alerts', () => {
+  const local = mockStore();
+  const a = demoStorage(()=>local);
+  a.savePreference(choose('ON'));
+  a.saveAlerts(true);
+  const b = demoStorage(()=>local);
+  const saved = b.preference();
+  assert.equal(saved.choice,'ON');
+  assert.deepEqual(Object.keys(saved).sort(),['choice','revision','until','verifiedAt']);
+  b.savePreference(edit(saved,'WITHDRAW').record);
+  assert.equal(a.preference().choice,null);
+  assert.equal(a.alerts(),true);
+  a.saveAlerts(false);
+  assert.equal(b.preference().choice,null);
+  b.clear();
+  assert.equal(a.preference().revision,0);
+  assert.equal(a.alerts(),false);
+});
+
+test('corrupt or unsupported local records cannot create consent', () => {
+  const local = mockStore();
+  const store = demoStorage(()=>local);
+  const r = choose('ON');
+  for (const value of ['invalid','null','{}',...[
+    {...r,proof:'private'}, {...r,choice:true}, {...r,until:r.until+1},
+    {...r,revision:-1}, {...r,verifiedAt:r.until}
+  ].map(x=>JSON.stringify(x))]) {
+    local.setItem(store.preferenceKey,value);
+    assert.equal(store.preference().choice,null);
+  }
+  assert.throws(()=>store.savePreference({...r,issuer:'private'}),/Invalid/);
+});
+
+test('unavailable storage gives a visible warning and still permits withdrawal', () => {
+  const store = demoStorage(()=>{throw Error('disabled')});
+  const r = choose('OFF');
+  store.savePreference(r);
+  assert.equal(store.preference().choice,'OFF');
+  store.savePreference(edit(r,'WITHDRAW').record);
+  assert.equal(store.preference().choice,null);
+  assert.match(store.warning(),/only in this tab/);
+});
+
+test('two consecutive snapshots, inclusive 60% OFF and strictly above 15% participation', () => {
   assert.equal(p.outcome(gate,[tally(1),tally(2)]),'OFF');
   assert.equal(p.outcome(gate,[tally(1),tally(2,11)]),'ON');
   assert.equal(p.outcome(gate,[tally(1),tally(2,15,15)]),'ON');
@@ -179,7 +288,7 @@ test('standalone demo carries the exact founding clause and no external scripts'
     .matchAll(/<p>(.*?)<\/p>/g)].map(m=>m[1].replace(/<\/?strong>/g,''));
   assert.equal(clause.length,4);
   assert.deepEqual(embedded,clause);
-  assert.doesNotMatch(page,/<script[^>]+src=|\bfetch\(|\blocalStorage\b|\bsessionStorage\b/);
+  assert.doesNotMatch(page,/<script[^>]+src=|\bfetch\(|\bXMLHttpRequest\b|\bsessionStorage\b/);
 });
 
 test('timing example in the verification guide matches the simulator', () => {
@@ -215,4 +324,93 @@ test('neither a rule extension nor early validation extends operator access', ()
       assert.equal(p.taskAt(end,mandate),validatedAt ? 'automated':'paused');
     }
   }
+});
+
+const assess = ({ reports, today, checks }) => p.assessRamp(reports, today, checks);
+
+test('each sample reaches only the proposed milestone, never activation', () => {
+  for (const [sample, expected] of Object.entries({
+    start: 'locked', pilot: 'pilot', majority: 'rehearsal', tier: 'rehearsal',
+    holdout: 'rehearsal', access: 'rehearsal', review: 'review', invalid: 'locked'
+  })) {
+    const result = assess(ex.rampSample(sample));
+    assert.equal(result.stage, expected);
+    assert.equal(p.active(result), false);
+    assert.throws(() => p.newLease(result), /Invalid initial signal/);
+    assert.equal(p.outcome(result, [tally(1), tally(2)]), 'LOCKED');
+  }
+});
+
+test('neither elapsed time nor high percentages replace stage prerequisites', () => {
+  for (const [flag, expected] of [['seed', 'locked'], ['pilot', 'locked'], ['jurisdictions', 'pilot']]) {
+    const sample = ex.rampSample('review');
+    delete sample.checks[flag];
+    assert.equal(assess(sample).stage, expected);
+  }
+  const sample = ex.rampSample('pilot');
+  sample.reports.at(-1).overall = 19.999;
+  assert.equal(assess(sample).stage, 'locked');
+  sample.reports.at(-1).overall = 20;
+  assert.equal(assess(sample).stage, 'pilot');
+  sample.today++;
+  assert.equal(assess(sample).stage, 'locked');
+});
+
+test('180 consecutive daily reports must sustain 60%, without filling gaps', () => {
+  for (const interrupt of [
+    rows => rows.shift(), rows => { delete rows[0]; },
+    rows => { rows[88].day++; }, rows => { rows[88].independent = false; },
+    rows => { rows[0].overall = 59.999; }
+  ]) {
+    const sample = ex.rampSample('majority');
+    interrupt(sample.reports);
+    assert.equal(assess(sample).stage, 'pilot');
+  }
+  const sample = ex.rampSample('review');
+  sample.reports.unshift({day: 0, independent: false});
+  assert.equal(assess(sample).stage, 'review');
+});
+
+test('a single below-target day, missing route or unknown access group blocks review', () => {
+  for (const patch of [
+    {overall: 94.999}, {highest: 94.999}, {worldwide: 98.999}, {weakest: 94.999},
+    {allRoutes: false}, {allRoutes: 1}, {weakest: undefined}, {highest: NaN},
+    {weakest: 100, worldwide: 99}, {worldwide: 101}, {highest: '95'}
+  ]) {
+    const sample = ex.rampSample('review');
+    Object.assign(sample.reports[0], patch);
+    assert.equal(assess(sample).stage, 'rehearsal');
+  }
+});
+
+test('unknown or invalid latest audits cannot claim coverage', () => {
+  for (const patch of [
+    {overall: 100.1}, {overall: '95'}, {overall: -1}, {overall: NaN},
+    {independent: 'true'}, {independent: false}, {day: 179}, {day: 181}
+  ]) {
+    const sample = ex.rampSample('review');
+    Object.assign(sample.reports.at(-1), patch);
+    assert.equal(assess(sample).stage, 'locked');
+  }
+});
+
+test('uncertainty in the total reduces credit and coverage never rounds up', () => {
+  assert.equal(p.coverageFloor(95, 100), 95);
+  assert.equal(p.coverageFloor(95, 110), 86.36);
+  assert.equal(p.coverageFloor(94999, 100000), 94.99);
+  assert.equal(p.coverageFloor(0, 100), 0);
+  for (const bounds of [[0, 0], [101, 100], [-1, 100], [95, null], [95, Infinity], [95, '100']]) {
+    assert.equal(p.coverageFloor(...bounds), null);
+  }
+});
+
+test('lost activation evidence prevents renewal without inventing an OFF vote', () => {
+  const interrupted = step(p.newLease(), 'ON', 'activation');
+  assert.equal(interrupted.result, 'locked');
+  assert.equal(interrupted.remaining, 18);
+  assert.equal(step(interrupted, 'ON').remaining, 24);
+  let lease = interrupted;
+  for (let i = 0; i < 3; i++) lease = step(lease, 'ON', 'activation');
+  assert.equal(lease.result, 'expired');
+  assert.equal(step(lease, 'ON').remaining, 0);
 });
