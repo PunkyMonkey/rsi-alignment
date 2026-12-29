@@ -53,14 +53,15 @@ const pending = f => rows(f.file+'.redo.sqlite','SELECT * FROM pending')[0];
 const frozen = f => rows(f.file,'SELECT * FROM withheld_days ORDER BY day');
 const withheld = {code:'ERR_CUTOFF_WITHHELD',message:/withheld.*independent review/i};
 
-test('unaccepted revocation allows other withdrawals across midnight and a real-time retry', t => {
+test('an unresolved cutoff still allows withdrawals and an issuer retry the next day', t => {
   const f = setup(t);
   const r = f.records;
   const first = r.closeDay(midnight);
   const at = midnight+DAY;
+  assert.equal(r.edit(...f.edit(1,1,'WITHDRAW',at-3)),2);
   const delayed = interrupt(f,c => c.revoke(...revoke(f,at-2)));
   const original = pending(f);
-  assert.equal(r.edit(...f.edit(1,1,'WITHDRAW',at-1)),2);
+  assert.equal(r.withdrawalStatus(...f.status(1,1,at-1)),'accepted');
   assert.throws(() => f.witness(f.file).exchange(delayed), /witness mismatch/);
   assert.throws(() => r.closeDay(at),withheld);
   assert.deepEqual(r.history(),[first]);
@@ -135,11 +136,12 @@ test('a credential expiring at the cutoff cannot affect eligibility in either ou
 test('two holds resolve separately and cannot conceal an unresolved nonvoter', t => {
   const f = setup(t);
   const r = f.records;
-  r.edit(...f.edit(1,1,'WITHDRAW'));
   interrupt(f,c => c.revoke(...revoke(f,START)));
   r.enroll(...f.credential(3));
   interrupt(f,c => c.revoke(...revoke(f,START,1)));
-  r.revoke(...revoke(f,START));
+  // This holder's own withdrawal changes the revision. It cannot also
+  // complete the outstanding revocation against an older revision.
+  assert.equal(r.edit(...f.edit(1,1,'WITHDRAW')),2);
   assert.deepEqual(held(f).map(h => h.resolvedDay),[START/DAY,null]);
   assert.equal(r.edit(...f.edit(2,1,'WITHDRAW')),2);
   assert.throws(() => r.closeDay(midnight),withheld);
@@ -187,7 +189,8 @@ test('missing witness confirmation and damaged held evidence both block a count'
     assert.throws(() => c.closeDay(midnight),/offline/);
   });
   assert.deepEqual(pending(f),before);
-  f.records.edit(...f.edit(1,1,'WITHDRAW',midnight-1));
+  assert.equal(f.records.withdrawalStatus(...f.status(1,1,midnight-1)),'unknown');
+  assert.equal(held(f)[0].resolvedDay,null);
   const db = new DatabaseSync(f.file);
   try { db.exec('UPDATE held_revocations SET resolvedDay=openedDay'); } finally { db.close(); }
   assert.throws(() => f.records.closeDay(midnight),/checkpoint/);
@@ -209,13 +212,16 @@ test('process exits on both sides of the hold and during cleanup retain the orig
   assert.equal(held(f).length,1);
   assert.deepEqual(held(f)[0].patch,original.patch);
   assert.equal(pending(f),undefined);
-  assert.throws(() => f.records.closeDay(midnight),withheld);
+  assert.equal(held(f)[0].resolvedDay,START/DAY);
+  const row = f.records.closeDay(midnight);
+  assert.deepEqual([row.eligible,row.cast,row.off],[2,1,1]);
 });
 
 test('a lost cutoff reply and a second crash during retry cannot publish or erase the disputed day', t => {
   const f = setup(t);
+  f.records.edit(...f.edit(1,1,'WITHDRAW',midnight-3));
   interrupt(f,c => c.revoke(...revoke(f,midnight-2)));
-  f.records.edit(...f.edit(1,1,'WITHDRAW',midnight-1));
+  assert.equal(f.records.withdrawalStatus(...f.status(1,1,midnight-1)),'accepted');
   interrupt(f,c => c.closeDay(midnight),true);
   assert.throws(() => f.records.closeDay(midnight),{...withheld,day:midnight/DAY});
   interrupt(f,c => c.revoke(...revoke(f,midnight+1)),true);
@@ -265,4 +271,119 @@ test('withholding a day prevents renewal and preserves the original 24-hour dead
   const expired = gate.check(issued.expires,packet);
   assert.equal(expired.allowed,false);
   assert.equal(expired.expires,issued.expires);
+});
+
+test('a missed range is recorded once without inventing counts or backdating a retry', t => {
+  const f = setup(t);
+  const r = f.records;
+  const first = r.closeDay(midnight);
+  interrupt(f,c => c.revoke(...revoke(f,midnight+DAY-1)));
+  const at = midnight+3*DAY+100;
+  assert.throws(() => r.closeDay(at),{...withheld,day:first.day+3});
+  assert.throws(() => r.closeDay(at),withheld);
+  const gaps = rows(f.file,'SELECT * FROM missed_cutoffs');
+  assert.equal(gaps.length,1);
+  assert.deepEqual([gaps[0].firstDay,gaps[0].lastDay,gaps[0].observed],[first.day+1,first.day+3,at]);
+  assert.deepEqual(frozen(f),[]);
+  assert.throws(() => r.revoke(...revoke(f,at-1)),/rollback/);
+  assert.equal(r.edit(...f.edit(1,1,'WITHDRAW',at+1)),2);
+  r.revoke(...revoke(f,at+2));
+  assert.equal(held(f)[0].resolvedDay,first.day+3);
+  assert.throws(() => r.closeDay(at+DAY),withheld);
+  assert.deepEqual(r.history(),[first]);
+  assert.throws(() => decision(r.history(),checkpoint(first),first.day+4),/incomplete/);
+});
+
+test('a lost reply to a missed range survives restart and protects evidence against deletion', t => {
+  const f = setup(t);
+  interrupt(f,c => c.revoke(...revoke(f,midnight-1)),true);
+  const at = midnight+DAY;
+  interrupt(f,c => c.closeDay(at),true);
+  client(f,(q,send) => send(q),r => {
+    assert.throws(() => r.closeDay(at),withheld);
+    assert.deepEqual(r.history(),[]);
+    assert.throws(() => r.edit(...f.edit(0,2,'ON',at+1)),/inactive/);
+    assert.equal(r.edit(...f.edit(1,1,'WITHDRAW',at+1)),2);
+  });
+  const db = new DatabaseSync(f.file);
+  try { db.exec('DELETE FROM missed_cutoffs'); } finally { db.close(); }
+  assert.throws(() => f.records.history(),/checkpoint/);
+});
+
+test('an interrupted cutoff cannot reopen yesterday to an earlier issuer retry', t => {
+  const f = setup(t);
+  f.records.edit(...f.edit(1,1,'WITHDRAW',midnight-3));
+  interrupt(f,c => c.revoke(...revoke(f,midnight-2)));
+  assert.equal(f.records.withdrawalStatus(...f.status(1,1,midnight-1)),'accepted');
+  const delayed = interrupt(f,c => c.closeDay(midnight+20));
+  assert.throws(() => f.records.revoke(...revoke(f,midnight-1)),/rollback/);
+  assert.throws(() => f.records.closeDay(midnight+19),/cutoff/);
+  assert.throws(() => f.witness(f.file).exchange(delayed),/witness mismatch/);
+  assert.throws(() => f.records.closeDay(midnight+21),withheld);
+  f.records.revoke(...revoke(f,midnight+22));
+  assert.deepEqual(f.records.history(),[]);
+  assert.equal(frozen(f).length,1);
+});
+
+test('losing an issuer with multiple credentials does not block another issuer’s withdrawals', t => {
+  const f = setup(t);
+  const r = f.records;
+  r.enroll(...f.credential(3));
+  r.edit(...f.edit(3,0,'ON'));
+  interrupt(f,c => c.revoke(...revoke(f,midnight-1)));
+  f.authority.revoke('issuer0');
+  assert.throws(() => r.closeDay(midnight),withheld);
+  assert.equal(r.edit(...f.edit(3,1,'WITHDRAW',midnight+1)),2);
+  assert.throws(() => r.edit(...f.edit(1,1,'OFF',midnight+1)),/untrusted role/);
+  assert.throws(() => r.revoke(...revoke(f,midnight+1)),/untrusted role/);
+  assert.deepEqual(r.history(),[]);
+  const [snapshot] = frozen(f);
+  assert.equal(JSON.parse(snapshot.uncertain).length,3);
+  assert.equal(JSON.parse(snapshot.known).eligible,1);
+});
+
+test('a suspended issuer cannot starve a different issuer’s verified retry', t => {
+  const f = setup(t);
+  const r = f.records;
+  for (const i of [3,4]) {
+    r.enroll(...f.credential(i));
+    r.edit(...f.edit(i,0,'OFF'));
+  }
+  interrupt(f,c => c.revoke(...revoke(f,midnight-4)));
+  r.withdrawalStatus(...f.status(4,1,midnight-3));
+  f.authority.revoke('issuer0');
+  interrupt(f,c => c.revoke(...revoke(f,midnight-2,3,1,f.issuers[3])));
+  assert.equal(r.edit(...f.edit(4,1,'WITHDRAW',midnight-1)),2);
+  assert.deepEqual(held(f).map(h => h.resolvedDay),[null,START/DAY]);
+  assert.throws(() => r.withdrawalStatus(...f.status(3,1,midnight-1)),/inactive credential/);
+  assert.throws(() => r.closeDay(midnight),withheld);
+  assert.equal(r.withdrawalStatus(...f.status(4,1,midnight)),'accepted');
+});
+
+test('a second crash commits the signed retry and the unrelated withdrawal together or neither', t => {
+  for (const accepted of [false,true]) {
+    const f = setup(t);
+    const r = f.records;
+    const delayed = interrupt(f,c => c.revoke(...revoke(f,midnight-3)));
+    assert.equal(r.withdrawalStatus(...f.status(1,1,midnight-2)),'unknown');
+    assert.equal(held(f)[0].resolvedDay,null);
+    assert.throws(() => f.witness(f.file).exchange(delayed),/witness mismatch/);
+    interrupt(f,c => c.edit(...f.edit(1,1,'WITHDRAW',midnight-1)),accepted);
+    if (accepted) {
+      const row = r.closeDay(midnight);
+      assert.deepEqual([row.eligible,row.cast,row.off],[2,1,1]);
+      assert.equal(r.withdrawalStatus(...f.status(1,1,midnight)),'accepted');
+      assert.equal(held(f)[0].resolvedDay,START/DAY);
+      assert.equal(rows(f.file,'SELECT * FROM revocation_proofs').length,0);
+      assert.throws(() => r.revoke(...revoke(f,midnight+1)),/stale/);
+    } else {
+      assert.throws(() => r.closeDay(midnight),withheld);
+      assert.equal(r.withdrawalStatus(...f.status(1,1,midnight)),'pending');
+      assert.equal(r.edit(...f.edit(1,1,'WITHDRAW',midnight+1)),2);
+      assert.equal(held(f)[0].resolvedDay,null);
+      r.revoke(...revoke(f,midnight+2));
+      assert.equal(held(f)[0].resolvedDay,midnight/DAY);
+      assert.deepEqual(r.history(),[]);
+    }
+  }
 });

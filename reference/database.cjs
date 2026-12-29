@@ -9,7 +9,7 @@ const {genesis, version, journal, holdEvidence, isEdit, canHold} = require('./re
 
 // Synthetic, single-host storage. The local pair commits together. The redo
 // slot must survive a rollback of that pair. The witness holds only digests.
-function openDatabase(path, create, queries, witness, holdEdit, extensions = []) {
+function openDatabase(path, create, queries, witness, holdProposal, extensions = []) {
   const confirm = connect(witness);
   const {stream, publicKey} = witness;
   const checkpoint = path + '.checkpoint.sqlite';
@@ -100,11 +100,11 @@ function openDatabase(path, create, queries, witness, holdEdit, extensions = [])
   }
 
   // Preserve the original journal until the database and checkpoint commit.
-  // A deterministic insert gives us the same alternative version on restart.
+  // Reconstruct the same alternative version on restart.
   // The two successors compete for the same witness generation. Only one wins.
   function hold(prior,pending,propose) {
     const target = pending.next.tip;
-    holdEdit(db,prior,pending);
+    holdProposal(db,prior,pending);
     const next = version(stream,publicKey,prior.generation+1,fingerprint(),holdEvidence(prior.tip,target));
     if (propose) confirm(prior,next.tip);
     else confirm(next,null);
@@ -120,7 +120,7 @@ function openDatabase(path, create, queries, witness, holdEdit, extensions = [])
       db.exec('BEGIN IMMEDIATE');
       const prior = checkedBase();
       const pending = slot.candidate(prior);
-      const recoverable = holdEdit && canHold(pending?.retry);
+      const recoverable = holdProposal && canHold(pending?.retry);
       if (!matches(prior)) {
         if (!pending?.next) throw new WitnessMismatch();
         if (matches(pending.next)) finish(pending);
@@ -129,7 +129,7 @@ function openDatabase(path, create, queries, witness, holdEdit, extensions = [])
         continue;
       }
       if (recoverable) {
-        // Holder status can be read directly. Fence an uncertain credential
+        // Holder status can be read directly. Fence other proposals
         // before serving the registry so a delayed proposal cannot win later.
         if (!write && isEdit(pending.retry)) return {prior, outstanding:pending.retry};
         try { hold(prior,pending,true); }

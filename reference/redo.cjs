@@ -11,9 +11,11 @@ const genesis = '0'.repeat(64);
 // Disjoint from the proposed edit. A hold records evidence only.
 const holdEvidence = (base,target) => digest(['trial-held-edit-v1',base,target]);
 const isEdit = retry => typeof retry === 'string' && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(retry);
-// Existing journals use a single keyed tag/serial digest for a revocation.
-const isRevocation = retry => typeof retry === 'string' && /^[a-f0-9]{64}$/.test(retry);
-const canHold = retry => isEdit(retry) || isRevocation(retry);
+// Older journals have only the keyed tag/serial digest. Only the new
+// format carries an issuer signature that can be independently rechecked.
+const isRevocation = retry => typeof retry === 'string' && /^[a-f0-9]{64}(:[A-Za-z0-9_-]{86})?$/.test(retry);
+const CUTOFF = 'cutoff';
+const canHold = retry => retry === CUTOFF || isEdit(retry) || isRevocation(retry);
 
 function version(stream, publicKey, generation, state, evidence) {
   assert(natural(generation) && generation > 0, 'invalid generation');
@@ -78,4 +80,4 @@ function journal(file, create) {
   }
 }
 
-module.exports = {genesis, version, journal, holdEvidence, isEdit, isRevocation, canHold};
+module.exports = {genesis, version, journal, holdEvidence, isEdit, isRevocation, canHold, CUTOFF};

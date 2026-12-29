@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const {DAY, natural, token, digest, checkSignature, decodeHolder} = require('./proofs.cjs');
 const {openDatabase} = require('./database.cjs');
-const {isRevocation} = require('./redo.cjs');
+const {isRevocation, CUTOFF} = require('./redo.cjs');
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
 const {REVIEW} = require('../core/policy.cjs');
@@ -18,8 +18,15 @@ const reviewSchema = `
     openedDay INTEGER NOT NULL, resolvedDay INTEGER
   ) STRICT;
   CREATE INDEX IF NOT EXISTS pending_revocations ON held_revocations(scope) WHERE resolvedDay IS NULL;
+  CREATE TABLE IF NOT EXISTS revocation_proofs (
+    target TEXT PRIMARY KEY, tag TEXT NOT NULL, revision INTEGER NOT NULL, signature TEXT NOT NULL
+  ) STRICT;
   CREATE TABLE IF NOT EXISTS withheld_days (
     day INTEGER PRIMARY KEY, known TEXT NOT NULL, uncertain TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS missed_cutoffs (
+    firstDay INTEGER PRIMARY KEY, lastDay INTEGER NOT NULL, observed INTEGER NOT NULL,
+    CHECK(lastDay >= firstDay)
   ) STRICT;
 `;
 
@@ -49,18 +56,26 @@ function registry(path, trust, secret, createAt, witness) {
   const credentialScope = row => box.retryId('revoke',[row.tag,row.serial]);
 
   // A hold must be recoverable byte for byte, even if its reply is lost.
-  function holdEdit(db,prior,pending) {
+  function holdProposal(db,prior,pending) {
     const {retry,observed} = pending;
-    const evidence = [pending.next.tip,prior.tip,prior.generation,pending.state,pending.patch];
     const {day,seen} = clock();
+    if (retry === CUTOFF) {
+      // Fence the delayed close before retrying. Keep the observed clock
+      // even when the witness did not accept a result for that day.
+      assert(observed >= seen && Math.floor(observed / DAY) > day, 'cutoff time');
+      db.prepare('UPDATE clock SET seen=?').run(observed);
+      return;
+    }
+    const evidence = [pending.next.tip,prior.tip,prior.generation,pending.state,pending.patch];
     if (!isRevocation(retry)) {
       assert(observed === 0, 'unexpected edit time guard');
       db.prepare(`INSERT INTO held_edits(target,base,generation,state,patch,scope,intent,openedDay)
         VALUES(?,?,?,?,?,?,?,?)`).run(...evidence,...retry.split('.'),day);
       return;
     }
-    const members = db.prepare('SELECT tag,serial,revoked FROM members').iterate();
-    const member = members.find(row => credentialScope(row) === retry);
+    const [scope,signature] = retry.split(':');
+    const members = db.prepare('SELECT tag,serial,revoked,revision FROM members').iterate();
+    const member = members.find(row => credentialScope(row) === scope);
     assert(member && !member.revoked, 'unmatched revocation evidence');
     // Legacy revocations carried a zero guard. Never invent a timestamp.
     if (observed) {
@@ -68,7 +83,9 @@ function registry(path, trust, secret, createAt, witness) {
       db.prepare('UPDATE clock SET seen=?').run(observed);
     }
     db.prepare(`INSERT INTO held_revocations(target,base,generation,state,patch,scope,observed,openedDay)
-      VALUES(?,?,?,?,?,?,?,?)`).run(...evidence,retry,observed,day);
+      VALUES(?,?,?,?,?,?,?,?)`).run(...evidence,scope,observed,day);
+    if (signature) db.prepare('INSERT INTO revocation_proofs VALUES(?,?,?,?)')
+      .run(pending.next.tip,member.tag,member.revision,signature);
   }
 
   const state = openDatabase(path, createAt !== undefined, [
@@ -76,9 +93,11 @@ function registry(path, trust, secret, createAt, witness) {
     'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
     'SELECT * FROM totals ORDER BY day',
     'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target'
-  ], witness, holdEdit, [
+  ], witness, holdProposal, [
     'SELECT target,base,generation,state,hex(patch) AS bytes,scope,observed,openedDay,resolvedDay FROM held_revocations ORDER BY target',
-    'SELECT * FROM withheld_days ORDER BY day'
+    'SELECT * FROM withheld_days ORDER BY day',
+    'SELECT * FROM missed_cutoffs ORDER BY firstDay',
+    'SELECT * FROM revocation_proofs ORDER BY target'
   ]);
   const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
@@ -122,6 +141,7 @@ function registry(path, trust, secret, createAt, witness) {
       assert(natural(now) && now >= c.seen, 'clock rollback');
       assert(Math.floor(now / DAY) === c.day, 'close the previous day first');
       const result = apply();
+      retryBeforeCutoff(c.day,now);
       db.prepare('UPDATE clock SET seen=?').run(now);
       return result;
     }, {retry,observed});
@@ -214,6 +234,40 @@ function registry(path, trust, secret, createAt, witness) {
     });
   }
 
+  function acceptRevocation(row,scope) {
+    box.open(row);
+    db.prepare(`DELETE FROM revocation_proofs WHERE target IN
+      (SELECT target FROM held_revocations WHERE scope=? AND resolvedDay IS NULL)`).run(scope);
+    db.prepare(`UPDATE held_revocations SET resolvedDay=(SELECT day FROM clock)
+      WHERE scope=? AND resolvedDay IS NULL`).run(scope);
+    replace(row, {revoked:1}, null);
+  }
+
+  // Give the signed request another chance in the next authenticated write.
+  // The witness accepts both changes or neither. Never apply a held patch,
+  // retry a changed credential or infer yesterday's eligibility from a retry.
+  function retryBeforeCutoff(day,now) {
+    const candidates = db.prepare(`SELECT h.scope, p.tag, p.signature FROM held_revocations h
+      JOIN revocation_proofs p USING(target)
+      JOIN members m ON m.tag=p.tag AND m.revision=p.revision
+      WHERE h.resolvedDay IS NULL AND h.openedDay=? AND h.observed<=?
+        AND m.revoked=0 AND m.validUntil>?
+      ORDER BY h.generation`).iterate(day,now,now);
+    // Retry at most one verified request per write. An unavailable issuer
+    // must not prevent other issuers from reaching the witness.
+    for (const pending of candidates) {
+      const row = find(pending.tag);
+      assert.equal(credentialScope(row),pending.scope,'revocation scope mismatch');
+      const proof = {id:row.issuer,signature:pending.signature};
+      try { trust.check('issuer','revoke',[row.tag,row.serial],proof,now); }
+      catch (error) {
+        if (!(error instanceof assert.AssertionError)) throw error;
+        continue;
+      }
+      return acceptRevocation(row,pending.scope);
+    }
+  }
+
   function revoke(fields, proof, now) {
     const scope = box.retryId('revoke',fields);
     return change(now, () => {
@@ -222,45 +276,66 @@ function registry(path, trust, secret, createAt, witness) {
       const issuer = trust.check('issuer', 'revoke', fields, proof, now);
       const row = find(tag);
       assert(row && !row.revoked && row.issuer === issuer && row.serial === serial, 'unknown or stale credential');
-      box.open(row);
-      db.prepare(`UPDATE held_revocations SET resolvedDay=(SELECT day FROM clock)
-        WHERE scope=? AND resolvedDay IS NULL`).run(scope);
-      replace(row, {revoked:1}, null);
-    }, scope, now);
+      acceptRevocation(row,scope);
+    }, scope+':'+proof?.signature, now);
   }
 
-  function withheld(day) {
-    const error = new Error(`UTC day ${day} closed privately. Tally withheld for unresolved eligibility. Independent review required.`);
+  function firstGap() {
+    return db.prepare(`SELECT day AS start, 'unverified eligibility or issuer role' AS reason FROM withheld_days
+      UNION ALL SELECT firstDay, 'missed UTC cutoff' FROM missed_cutoffs
+      ORDER BY start LIMIT 1`).get();
+  }
+
+  function withheld(day,gap) {
+    const error = new Error(`Tally withheld through UTC day ${day}. First gap on day ${gap.start} (${gap.reason}). Independent review required.`);
     error.code = 'ERR_CUTOFF_WITHHELD';
     error.day = day;
+    error.firstDay = gap.start;
     throw error;
+  }
+
+  function activeIssuer(issuer,now) {
+    try { trust.active('issuer',issuer,now); }
+    catch (error) {
+      if (!(error instanceof assert.AssertionError)) throw error;
+      return false;
+    }
+    return true;
   }
 
   function closeDay(now) {
     const result = state.write(() => {
       const c = clock();
-      const day = c.day + 1;
       assert(natural(now) && now >= c.seen, 'cutoff');
+      const day = Math.floor(now / DAY);
+      const gap = firstGap();
       // A lost acknowledgement must give the operator the same handoff.
-      if (Math.floor(now / DAY) === c.day &&
-          db.prepare('SELECT 1 FROM withheld_days WHERE day=?').get(c.day)) withheld(c.day);
-      assert(Math.floor(now / DAY) === day, 'cutoff');
+      if (day === c.day && gap) withheld(day,gap);
+      assert(day > c.day, 'cutoff');
+      if (day > c.day+1) {
+        // No historical snapshots exist. Record one bounded range at the
+        // actual recovery time, without manufacturing daily totals.
+        db.prepare('INSERT INTO missed_cutoffs VALUES(?,?,?)').run(c.day+1,day,now);
+        db.prepare('UPDATE clock SET seen=?, day=?').run(now,day);
+        return {gap:gap ?? firstGap()};
+      }
       const cutoff = day * DAY;
       const pending = new Set(db.prepare('SELECT scope FROM held_revocations WHERE resolvedDay IS NULL')
         .all().map(r => r.scope));
       const uncertain = [];
       const seen = new Map();
+      const issuers = new Map();
       const tally = {eligible: 0, cast: 0, off: 0, largest: 0};
       for (const row of db.prepare('SELECT * FROM members ORDER BY tag').iterate()) {
         const {choice} = box.open(row);
         if (row.revoked || row.validUntil <= cutoff) continue;
-        const scope = pending.size ? credentialScope(row) : null;
-        if (scope && pending.has(scope)) {
+        if (!issuers.has(row.issuer)) issuers.set(row.issuer,activeIssuer(row.issuer,now));
+        const scope = pending.size || !issuers.get(row.issuer) ? credentialScope(row) : null;
+        if (!issuers.get(row.issuer) || pending.has(scope)) {
           // Preserve the sealed revision without copying tags or holder keys.
           uncertain.push({scope,revision:row.revision,sealed:Buffer.from(row.sealed).toString('hex')});
           continue;
         }
-        trust.active('issuer', row.issuer, now);
         const n = (seen.get(row.issuer) ?? 0) + 1;
         seen.set(row.issuer, n);
         tally.largest = Math.max(tally.largest, n);
@@ -272,11 +347,11 @@ function registry(path, trust, secret, createAt, witness) {
       // retry cannot resolve a past cutoff. Keep the uncontested figures
       // and sealed exceptions private until independent review can bridge
       // the gap. Subsequent days cannot skip a link in the public chain.
-      if (uncertain.length || db.prepare('SELECT 1 FROM withheld_days LIMIT 1').get()) {
+      if (uncertain.length || gap) {
         const known = JSON.stringify({...tally, issuers:[...seen]});
         db.prepare('INSERT INTO withheld_days VALUES(?,?,?)').run(day,known,JSON.stringify(uncertain));
         db.prepare('UPDATE clock SET seen=?, day=?').run(now,day);
-        return null;
+        return {gap:gap ?? firstGap()};
       }
       // Compare SQL aggregates with a separate row scan of the same transaction.
       const sql = db.prepare(`WITH current AS (
@@ -294,10 +369,10 @@ function registry(path, trust, secret, createAt, witness) {
         .run(day, row.eligible, row.cast, row.off, row.largest, row.previous, row.tip);
       db.prepare('UPDATE clock SET seen=?, day=?, tip=?').run(now, day, row.tip);
       return row;
-    });
+    }, {retry:CUTOFF,observed:now});
     // Report the gap only after the private clock and evidence are durable.
     // Rolling this transaction back would deadlock every next-day withdrawal.
-    if (!result) withheld(Math.floor(now / DAY));
+    if (result.gap) withheld(Math.floor(now / DAY),result.gap);
     return result;
   }
 
@@ -305,7 +380,7 @@ function registry(path, trust, secret, createAt, witness) {
     return state.read(() => {
       const rows = db.prepare('SELECT * FROM totals ORDER BY day').all();
       // Preserve the initial signed-retry warning without hiding any closed days.
-      if (!rows.length && !db.prepare('SELECT 1 FROM withheld_days LIMIT 1').get()) {
+      if (!rows.length && !firstGap()) {
         const pending = db.prepare('SELECT 1 FROM held_revocations WHERE resolvedDay IS NULL LIMIT 1').get();
         assert(!pending, 'pending revocation requires signed retry');
       }
