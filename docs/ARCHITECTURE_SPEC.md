@@ -20,11 +20,17 @@ Status: open design proposal. Nothing described here is built, incorporated, sig
 
 The front of the Public View leads with concrete breakthroughs society can actually use, not abstract status words.
 
-- Each card is **one line**: the breakthrough in plain English, plus access and price. Example: "Universal Cancer Cure - $10 Clinic".
+- Each card is **one line**: the breakthrough in plain English, plus how to access it. Illustrative examples: "Universal Cancer Cure - Free (Clinic)", "Clean Water - Free", "Electricity - Free".
 - A single **Details** button opens the detail drawer.
 - No jargon, charts, scores, or feeds on the front.
-- Headline rules: 60 characters or fewer, no unverified superlatives, access and price required.
+- Headline rules: 60 characters or fewer, no unverified superlatives, how to get it required, plus a link to the breakthrough's plain-language Official Rules.
+- **Official Rules (anti-abuse terms only):** each breakthrough links to plain-language Official Rules that cover abuse only, such as resale, hoarding, or fraud. They are drafted and signed off by licensed lawyers in each jurisdiction. They may never restrict who is eligible or require anyone to sign up. Who pays for free breakthroughs is an open question (see [A6](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 - A lab's draft headline is held back until an independent evaluator marks the claim verified against real-world outcome records. Unverified headlines never reach the front card.
+- **Retraction rule (always on, no exceptions):** if a verified breakthrough later fails or stops being free, the pulse publishes a plain correction line. That correction counts as that day's single alert.
+- **Minimum floor for headline checks:** a cooling-off window, so no headline goes out until the breakthrough is actually deployed and free, and evaluator rotation, so the same evaluator cannot repeatedly verify the same lab. The council may make these stricter, but never looser. Better strategies come in through the open public process.
+- **Zero intake questionnaire:** every human sees the exact same universal one-line alert (readable in ~5 seconds, no personalization or filter bubbles).
+- **Strict anti-hype breakthrough bar (free, no strings attached):** every breakthrough on the pulse must be independently verified (never self-reported by the lab), actually working (no marketing, teaser demos, or cherry-picked benchmarks), publicly accessible to anyone, including people who never sign up or verify (no invite-only waitlists), and **free with no strings attached**. Rollouts include clear anti-abuse terms and conditions solved in advance (for example, preventing hoarding or resale of free water or electricity) without adding commercial catches.
+- **Rare `[INTERNAL]` speedometer alarm:** verified internal AI self-improvement jumps surface on the daily line only when independent verifiers confirm a hard threshold has been crossed. Crossing it never triggers an automatic pause—humanity's live ON/OFF vote is the speed limit.
 
 ### 1.2 Adaptive Details drawer
 
@@ -45,12 +51,17 @@ The public switch is a real, binding control for participating parties, not a pr
 - **Verified humans only.** Before a vote counts, the system verifies that the voter is a real, unique human, in a privacy-preserving way (see 2.1).
 - **ON:** verified breakthroughs keep rolling out for participants, and users are notified of new unlocks.
 - **OFF:** when verified human consensus turns OFF under the published threshold rule, participating labs and compute providers actually pause the covered rollout.
-- **Global activation gate (non-negotiable):** the binding ON/OFF switch activates only after the entire world's AI industry has plugged in and voters are verified real humans. Before global plug-in is reached, the switch stays inactive—partial pauses defeat the point of linking all of humanity to the global pace of RSI, while the Public View still delivers verified one-line breakthrough alerts so people can see life-changing advancements as they arrive.
+- **Global activation gate (non-negotiable):** the binding ON/OFF switch activates only when frontier AI developers and compute providers are plugged in, and human verification is universal, free, and accessible to all of humanity. The industry side is measured as a share of frontier compute, not as every single lab, so one holdout cannot block activation forever. Verification is open to all of humanity, never a small or single-region club, and neither side can be deadlocked by opt-outs. Both halves are shown on two independently audited public counters: the **Global Plug-In Progress Bar** and a **Verified Humans Plugged In** counter. "Frontier" must be defined so a lab cannot dodge the gate by claiming it is not frontier. The exact shares, formulas, and the definition of "frontier" are open questions (see [A5](OPEN_QUESTIONS_FOR_SOCIETY.md) and [B5](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Unconditional access:** people who never sign up or verify still get every free breakthrough on the pulse. Verification is only for voting.
+- **The council referees; it never holds the switch.** The 12-seat council (see 3.3) runs checks such as inspections, retractions, and disputes. Humanity's global vote is the speed limit.
+- Before global plug-in is reached, the switch stays **visibly locked** beside two bars, each with its own "arms here" line: the **Global Plug-In Progress Bar** (share of frontier compute) and the **Verified Humans Plugged In** counter, each showing progress toward its own threshold (thresholds open; see [A5](OPEN_QUESTIONS_FOR_SOCIETY.md) and [B5](OPEN_QUESTIONS_FOR_SOCIETY.md)) with no live shadow vote—partial pauses defeat the point of linking all of humanity to the global pace of RSI, while the Public View still delivers verified one-line breakthrough alerts as life-changing advancements arrive. Once a year on **World Switch Day (Jan 1 / New Year's Day)**, the switch unlocks in sandbox mode across a rolling ~48-hour window covering every local Jan 1 (`UTC+14` to `UTC-12`, one vote per verified human) to test human verification and the 24-hour pause plumbing at global scale.
 - **Honest limits:** the switch has no effect on anyone who has not plugged in, and the page says so beside the switch.
 
 ### 1.4 Notices
 
-Outward-facing alerts use the consistency of an emergency alert format without the alarm tone: calm wording, a fixed field order, the breakthrough, access and price, and a Details link. Alerts are also available through routes that do not require a smartphone, such as text message or print.
+Outward-facing alerts use the consistency of an emergency alert format without the alarm tone: calm wording, a fixed field order, the breakthrough, how to get it, and a Details link. Alerts are also available through routes that do not require a smartphone, such as text message or print.
+
+- **Max one alert per day:** outward push alerts are hard-capped at one per day, and quiet days send nothing. If multiple verified breakthroughs land on the same UTC day, they bundle into that single line (for example, *"50 verified breakthroughs today..."*) so people feel the real pace of acceleration without news-app spam. Devices deliver that universal line during calm local daytime hours so no one is woken up overnight.
 
 ---
 
@@ -85,7 +96,7 @@ Binding at the compute layer means renaming or relabelling a product ("research 
 
 ### 2.4 Thresholds and rule changes
 
-- **Activation precondition:** no binding pause can trigger until global AI industry plug-in and verified-human Proof of Personhood are both met.
+- **Activation precondition:** no binding pause can trigger until the global activation gate in 1.3 is met: the required share of frontier compute plugged in, and universal, free, accessible human verification live for all of humanity.
 - **Pause:** once active, OFF triggers only if, for two consecutive 24-hour periods, verified turnout exceeds the published floor (about 15% of the active verified pool) and OFF reaches at least **60%** of votes cast.
 - **Restart (symmetric):** a pause ends only when its timer has run and ON reaches at least **60%** for two consecutive periods, the same bar OFF needed to pause, and any Red Safety Hold has been cleared by a fresh signed evaluator conclusion.
 - **Pause length:** a first pause lasts 7 days; a repeat within 30 days lasts 30 days with a mandatory independent re-audit.
@@ -102,7 +113,7 @@ Binding at the compute layer means renaming or relabelling a product ("research 
 
 ### 2.6 Low-friction plug-in, zero trade secrets
 
-Labs submit one small signed record per release: a headline of 60 characters or fewer, access and price, and detail text for the three detail styles. The rail never ingests model weights, training data, architectures, or unreleased roadmaps.
+Labs submit one small signed record per release: a headline of 60 characters or fewer, how to get it, a link to its Official Rules, and detail text for the three detail styles. The rail never ingests model weights, training data, architectures, or unreleased roadmaps.
 
 Illustrative record (example values only):
 
@@ -118,7 +129,7 @@ Illustrative record (example values only):
   "front_card": {
     "headline": "Universal Cancer Cure",
     "access_summary": "Clinic access",
-    "price_display": "$10",
+    "price_display": "Free",
     "verification_status": "VERIFIED"
   },
   "detail_views": {
@@ -172,11 +183,18 @@ Two bodies with separate jobs, neither with owners or shareholders:
 | Feature | Rule |
 |---|---|
 | Composition | Four equal groups of three: civic and public-interest bodies, independent evaluators, jurisdictional regulators, technical and academic trustees |
-| Selection | Open nomination, published conflict screening, then a lottery among qualified candidates |
+| Selection | Published conflict screening, then a lottery. Civic seats are drawn from all verified humans, like citizens' assemblies (open: better ideas welcome) |
 | Limits | At most two seats per country; one three-year term; staggered rotation |
 | Quorum | 8 of 12 to confirm the verified vote; signers have no discretion over the outcome |
 | Removal | By 7 of the other 11, or by citizen recall |
 | Vacancies | Shown as vacant, never filled with lookalikes; no binding lease begins until all 12 seats are filled |
+
+**Open areas: better ideas welcome.** Four parts of the council design are not settled. Each is also listed in [OPEN_QUESTIONS_FOR_SOCIETY.md](OPEN_QUESTIONS_FOR_SOCIETY.md).
+
+- **Lottery pool (open: better ideas welcome).** Civic seats are drawn by lottery from all verified humans, like citizens' assemblies, after published conflict screening. The pool is not limited to credentialed experts, so the council does not become a small club, and the protocol never becomes a world government. How the evaluator, regulator, and technical seats are filled is still open (see [E7](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Deadline if a vote stalls (open: better ideas welcome).** Because 5 of 12 can block an 8-of-12 vote, a deadline and default rule is needed so stalling cannot freeze decisions (see [E8](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **The council does not hold the switch (open: better ideas welcome).** The council referees checks such as inspections, retractions, and disputes. Humanity's global vote is the speed limit, as stated in the global activation gate in 1.3 (see [E9](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **AI assists, humans decide (open: better ideas welcome).** AI tools may assist referees by flagging claims, checking records, and drafting inspection findings. That assistance is always open and auditable. Humans sign off on every call. AI never decides (see [E13](OPEN_QUESTIONS_FOR_SOCIETY.md)).
 
 **Funding:** capped at 5% per source and 30% per category. Labs, compute providers, and governments contribute nothing. Launch requires 24 months of operating funds committed from at least 20 sources. Penalties are paid to affected buyers, never to the institution.
 
@@ -194,20 +212,20 @@ Anchor buyers (a starting target of at least 25 buyers covering $2 billion or mo
 ### 3.5 Verification before any stamp
 
 - Coverage is counted in three separate numbers: pledged, signed, and **live and tested**. Only live and tested appears as coverage.
-- **No stamp on signature.** A participant counts as live only after an outside auditor has witnessed a lapse test, repeated at least quarterly, performed by a rotated auditor the auditee does not pay. Unconfirmed capacity is shown as uncovered, never as pending.
+- **No stamp on signature.** A participant counts as live only after an outside auditor has witnessed a lapse test, repeated via **unannounced monthly sandbox lease inspections** performed by a rotated auditor the auditee does not pay. These inspections are lab-only (zero public notifications) and publish as a simple public pass/fail badge on the registry. Unconfirmed capacity is shown as uncovered, never as pending.
 - Coverage of the highest frontier compute tier is published separately, so broad coverage of less consequential capacity cannot hide an uncovered frontier.
 - One auditor-confirmed unleased delivery during an OFF window strips a provider's plugged status across all tiers, automatically, with no discretion to waive.
 
 ### 3.6 An honest Day 1 and rollout
 
-On Day 1 the page says plainly: **"Public switch: not yet binding. Coverage: 0%."** It is still useful, because it delivers the breakthrough headlines, access, and price.
+On Day 1 the page says plainly: **"Public switch: not yet binding. Coverage: 0%."** It is still useful, because it delivers the breakthrough headlines and how to get each one, free.
 
 | Stage | Exit condition |
 |---|---|
-| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed a pause drill |
-| Stage 1 - Initial plug-in milestone (months 9-24) | At least 20% of frontier compute plugged in and drill-tested; at least two competing labs and two providers plugged in; published drills passed (binding switch remains inactive pending global plug-in) |
-| Stage 2 - Majority plug-in milestone (months 24-48) | At least 60% plugged in and drill-tested for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions (binding switch remains inactive pending global plug-in) |
-| Stage 3 - Global activation | Worldwide AI industry plugged in and verified-human Proof of Personhood live; the binding ON/OFF switch activates |
+| Stage 0 - Seed coalition (months 0-9) | Both legal bodies exist, all 12 seats filled, funding committed, at least 25 buyers adopted the rule, competition-law clearance documented, one provider passed an unannounced sandbox lease inspection |
+| Stage 1 - Initial plug-in milestone (months 9-24) | At least 20% of frontier compute plugged in and passing unannounced monthly sandbox lease inspections; at least two competing labs and two providers plugged in; annual Jan 1 World Switch Day sandbox test passed (binding switch stays visibly locked pending global plug-in) |
+| Stage 2 - Majority plug-in milestone (months 24-48) | At least 60% plugged in and passing unannounced monthly sandbox lease inspections for 180 consecutive days; lease compliance written into procurement or statute in at least two jurisdictions; annual Jan 1 World Switch Day sandbox test passed (binding switch stays visibly locked pending global plug-in) |
+| Stage 3 - Global activation | The required share of frontier compute is plugged in, and universal, free, accessible human verification is live for all of humanity (exact thresholds open; see [A5](OPEN_QUESTIONS_FOR_SOCIETY.md) and [B5](OPEN_QUESTIONS_FOR_SOCIETY.md)); the binding ON/OFF switch activates |
 
 **24-month honesty rule:** if 20% is not plugged in and drill-tested by month 24, the page drops the word "binding" from its future promise. Reaching global coverage will likely require domestic law.
 
@@ -223,3 +241,16 @@ The lead design's own estimate: about 30% odds of reaching 20% live coverage wit
 4. **Honest about limits.** Show who is not covered, right beside the switch.
 5. **Open protocol, private secrets.** Publish the rules and the loopholes; keep capabilities, keys, personal data, and trade secrets private.
 6. **Neutral.** No lab, company, or government controls the institution.
+
+## This is not a government
+
+*Open: better ideas welcome (see [E10](OPEN_QUESTIONS_FOR_SOCIETY.md)).*
+
+The protocol has no taxes, no laws over people, no police power, no enforcement beyond the contracts participants choose to sign, no territory, and no authority over anyone who does not plug in. Its only powers are over its own pulse, badges, and switch, and the contracts participants choose to sign. Labs can unplug and walk away, subject to the notice period, the vote blackout window, and the contracts they signed.
+
+- **Unplug notice period (Open: better ideas welcome).** Any lab can unplug, but unplugging only takes effect after a set waiting period, so a lab cannot leave the night before or the morning of an OFF vote to avoid it. The exact length of the waiting period is not yet set (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Vote blackout window (Open: better ideas welcome).** No unplugging can take effect inside a set window before any open vote or World Switch Day. The length of that window is not yet set (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **No leaving during a pause (Open: better ideas welcome).** No unplugging can take effect during a pause, and leaving never cancels a pause already underway. (See [E11](OPEN_QUESTIONS_FOR_SOCIETY.md).)
+- **"Unplugging" badge during notice (Open: better ideas welcome).** During the notice period, the lab's badge reads **Unplugging**, so the exit is public right away (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Exit inspection (Open: better ideas welcome).** A lab has one last inspection before leaving takes effect (see [E11](OPEN_QUESTIONS_FOR_SOCIETY.md)).
+- **Outside pressure, adding to signed contracts (Open: better ideas welcome).** Joining is voluntary, but the contracts a participant signs are binding. Outside pressure adds to that: others may choose to rely on its public badges and **Plugged in** / **Unplugging** / **Unplugged** status, such as regulators in their own countries, compute providers, insurers, investors, and customers. Unplugging stays legal, but it is public and subject to the notice period, the vote blackout window, and signed contracts (see [E12](OPEN_QUESTIONS_FOR_SOCIETY.md)).
