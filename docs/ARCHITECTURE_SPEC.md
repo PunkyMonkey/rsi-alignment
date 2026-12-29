@@ -23,6 +23,8 @@ The [public demo](../demo/index.html) runs in a browser and uses separate sample
 
 Reviewers can follow [one request through the code](VERIFICATION.md#local-reference-implementation) or [reproduce the exercise](../REVIEW.md). No real credential, human approval, independent coverage audit or production lease is issued.
 
+The [recovery witness](VERIFICATION.md#recovery-witness) checks whether a registry or provider has returned to an earlier backup. Each has its own trial witness. Independent custody and recovery after an interruption between commits remain [open for review](../REVIEW.md#recovery-handoff).
+
 ### Shared rules and replaceable components
 
 The [trial policy](../core/policy.cjs) contains the common count, lease timing and readiness rules. It takes data as input and returns decisions. It reads no keys or databases. The offline demo embeds a checked copy. The provider calls the policy only after it evaluates the evidence, passing a missing signal when verification fails.

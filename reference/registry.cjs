@@ -24,13 +24,13 @@ const schema = `
   CREATE TRIGGER fixed_delete BEFORE DELETE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
 `;
 
-function registry(path, trust, secret, createAt) {
+function registry(path, trust, secret, createAt, witness) {
   const box = privateState(secret);
   const state = openDatabase(path, createAt !== undefined, [
     'SELECT * FROM clock ORDER BY id',
     'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
     'SELECT * FROM totals ORDER BY day'
-  ]);
+  ], witness);
   const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
   const find = tag => db.prepare('SELECT * FROM members WHERE tag=?').get(tag);

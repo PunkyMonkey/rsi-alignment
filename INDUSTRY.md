@@ -17,7 +17,8 @@ Use a clean checkout, Node.js 24 and only synthetic inputs. Review the [runner](
 ```sh
 git rev-parse HEAD
 node scripts/rehearse.cjs
-node --test tests/provider.test.cjs tests/recovery.test.cjs
+node scripts/recovery.cjs
+node --test tests/provider.test.cjs tests/recovery.test.cjs tests/witness.test.cjs
 ```
 
 | Simulated time | What to observe |
@@ -41,9 +42,12 @@ For a first trial, keep covered and protected tasks isolated from live traffic. 
 
 ## Adapter contract
 
+**Trial adapter v2.** The fifth argument is now mandatory for both creation and reopen. The tally and lease timing rules remain `trial-v1`. Existing adapters need to support the [recovery witness](docs/VERIFICATION.md#recovery-witness). No older trial database is silently upgraded.
+
 The [reference provider](reference/provider.cjs) verifies evidence before calling the [shared rules](core/policy.cjs). The browser's sample flags and the global readiness percentages carry no authorization. The provider receives aggregate history, its enrollment and signed evidence. It does not need individual choices, identities or model weights.
 
-- **Open.** `provider(path, enrollment, trust, initialCheckpoint)` creates isolated state. Omit the checkpoint only when reopening existing state. Missing state is an error. Enrollment fixes the provider, lab, release, capacity and revision.
+- **Open.** `provider(path, enrollment, trust, initialCheckpoint, witness)` creates isolated state. Pass `undefined` for the initial checkpoint when reopening existing state. Missing state is an error. Enrollment fixes the provider, lab, release, capacity and revision.
+- **Witness.** Use the supplied `stream`, pinned `publicKey` and synchronous `exchange(request)` through the [reference client](reference/witness.cjs). Reject mismatches and propagate witness failures. No error authorizes covered work.
 - **Check.** `check(now, packet)` takes a UTC timestamp in milliseconds and optional signed evidence. Return `allowed`, `expires`, `state` and `event`. Persist the decision before allowing the covered task. An exception cannot authorize work.
 - **Renew.** Verify the signed history and eight distinct trial seats. ON also requires the lab, enrolled provider, evaluator and inspector. Bind approvals to a six-hour slot. Duplicate or delayed delivery cannot push the deadline forward.
 - **Stop.** OFF stops renewals. Missing evidence gives no extra time. At expiry the covered task must stop, including across restart. Keep protected work independent. A confirmed pause has no automated restart path in this prototype.

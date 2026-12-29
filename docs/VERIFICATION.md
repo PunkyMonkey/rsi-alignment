@@ -37,11 +37,31 @@ For a different synthetic history use `python3 -B audit/recount.py FILE --day DA
 
 Each daily fingerprint covers the compact JSON array `["daily-v1", day, eligible, cast, off, largest, previous]` encoded as ASCII without spaces. The first previous value is 64 zeroes. Largest means the largest number of eligible credentials from one issuer. Python checks field names, integer bounds, duplicate fields, day order, the full chain and the supplied final checkpoint. It recalculates the decision with exact fractions. It has no private registrations, keys, individual choices or authority to grant a lease.
 
+### Recovery witness
+
+A registry or provider used to compare its database with a second file. A matching pair could still be old. The [recovery drill](../scripts/recovery.cjs) restores both client files while preserving a separate record of the last accepted version.
+
+1. **Provision.** The trial harness assigns each registry and provider a distinct stream, witness store and signing key outside its backup directory. The client pins the public key and stream. Missing state cannot initialize a replacement for an existing stream.
+2. **Check.** [Storage](../reference/database.cjs) compares the local fingerprint with its attached SQLite checkpoint. The [witness](../reference/witness.cjs) checks the generation and fingerprint against its own record. A fresh challenge binds each signed reply to this stream, operation, old state and proposed next state.
+3. **Advance.** Writers hold the local transaction while proposing the next fingerprint. The witness accepts only the current predecessor and increments its generation even when the fingerprint repeats. It commits before signing. The client verifies that reply, commits both local files and only then returns success.
+4. **Stop on disagreement.** A missing, substituted or stale witness blocks the operation. A failed check is no permission for covered work. A protected test task has a separate path. A witness never supplies a vote, adds lease time or unlocks global activation.
+
+| Interruption | Behavior in this trial |
+|---|---|
+| Before the witness advances | The local transaction rolls back. A still-valid request can be retried against matching state. |
+| After the witness commits but before the client commits | The client may lag. No success is reported. Further operations fail until the discrepancy is resolved. |
+| After a successful withdrawal, then both client files are restored | The current witness rejects the older pair. Recovery in the drill uses a retained matching pair. |
+| The witness and the client both return to the same older snapshot | There is no outside evidence in this prototype to detect that rollback. |
+
+The public aggregate checkpoint used by Python and the private recovery witness serve different purposes. The latter sees opaque fingerprints, a stream identifier and update activity. It receives no individual choices or holder keys. Its signature establishes which trial key answered a challenge. It cannot establish that the operator retained the latest state.
+
 ### Storage and trust limits
 
-The [local checkpoint](../reference/database.cjs) records a fingerprint of each database in a separate attached SQLite file. The same transaction updates both files using disk rollback journals. A missing or stale counterpart stops normal processing. [Recovery tests](../tests/recovery.test.cjs) exercise an older primary, a missing member and a restored pre-expiry lease. The full scans are for a small exercise. They do not establish production throughput or resilience to host failure.
+This is an experimental local interface change. The registry and provider require a witness configuration as the fifth argument, including on reopen. Older trial files lack the binding. Use a new synthetic fixture for a new experiment. There is no migration or automatic recovery path for old state.
 
-The registry stores stable synthetic identifiers. It seals individual choices, but the trusted counting process can read them. Restoring both files to the same earlier point, controlling the host, inferring changes from metadata or compromising the storage key remain concerns. Public totals can reveal changes in small groups. Keep all data synthetic. The trial has no secure production key distribution, independent transparency service, incident response or independent security assessment.
+The fixture uses separate temporary directories on one host. Its disposable witness signing keys are stored in the witness databases. The recovery drill uses child processes. Other tests can call the same handler directly. The host can access both sides. There is no authenticated remote client transport, independent administration, trusted clock, secure key custody or verified disaster recovery. The full scans and synchronous checks are for small trials. See the [review decision](../REVIEW.md#recovery-handoff).
+
+The registry can decrypt individual choices and stores stable synthetic identifiers. Public totals can reveal changes in small groups. Keep all data synthetic.
 
 ## Human verification
 

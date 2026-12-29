@@ -93,7 +93,7 @@ See the [verification guide](VERIFICATION.md#human-verification) for the boundar
 ### B7. How can a person withdraw privately across every device?
 
 - **Why it matters.** A delayed edit from an old phone must never restore a withdrawn preference. A publicly visible edit history could identify a participant.
-- **Current proposal.** Confirm the latest accepted revision and count it once. Honor withdrawal immediately for future counts and preserve closed results. The reference registry encrypts the choice and rejects outdated edits. Its operator can still link records to identifiers. Private, distributed withdrawal remains open.
+- **Current proposal.** Confirm the latest accepted revision and count it once. Honor withdrawal immediately for future counts and preserve closed results. The reference registry encrypts the choice and rejects outdated edits. Its operator can still link records to identifiers. A current witness detects restored client backups. [Recovery after interrupted writes](../REVIEW.md#recovery-handoff) and private, distributed withdrawal remain open.
 - **Good answer.** Demonstrate concurrent edits, lost confirmations, recovery without the old phone and an update at a cutoff. Show the person that withdrawal succeeded without exposing their choice to others.
 
 ### B8. How can people participate without depending on a platform?

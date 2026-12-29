@@ -16,7 +16,7 @@ function setup(t, off = 11) {
   const anchor = checkpoint(f.records.closeDay(START+DAY));
   f.records.closeDay(now);
   const path = join(f.dir, 'a.sqlite');
-  const gate = provider(path, f.scope(), f.authority, anchor);
+  const gate = provider(path, f.scope(), f.authority, anchor, f.witness(path));
   t.after(() => gate.close());
   return {...f, anchor, path, gate};
 }
@@ -70,14 +70,14 @@ test('a packet cannot move to another provider, claim another history or drift i
 test('expiry survives restart and a fresh quorum cannot revive an expired lease', t => {
   const f = setup(t);
   f.gate.check(now, f.packet(0, now));
-  const fresh = provider(f.path, f.scope(), f.authority);
+  const fresh = provider(f.path, f.scope(), f.authority, undefined, f.witness(f.path));
   try {
     assert.equal(fresh.check(now+DAY-1).allowed, true);
     f.records.closeDay(now+DAY);
     assert.equal(fresh.check(now+DAY, f.packet(0,now+DAY)).state, 'expired');
     assert.equal(fresh.check(now+DAY+STEP, f.packet(0,now+DAY+STEP)).allowed, false);
-    assert.throws(() => provider(f.path, f.scope(), f.authority, f.anchor), /EEXIST/);
-    assert.throws(() => provider(f.path+'-missing', f.scope(), f.authority), /ENOENT/);
+    assert.throws(() => provider(f.path, f.scope(), f.authority, f.anchor, f.witness(f.path)), /EEXIST/);
+    assert.throws(() => provider(f.path+'-missing', f.scope(), f.authority, undefined, f.witness(f.path)), /ENOENT/);
   } finally { fresh.close(); }
 });
 
@@ -85,7 +85,7 @@ test('backward clock latches a fault and a different enrollment cannot reuse sta
   const f = setup(t);
   assert.equal(f.gate.check(now, f.packet(0, now)).allowed, true);
   assert.equal(f.gate.check(now-1).state, 'fault');
-  const other = provider(f.path, f.scope(1), f.authority);
+  const other = provider(f.path, f.scope(1), f.authority, undefined, f.witness(f.path));
   try {
     assert.throws(() => other.check(now, f.packet(1,now)), /enrollment/);
     assert.equal(f.gate.check(now+STEP, f.packet(0, now+STEP)).allowed, false);

@@ -1,9 +1,11 @@
-// All private keys are freshly generated for one exercise, in memory.
+// Fresh trial keys. Only the witness key lives in its disposable store.
 'use strict';
 const {generateKeyPairSync, randomBytes} = require('node:crypto');
 const {mkdtempSync, rmSync} = require('node:fs');
 const {tmpdir} = require('node:os');
-const {join} = require('node:path');
+const {join, resolve} = require('node:path');
+const {provision} = require('../../reference/witness.cjs');
+const {connection} = require('./witness.cjs');
 const {DAY, STEP, keyId, signAs, trust} = require('../../reference/proofs.cjs');
 const {registry} = require('../../reference/registry.cjs');
 const {decision} = require('../../reference/tally.cjs');
@@ -19,6 +21,20 @@ function key(id, role) {
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'rsi-trial-'));
+  const witnessDir = mkdtempSync(join(tmpdir(), 'rsi-witness-'));
+  // Assign one disposable store and signing key per synthetic client.
+  // Keep the original pin across retries, including when a store disappears.
+  const configs = new Map();
+  function witnessConfig(path) {
+    const client = resolve(path);
+    if (!configs.has(client)) {
+      const stream = randomBytes(32).toString('hex');
+      const file = join(witnessDir, stream + '.sqlite');
+      configs.set(client, Object.freeze({file, publicKey:provision(file), stream}));
+    }
+    return configs.get(client);
+  }
+  const witness = (path, separate) => connection(witnessConfig(path), separate);
   const team = (role, n) => Array.from({length:n}, (_, i) => key(role + i, role));
   const issuers = team('issuer', 6), council = team('council', 12);
   const labs = team('lab', 2), providers = team('provider', 2);
@@ -29,7 +45,7 @@ function fixture() {
   const authority = trust(roster);
   const file = join(dir,'registry.sqlite');
   const secret = randomBytes(32);
-  const records = registry(file, authority, secret, START);
+  const records = registry(file, authority, secret, START, witness(file));
 
   function credential(i, issuer = issuers[i % issuers.length], serial = 1, now = START, until = now + 90*DAY) {
     const holder = holders[i];
@@ -71,8 +87,9 @@ function fixture() {
     records.close();
     secret.fill(0);
     rmSync(dir, {recursive:true, force:true});
+    rmSync(witnessDir, {recursive:true, force:true});
   }
-  return {dir, file, secret, records, authority, roster, holders, issuers, council, auditors,
+  return {dir, file, witnessConfig, witness, secret, records, authority, roster, holders, issuers, council, auditors,
     scope, packet, credential, edit, populate, report, certify, cleanup};
 }
 

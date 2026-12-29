@@ -28,6 +28,8 @@ jobs:
           node scripts/verify.cjs
       - name: Print both provider timelines
         run: node scripts/rehearse.cjs
+      - name: Rehearse restored consent and lease backups
+        run: node scripts/recovery.cjs
       - name: Cross-check public totals with Python
         run: |
           python3 --version

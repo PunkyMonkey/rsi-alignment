@@ -18,7 +18,10 @@ async function rehearse(log = console.log) {
     // The last OFF holder changes their mind one second before the cutoff.
     const delayed = f.edit(11, 1, 'ON', base - 2000);
     const withdrawal = f.edit(11, 1, 'WITHDRAW', base - 1000);
-    const edit = request => runWorker(f.roster, {kind:'edit', path:f.file, secret:f.secret.toString('base64'), request});
+    const edit = request => runWorker(f.roster, {
+      kind:'edit', path:f.file, witness:f.witnessConfig(f.file),
+      secret:f.secret.toString('base64'), request
+    });
     assert.deepEqual(await edit(withdrawal), {revision:2});
     assert.deepEqual(await edit([...delayed.slice(0,2), base - 500]), {conflict:true});
     const second = f.records.closeDay(base);
@@ -31,7 +34,7 @@ async function rehearse(log = console.log) {
     for (let step = 0; step <= 4; step++) {
       const now = base + STEP * step;
       const results = await Promise.all(gates.map((path, i) => runWorker(f.roster, {
-        path, kind:'check', now, enrollment:f.scope(i),
+        path, kind:'check', now, witness:f.witnessConfig(path), enrollment:f.scope(i),
         initial: step === 0 ? checkpoint(first) : undefined,
         packet: step === 0 ? f.packet(i, now) : undefined
       })));

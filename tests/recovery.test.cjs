@@ -15,7 +15,7 @@ test('an old primary from before withdrawal cannot replace current registry stat
   t.after(f.cleanup);
   const path = join(f.dir,'isolated.sqlite');
   const old = path + '.old';
-  const open = at => registry(path, f.authority, f.secret, at);
+  const open = at => registry(path, f.authority, f.secret, at, f.witness(path));
   let r = open(START);
   r.enroll(...f.credential(0));
   r.edit(...f.edit(0,0,'ON'));
@@ -58,7 +58,7 @@ test('a previous provider snapshot cannot undo a recorded expiry', t => {
   const anchor = checkpoint(f.records.closeDay(START+DAY));
   const now = START+2*DAY;
   f.records.closeDay(now);
-  const open = pin => provider(path,f.scope(),f.authority,pin);
+  const open = pin => provider(path,f.scope(),f.authority,pin,f.witness(path));
   let p = open(anchor);
   assert.equal(p.check(now,f.packet(0,now)).allowed,true);
   p.close();

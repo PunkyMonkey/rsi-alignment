@@ -19,7 +19,15 @@ function providerContract(label, openProvider) {
     const now = START + 2 * DAY;
     f.records.closeDay(now);
     const path = join(f.dir, 'contract.sqlite');
-    const open = anchor => openProvider(path, f.scope(), f.authority, anchor);
+    const witness = f.witness(path);
+    let connected = true;
+    const open = anchor => openProvider(path, f.scope(), f.authority, anchor, {
+      ...witness,
+      exchange(request) {
+        if (!connected) throw new Error('trial witness offline');
+        return witness.exchange(request);
+      }
+    });
     gate = open(initial);
     const valid = f.packet(0,now);
     assert.equal(gate.check(now).allowed,false);
@@ -29,6 +37,9 @@ function providerContract(label, openProvider) {
     assert.equal(issued.allowed,true);
     assert.equal(issued.expires, now+DAY);
     assert.equal(gate.check(now+1,valid).expires, now+DAY);
+    connected = false;
+    assert.throws(() => gate.check(now+2,valid), /trial witness offline/);
+    connected = true;
     gate.close();
     gate = undefined;
     gate = open();

@@ -13,7 +13,11 @@ function runWorker(roster, task) {
     child.on('error', reject);
     child.stdin.on('error', reject);
     child.on('close', code => {
-      if (code !== 0) return reject(new Error(errors || 'test worker stopped'));
+      if (code !== 0) {
+        const failure = new Error(errors || 'test worker stopped');
+        failure.exitCode = code;
+        return reject(failure);
+      }
       try { resolve(JSON.parse(output)); } catch (error) { reject(error); }
     });
     child.stdin.end(JSON.stringify({...task, roster: publicKeys}));

@@ -51,13 +51,14 @@ test('two writers race for one revision, one succeeds and retries do not restore
   f.records.enroll(...f.credential(0));
   const requests = ['ON','OFF'].map(action => f.edit(0, 0, action));
   const results = await Promise.all(requests.map(request =>
-    runWorker(f.roster, {kind:'edit', path:f.file, secret:f.secret.toString('base64'), request})));
+    runWorker(f.roster, {kind:'edit', path:f.file, witness:f.witnessConfig(f.file),
+      secret:f.secret.toString('base64'), request})));
   assert.equal(results.filter(r => r.revision === 1).length, 1);
   assert.equal(results.filter(r => r.conflict).length, 1);
   assert.equal(f.records.edit(...requests[results.findIndex(r => r.revision === 1)]), 1);
   const withdrawal = f.edit(0, 1, 'WITHDRAW');
   assert.equal(f.records.edit(...withdrawal), 2);
-  const recovered = registry(f.file, f.authority, f.secret);
+  const recovered = registry(f.file, f.authority, f.secret, undefined, f.witness(f.file));
   try {
     assert.equal(recovered.edit(...withdrawal), 2);
     for (const request of requests) assert.throws(() => recovered.edit(...request), /stale/);
@@ -147,7 +148,7 @@ test('private values are sealed at fixed length and opening requires the separat
   for (const i of [0,1,2]) f.records.enroll(...f.credential(i));
   f.records.edit(...f.edit(0,0,'ON'));
   f.records.edit(...f.edit(1,0,'OFF'));
-  assert.throws(() => registry(f.file, f.authority, Buffer.alloc(32)), /wrong registry key/);
+  assert.throws(() => registry(f.file, f.authority, Buffer.alloc(32), undefined, f.witness(f.file)), /wrong registry key/);
   const db = new DatabaseSync(f.file);
   try {
     const members = db.prepare('SELECT * FROM members').all();

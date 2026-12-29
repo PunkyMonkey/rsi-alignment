@@ -35,9 +35,9 @@ function authorize(enrollment, anchor, packet, trust, now) {
   return result;
 }
 
-function provider(path, enrollment, trust, initialCheckpoint) {
+function provider(path, enrollment, trust, initialCheckpoint, witness) {
   const scope = digest(scopeOf(enrollment));
-  const state = openDatabase(path, initialCheckpoint !== undefined, ['SELECT * FROM lease ORDER BY id']);
+  const state = openDatabase(path, initialCheckpoint !== undefined, ['SELECT * FROM lease ORDER BY id'], witness);
   const {db} = state;
   if (initialCheckpoint !== undefined) state.initialize(() => {
     assert(natural(initialCheckpoint.day) && /^[0-9a-f]{64}$/.test(initialCheckpoint.tip), 'initial anchor');

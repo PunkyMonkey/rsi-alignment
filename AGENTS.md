@@ -2,7 +2,9 @@
 
 **Global activation is locked. Independent human review is pending.** This repository contains a phone demo and a separate local engineering trial. Use synthetic data and isolated workloads only. A successful test, signature or merge grants no authority over real people or infrastructure.
 
-**Could a withdrawn choice count again after a backup restore?** Start with the [recovery tests](tests/recovery.test.cjs). Restoring an old registry alone triggers a mismatch. Restoring the registry and its checkpoint together remains unresolved. A useful next contribution is a reproducible synthetic test with a separately controlled witness.
+**Next priority — interrupted recovery.** Run the [recovery drill](scripts/recovery.cjs). A separate witness now blocks restored registry and provider files while its own state remains current. A crash after the witness commits but before the client commits can halt the affected service. Restoring everything together is still unresolved.
+
+Start with the [single human handoff](REVIEW.md#recovery-handoff). A useful next contribution is an isolated recovery design that preserves every acknowledged withdrawal and expired lease through interruption. Test it against [lost replies and process death](tests/witness.test.cjs). Never reset a witness to match an untrusted backup.
 
 ## What works and what remains open
 
@@ -10,6 +12,7 @@
 |---|---|---|
 | [Public setting](demo/index.html) | No default choice. A preference persists while verification is current. OFF supports a pause. Withdrawal removes the choice. Alerts are separate. | Native clients, assistive technology, non-phone access and private recovery |
 | [Identity and consent](reference/registry.cjs) | Signed credentials, duplicate tag and key rejection, encrypted registry choices and ordered edits | One human across unrelated credentials, anonymity and recovery across devices. The registry can decrypt. Browser samples are plaintext. |
+| [Recovery](reference/witness.cjs) | Fresh signed checks detect old client backups and prevent stale counts or lease permissions. | Independent witness custody, safe resumption and coordinated rollback |
 | [Counts](reference/tally.cjs) | SQL and JavaScript count choices. [Python](audit/recount.py) checks public totals and the decision. | Independent evidence for the electorate, inputs, keys and checkpoints. All implementations share assumptions. |
 | [Industry](INDUSTRY.md) | Two local providers check six-hour renewal slots. Covered file writes stop at 24-hour expiry while protected writes continue. | Independent infrastructure trials, trustworthy clocks, continuous enforcement and restart |
 | [Activation](docs/ACTIVATION.md) | Signed sample inventories and staged readiness checks | Real global coverage, representative access and legitimate approval. The 20%, 60% and 95% milestones never unlock the switch. |
@@ -39,6 +42,7 @@ Run from the repository root with Node.js 24 and Python 3.12.
 git rev-parse HEAD
 node scripts/verify.cjs
 node scripts/rehearse.cjs
+node scripts/recovery.cjs
 python3 -B audit/test_recount.py
 ```
 
