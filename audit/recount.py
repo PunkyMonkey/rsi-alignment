@@ -48,7 +48,7 @@ def verify(rows, day, tip):
             raise ValueError("wrong aggregate fields")
         if any(type(row[k]) is not int or not 0 <= row[k] <= MAX_SAFE for k in NUMBERS):
             raise ValueError("invalid integer")
-        if row["day"] != expected or row["previous"] != previous:
+        if expected < 1 or row["day"] != expected or row["previous"] != previous:
             raise ValueError("day or chain discontinuity")
         eligible, cast, off, largest = (row[k] for k in NUMBERS[1:])
         if not off <= cast <= eligible <= MAX_SAFE // 100 or not 0 < largest <= eligible:

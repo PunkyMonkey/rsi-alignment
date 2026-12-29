@@ -113,3 +113,6 @@ test('signed local rehearsal stops covered writes while protected writes continu
   const totals = await rehearse(() => {});
   assert.deepEqual(totals, require('../audit/example.json'));
 });
+
+const {providerContract} = require('./support/provider-contract.cjs');
+providerContract('SQLite reference', provider);

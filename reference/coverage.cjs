@@ -6,7 +6,7 @@ const {DAY, digest, exact, natural, token} = require('./proofs.cjs');
 // calendar days. Global and subgroup completion bounds are in basis points.
 const count = n => natural(n) && n > 0 && Number.isSafeInteger(n * 10000);
 const rate = n => natural(n) && n <= 10000;
-const percent = (part, total) => Math.floor(part * 10000 / total) / 100;
+const {coverageFloor:percent} = require('../core/policy.cjs');
 
 function auditFields(report) {
   const {day, totalUpper, highestUpper, units, groups, globalBps} = report;

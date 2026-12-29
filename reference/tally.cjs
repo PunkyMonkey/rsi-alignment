@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 const {digest, exact, natural} = require('./proofs.cjs');
 
+const {issuerAllowed, trialSignal} = require('../core/policy.cjs');
+
 const GENESIS = '0'.repeat(64);
 const columns = ['day', 'eligible', 'cast', 'off', 'largest', 'previous'];
 function fingerprint(row) {
@@ -35,14 +37,11 @@ function inspect(rows, anchor) {
 function decision(rows, anchor, today) {
   const tip = inspect(rows, anchor);
   assert(rows.at(-1).day === today && rows.length >= 2, 'incomplete history');
-  let previousOff = false;
-  let paused = false;
-  for (const {eligible, cast, off, largest} of rows) {
-    assert(eligible > 0 && largest * 5 <= eligible, 'issuer concentration or empty pool');
-    const qualifies = 100 * cast > 15 * eligible && 100 * off >= 60 * cast;
-    paused ||= previousOff && qualifies;
-    previousOff = qualifies;
+  for (const {eligible, largest} of rows) {
+    assert(issuerAllowed(eligible, largest), 'issuer concentration or empty pool');
   }
-  return {day: today, tip, signal: paused ? 'OFF' : 'ON'};
+  const signal = trialSignal(rows);
+  assert(signal === 'ON' || signal === 'OFF', 'incomplete decision');
+  return {day:today, tip, signal};
 }
 module.exports = {GENESIS, fingerprint, inspect, decision};

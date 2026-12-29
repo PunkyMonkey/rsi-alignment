@@ -8,7 +8,7 @@ Choose once. Change your mind or withdraw at any time. No daily check-in. Your p
 
 **[Start here for human review](REVIEW.md).** The code and tests were developed with AI assistance. Independent review is pending.
 
-[Try the demo](#try-the-demo) · [Global activation](#when-would-the-switch-count) · [Founding clause](#proposed-founding-clause) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)
+[Try the demo](#try-the-demo) · [Industry invitation](INDUSTRY.md) · [Global activation](#when-would-the-switch-count) · [Founding clause](#proposed-founding-clause) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md)
 
 ## System overview
 
@@ -50,7 +50,9 @@ The 95% target is a **stress test**. One provider controlling 8% could hold cove
 | Two local provider processes stop covered test tasks at lease expiry | Enforcement on real infrastructure with critical services protected |
 | Signed capacity inventories and tests for missing groups | Accurate global coverage, accessible participation and legitimate thresholds |
 
-These checks run separately from the phone demo. [Reproduce the rehearsal and inspect each limitation](REVIEW.md).
+The [shared rules](core/policy.cjs) keep counting and lease timing consistent across the phone demo and local trial. The two run separately. [Reproduce the rehearsal and inspect each limitation](REVIEW.md).
+
+**[Open invitation to labs and compute providers](INDUSTRY.md)** — Can you stop a covered test rollout at lease expiry while a protected service keeps running? We welcome independent tests, alternative implementations and reports of failures.
 
 ## Proposed founding clause
 
@@ -117,7 +119,7 @@ The Civic Lease Rail links public decisions to a 24-hour authorization. Whether 
 
 ## Contribute
 
-Start with the [human review guide](REVIEW.md) or pick an [open question](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) and share a proposal, critique, measurement or prototype in an issue or pull request. Preserve minority objections in the author's own words. Keep private or sensitive material out of public submissions.
+Read the [contributor guide](CONTRIBUTING.md) to see which parts you can replace. Pick an [open question](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) and share a proposal, critique, measurement or prototype in an issue or pull request. Preserve minority objections in the author's own words. Keep private or sensitive material out of public submissions.
 
 Run the local rehearsal with Node.js 24 and cross-check the example totals with Python 3.12. Both use only standard libraries.
 

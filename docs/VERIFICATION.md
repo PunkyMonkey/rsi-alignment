@@ -19,6 +19,8 @@
 
 ### Trial authorization
 
+The [provider handoff](../INDUSTRY.md#adapter-contract) describes the interface. An implementation can use the [shared policy](../core/policy.cjs) directly or compare its behavior to the [portable examples](../core/vectors.json). The [reusable provider test](../tests/support/provider-contract.cjs) checks signed decisions, a reopened store and deadline enforcement.
+
 The signed fields bind a specific provider, lab, release, capacity, revision, six-hour slot, day, aggregate history and ON or OFF result. Eight distinct seats on a fixed 12-seat roster must agree. ON also requires separate lab, provider, evaluator and auditor signatures. Trial packets never represent global activation.
 
 A new trial starts without permission. An accepted ON window ends 24 hours after its slot began. Replaying it cannot move this deadline. OFF prevents new renewals even if a lab withholds its signature. Missing or invalid packets leave an existing deadline unchanged. Expiry and observed clock rollback are terminal for the trial. The reference implementation has no restart or administrative override.

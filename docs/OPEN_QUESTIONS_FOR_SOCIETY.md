@@ -106,7 +106,7 @@ See the [verification guide](VERIFICATION.md#human-verification) for the boundar
 
 ## C. Binding the Industry: the Civic Lease Rail
 
-See the [provider checks](VERIFICATION.md#private-industry-plug-in) for an example request and a timeline of missed renewals.
+See the [industry invitation](../INDUSTRY.md) for a first contribution and the [provider checks](VERIFICATION.md#private-industry-plug-in) for an example request and a timeline of missed renewals.
 
 ### C1. Do frontier labs want a binding external switch at all?
 - **Why it matters:** left alone, most actors would prefer a voluntary pledge that leaves them in control. Pausing alone while a rival keeps shipping is a prisoner's dilemma.

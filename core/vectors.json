@@ -1,0 +1,35 @@
+{
+  "version": "trial-v1",
+  "dailyColumns": ["day", "eligible", "cast", "off"],
+  "decisions": [
+    {"case": "withdrawal breaks streak", "days": [[1,100,20,12],[2,100,19,11]], "result": "ON"},
+    {"case": "exactly 15 percent participation", "days": [[1,100,15,15],[2,100,15,15]], "result": "ON"},
+    {"case": "exactly 60 percent OFF twice", "days": [[1,100,20,12],[2,100,20,12]], "result": "OFF"},
+    {"case": "later count cannot restart", "days": [[1,100,20,12],[2,100,20,12],[3,100,20,0]], "result": "OFF"},
+    {"case": "skipped cutoff", "days": [[1,100,20,12],[3,100,20,12]], "result": "PENDING"},
+    {"case": "impossible count", "days": [[1,100,20,12],[2,100,20,21]], "result": "PENDING"}
+  ],
+  "leaseColumns": ["hour", "verifiedSignal", "allowed", "expiryHour", "state"],
+  "leases": [
+    {
+      "case": "renewal before expiry and refused revival at expiry",
+      "steps": [[0,"ON",true,24,"issued"],[6,null,true,24,"issued"],[12,"ON",true,36,"issued"],[36,"ON",false,36,"expired"]]
+    },
+    {
+      "case": "same slot cannot slide the deadline",
+      "steps": [[0,"ON",true,24,"issued"],[5,"ON",true,24,"issued"],[24,null,false,24,"expired"]]
+    },
+    {
+      "case": "confirmed OFF survives a later ON",
+      "steps": [[0,"ON",true,24,"issued"],[6,"OFF",true,24,"off"],[12,"ON",true,24,"off"],[24,"ON",false,24,"expired"]]
+    },
+    {
+      "case": "missing first authorization",
+      "steps": [[0,null,false,0,"new"],[6,"ON",true,30,"issued"]]
+    },
+    {
+      "case": "observed clock rollback",
+      "steps": [[0,"ON",true,24,"issued"],[6,null,true,24,"issued"],[5,"ON",false,24,"fault"],[12,"ON",false,24,"fault"]]
+    }
+  ]
+}

@@ -23,6 +23,12 @@ The [public demo](../demo/index.html) runs in a browser and uses separate sample
 
 Reviewers can follow [one request through the code](VERIFICATION.md#local-reference-implementation) or [reproduce the exercise](../REVIEW.md). No real credential, human approval, independent coverage audit or production lease is issued.
 
+### Shared rules and replaceable components
+
+The [trial policy](../core/policy.cjs) contains the common count, lease timing and readiness rules. It takes data as input and returns decisions. It reads no keys or databases. The offline demo embeds a checked copy. The provider calls the policy only after it evaluates the evidence, passing a missing signal when verification fails.
+
+Credential issuance, private storage, audit evidence, presentation and provider enforcement have separate responsibilities. The [contributor guide](../CONTRIBUTING.md) lists each boundary and its tests. The [industry invitation](../INDUSTRY.md) describes the provider interface and how to try another implementation without exposing private infrastructure.
+
 ## Sunset rules
 
 The [proposed founding clause](../README.md#proposed-founding-clause) separates **public authority** from **administrative access**. Verified people choose ON or OFF and separately ratify rule changes. A saved rollout preference never authorizes a protocol amendment. Automation executes published decisions. Neither an operator nor software can change its own mandate, extend its term or infer a person’s preference.

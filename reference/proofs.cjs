@@ -3,10 +3,7 @@
 const { createHash, sign, verify, createPublicKey } = require('node:crypto');
 const assert = require('node:assert/strict');
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-const STEP = 6 * HOUR;
-const SUNSET = Date.UTC(2046, 0, 1);
+const {HOUR, DAY, STEP, SUNSET, SEATS, QUORUM} = require('../core/policy.cjs');
 const DOMAIN = 'rsi-alignment/local-rehearsal/v1';
 const natural = n => Number.isSafeInteger(n) && n >= 0;
 const token = s => typeof s === 'string' && /^[A-Za-z0-9_-]{1,96}$/.test(s);
@@ -71,8 +68,8 @@ function trust(roster) {
     return proof.id;
   }
   function quorum(kind, fields, proofs, now) {
-    assert(Array.isArray(proofs) && proofs.length >= 8 && proofs.length <= 12, 'quorum');
-    assert.equal([...entries.values()].filter(e => e.role === 'council').length, 12, 'roster size');
+    assert(Array.isArray(proofs) && proofs.length >= QUORUM && proofs.length <= SEATS, 'quorum');
+    assert.equal([...entries.values()].filter(e => e.role === 'council').length, SEATS, 'roster size');
     const ids = new Set();
     for (const proof of proofs) ids.add(check('council', kind, fields, proof, now));
     assert.equal(ids.size, proofs.length, 'duplicate signer');

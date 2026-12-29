@@ -395,6 +395,7 @@
     <section class="card links">
       <div class="label">Open Questions</div>
       <p style="font-size:14px; margin:8px 0;">This browser uses fictional checks. A separate local test verifies signed requests and pauses sample tasks. No real provider is connected.</p>
+      <a href="../INDUSTRY.md">Open invitation to industry</a> &middot;
       <a href="../REVIEW.md">Human review guide</a> &middot;
       <a href="../docs/ACTIVATION.md">Activation and engineering gaps</a> &middot;
       <a href="../docs/OPEN_QUESTIONS_FOR_SOCIETY.md">Open questions</a> &middot;
@@ -456,15 +457,19 @@
 
 <script id="protocol-model">
 // Example decisions and adapters. No external services or real credentials.
-const protocol = (() => {
-  const DAY = 24;
-  const STEP = 6;
-  // End of December 31, UTC for the demo. The protocol's time standard is open.
-  const cutoff = Date.UTC(2046, 0, 1);
-
-  function active(coverage) {
-    return coverage?.computeReady === true && coverage.verificationReady === true;
-  }
+// BEGIN GENERATED POLICY
+// Trial policy v1. Pure rules shared by the local reference and offline demo.
+// Edit this file, then run node scripts/sync-demo.cjs. No I/O or live authority.
+'use strict';
+const policy = (() => {
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+  const STEP = 6 * HOUR;
+  const SUNSET = Date.UTC(2046, 0, 1);
+  const REVIEW = 90 * DAY;
+  const SEATS = 12;
+  const QUORUM = 8;
+  const time = n => Number.isSafeInteger(n) && n >= 0;
 
   // The example starts with a collective ON signal. Personal choice starts unset.
   function validCounts(day) {
@@ -480,21 +485,63 @@ const protocol = (() => {
     return 100 * cast > 15 * eligible && 100 * off >= 60 * cast;
   }
 
-  function outcome(coverage, days) {
-    if (!active(coverage)) return 'LOCKED';
-    if (!Array.isArray(days) || days.length < 2) return 'PENDING';
-    const [first, last] = days.slice(-2);
-    if (!first || !last || !Number.isSafeInteger(first.day) || first.day < 1 ||
-        !Number.isSafeInteger(last.day) || last.day !== first.day + 1 || !validCounts(first) || !validCounts(last)) return 'PENDING';
-    return qualifies(first) && qualifies(last) ? 'OFF' : 'ON';
+  function issuerAllowed(eligible, largest) {
+    return time(eligible) && eligible <= Number.MAX_SAFE_INTEGER / 100 &&
+      time(largest) && largest > 0 && largest * 5 <= eligible;
   }
 
-  const exact = (obj, keys) => obj !== null && typeof obj === 'object' && !Array.isArray(obj) &&
-    Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
-  const token = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
-  const time = t => Number.isSafeInteger(t) && t >= 0;
-  const current = (from, until, now) =>
-    time(from) && time(until) && time(now) && from <= now && now < until;
+  // Assumes a previous ON. A confirmed pause latches across later counts.
+  // Authenticity, issuer concentration and history anchors are checked upstream.
+  function trialSignal(days) {
+    if (!Array.isArray(days) || days.length < 2) return 'PENDING';
+    let previousOff = false, paused = false;
+    let previousDay = null;
+    for (const row of days) {
+      if (!validCounts(row) || !time(row.day) || row.day < 1 ||
+          (previousDay !== null && row.day !== previousDay + 1)) return 'PENDING';
+      previousDay = row.day;
+      const off = qualifies(row);
+      paused ||= previousOff && off;
+      previousOff = off;
+    }
+    return paused ? 'OFF' : 'ON';
+  }
+
+  // Trial-only state transition. The adapter verifies evidence BEFORE passing
+  // a signal. null means no valid authorization. Inputs and outputs use ms.
+  function advanceLease(prior, now, signal) {
+    let {state, seen, expires, lastSlot} = prior;
+    const validSlot = time(lastSlot) && lastSlot % STEP === 0 &&
+      lastSlot <= seen && expires === lastSlot + DAY;
+    const empty = lastSlot === -1 && expires === 0;
+    if (!time(now) || !time(now + DAY) || !time(seen) || !time(expires) ||
+        !['new','issued','off','fault','expired'].includes(state) ||
+        ![null,'ON','OFF'].includes(signal) || !(validSlot || empty) ||
+        (state === 'new' && !empty) || (state === 'issued' && (!validSlot || seen >= expires)) ||
+        (state === 'expired' && seen < expires)) {
+      throw new TypeError('Invalid trial lease input');
+    }
+    const slot = Math.floor(now / STEP) * STEP;
+    let event = 'withheld';
+    if (now < seen || state === 'fault') {
+      state = 'fault';
+    } else if (state !== 'new' && now >= expires) {
+      state = 'expired';
+    } else if (state === 'off' || signal === 'OFF') {
+      state = 'off';
+    } else if (signal === 'ON') {
+      if (slot > lastSlot) {
+        lastSlot = slot;
+        expires = slot + DAY;
+        state = 'issued';
+        event = 'renewed';
+      } else {
+        event = 'already-applied';
+      }
+    }
+    const allowed = (state === 'issued' || state === 'off') && now < expires;
+    return {state, seen:Math.max(seen,now), lastSlot, expires, event, allowed};
+  }
 
   // Use comparable whole capacity units. Return unknown if bounds cannot be
   // checked. Round down to hundredths so display rounding never grants credit.
@@ -535,10 +582,33 @@ const protocol = (() => {
     return result('review', 'Example targets met. Independent validation and public approval are still required.');
   }
 
+  return Object.freeze({HOUR, DAY, STEP, SUNSET, REVIEW, SEATS, QUORUM,
+    issuerAllowed, qualifies, trialSignal, advanceLease, coverageFloor, assessRamp});
+})();
+// END GENERATED POLICY
+
+const protocol = (() => {
+  const {SUNSET:cutoff, DAY:DAY_MS, REVIEW:REVIEW_MS, qualifies, coverageFloor, assessRamp} = policy;
+  const DAY = policy.DAY / policy.HOUR;
+  const STEP = policy.STEP / policy.HOUR;
+
+  function active(coverage) {
+    return coverage?.computeReady === true && coverage.verificationReady === true;
+  }
+
+  function outcome(coverage, days) {
+    return active(coverage) ? policy.trialSignal(days) : 'LOCKED';
+  }
+
+  const exact = (obj, keys) => obj !== null && typeof obj === 'object' && !Array.isArray(obj) &&
+    Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
+  const token = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
+  const time = t => Number.isSafeInteger(t) && t >= 0;
+  const current = (from, until, now) =>
+    time(from) && time(until) && time(now) && from <= now && now < until;
+
   // No default ON or OFF. One slot models one verified person on this device.
   // Revision increases on every accepted edit, including withdrawal.
-  const DAY_MS = 86400000;
-  const REVIEW_MS = 90 * DAY_MS; // Illustration only, never a lease duration.
   const blank = () => ({ revision: 0, verifiedAt: 0, until: 0, choice: null });
 
   function validRecord(r) {
@@ -637,13 +707,15 @@ const protocol = (() => {
     }
     if (!lease.remaining) return lease;
     const hours = lease.hours + STEP;
-    const remaining = lease.remaining - STEP;
-    // At the exact expiry instant there is no active lease left to renew.
-    if (!remaining) return { hours, remaining: 0, result: 'expired' };
-    // A confirmed OFF cannot be undone by selecting ON in a later check.
+    // Translate the illustrative hour counter into the shared policy's units.
+    const expires = (lease.hours + lease.remaining) * policy.HOUR;
+    const prior = {state:lease.result === 'off' ? 'off' : 'issued',
+      seen:lease.hours * policy.HOUR, expires, lastSlot:expires - policy.DAY};
     const check = renewalCheck(enrolled, request, evidence, hours);
-    const result = lease.result === 'off' ? 'off' : check;
-    return { hours, remaining: result === 'eligible' ? DAY : remaining, result };
+    const signal = check === 'eligible' ? 'ON' : check === 'off' ? 'OFF' : null;
+    const next = policy.advanceLease(prior, hours * policy.HOUR, signal);
+    const result = next.state === 'issued' ? check : next.state;
+    return {hours, remaining:(next.expires - next.seen) / policy.HOUR, result};
   }
 
   // A new ratification covers one defined term. No automatic extensions.

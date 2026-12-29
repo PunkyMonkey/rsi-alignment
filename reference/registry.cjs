@@ -6,6 +6,7 @@ const {DAY, natural, token, digest, checkSignature, decodeHolder} = require('./p
 const {openDatabase} = require('./database.cjs');
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
+const {REVIEW} = require('../core/policy.cjs');
 const {privateState} = require('./private-state.cjs');
 
 const schema = `
@@ -74,7 +75,7 @@ function registry(path, trust, secret, createAt) {
     return change(now, () => {
       const [tag, key, serial, issued, until] = fields;
       assert(fields.length === 5 && token(tag) && natural(serial) && natural(issued) &&
-        natural(until) && issued <= now && now < until && until - issued <= 90 * DAY, 'credential');
+        natural(until) && issued <= now && now < until && until - issued <= REVIEW, 'credential');
       const source = trust.check('issuer', 'credential', fields, issuer, now);
       assert.equal(holder.id, tag);
       checkSignature(decodeHolder(key), 'accept', [source, ...fields], holder);

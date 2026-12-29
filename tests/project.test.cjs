@@ -7,7 +7,8 @@ const root = join(__dirname,'..');
 const read = path => readFileSync(path,'utf8');
 
 test('review notes, technical guides and README point to local files and section headings', () => {
-  const pages = ['README.md','REVIEW.md','.github/PULL_REQUEST_TEMPLATE.md',
+  const pages = ['README.md','REVIEW.md','CONTRIBUTING.md','INDUSTRY.md',
+    '.github/PULL_REQUEST_TEMPLATE.md','.github/ISSUE_TEMPLATE/industry-trial.md',
     ...readdirSync(join(root,'docs')).filter(p => p.endsWith('.md')).map(p => 'docs/'+p)];
   for (const page of pages) {
     const file = join(root, page);

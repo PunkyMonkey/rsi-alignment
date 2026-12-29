@@ -6,7 +6,7 @@
 
 **Decision requested.** Identify the failures that would block a larger, isolated trial. Record an explicit recommendation to proceed, revise or stop. Keep real identities and live provider infrastructure out of scope.
 
-[System overview](README.md#system-overview) · [Activation criteria](docs/ACTIVATION.md) · [Technical boundaries](docs/VERIFICATION.md#local-reference-implementation) · [Automated checks](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml)
+[Industry handoff](INDUSTRY.md) · [System overview](README.md#system-overview) · [Activation criteria](docs/ACTIVATION.md) · [Technical boundaries](docs/VERIFICATION.md#local-reference-implementation) · [Automated checks](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml)
 
 ## Reproduce the local run
 
@@ -37,6 +37,8 @@ The Node verifier includes the rehearsal. The separate rehearsal command prints 
 - **Scope of the gate.** Readiness examples can reach review only. Local trial permissions are created separately for fictional workloads. No production activation path exists.
 
 ## What to verify first
+
+Start with the [shared trial policy](core/policy.cjs) and [expected examples](core/vectors.json). Verify the policy against the written requirements before reading the implementation tests. The browser and Node reference share this source, so their agreement is expected. Python implements the count separately. See the [module guide](CONTRIBUTING.md) for boundaries.
 
 | Area and source | What runs locally | What remains unsolved |
 |---|---|---|

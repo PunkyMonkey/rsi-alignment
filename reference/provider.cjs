@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {DAY, STEP, token, natural, exact, digest} = require('./proofs.cjs');
 const {openDatabase} = require('./database.cjs');
+const {advanceLease} = require('../core/policy.cjs');
 const {decision} = require('./tally.cjs');
 
 function scopeOf(enrollment) {
@@ -53,44 +54,20 @@ function provider(path, enrollment, trust, initialCheckpoint) {
     return state.write(() => {
       const row = db.prepare('SELECT * FROM lease WHERE id=1').get();
       assert(row && row.scope === scope && scope === digest(scopeOf(enrollment)), 'wrong enrollment');
-      assert(['new','issued','off','fault','expired'].includes(row.state) &&
-        natural(row.seen) && natural(row.expires) && row.expires <= row.seen + DAY, 'invalid state');
-      const slot = Math.floor(now / STEP) * STEP;
-      let event = 'withheld';
-      if (now < row.seen) {
-        row.state = 'fault';
-      } else if (row.state !== 'fault') {
-        if (row.state !== 'new' && now >= row.expires) {
-          row.state = 'expired';
-        } else if (row.state !== 'off' && packet) {
-          let signal;
-          try {
-            signal = authorize(enrollment, {day: row.day, tip: row.tip}, packet, trust, now);
-          } catch (error) {
-            if (!(error instanceof assert.AssertionError || error instanceof TypeError)) throw error;
-            // Unverifiable evidence never extends the deadline.
-          }
-          if (signal) {
-            row.day = signal.day;
-            row.tip = signal.tip;
-            if (signal.signal === 'OFF') {
-              row.state = 'off';
-            } else if (slot > row.lastSlot) {
-              row.lastSlot = slot;
-              row.expires = slot + DAY; // Delayed delivery cannot move the deadline.
-              row.state = 'issued';
-              event = 'renewed';
-            } else {
-              event = 'already-applied';
-            }
-          }
+      let result = null;
+      if (packet && now >= row.seen && (row.state === 'new' || (row.state === 'issued' && now < row.expires))) {
+        try {
+          result = authorize(enrollment, {day:row.day, tip:row.tip}, packet, trust, now);
+        } catch (error) {
+          if (!(error instanceof assert.AssertionError || error instanceof TypeError)) throw error;
+          // Unverifiable evidence never extends the deadline.
         }
       }
-      row.seen = Math.max(row.seen, now);
+      const next = advanceLease(row, now, result?.signal ?? null);
       db.prepare('UPDATE lease SET day=?,tip=?,seen=?,expires=?,lastSlot=?,state=? WHERE id=1')
-        .run(row.day, row.tip, row.seen, row.expires, row.lastSlot, row.state);
-      const allowed = ['issued','off'].includes(row.state) && now < row.expires;
-      return {allowed, event, state: row.state, expires: row.expires};
+        .run(result?.day ?? row.day, result?.tip ?? row.tip, next.seen, next.expires, next.lastSlot, next.state);
+      const {allowed, event, state:status, expires} = next;
+      return {allowed, event, state:status, expires};
     });
   }
   return {check, close: () => db.close()};

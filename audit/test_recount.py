@@ -53,6 +53,22 @@ class Review(unittest.TestCase):
             rows.append(record(day, 20, off, rows[-1]["tip"] if rows else "0" * 64))
         self.assertEqual(verify(rows, 4, rows[-1]["tip"]), "OFF")
 
+    def test_portable_decision_vectors(self):
+        vectors = json.loads((ROOT / "core/vectors.json").read_bytes())
+        self.assertEqual(vectors["version"], "trial-v1")
+        for case in vectors["decisions"]:
+            with self.subTest(case=case["case"]):
+                rows = []
+                for day, eligible, cast, off in case["days"]:
+                    self.assertEqual(eligible, 100)
+                    rows.append(record(day, cast, off, rows[-1]["tip"] if rows else "0"*64))
+                last = rows[-1]
+                if case["result"] == "PENDING":
+                    with self.assertRaises(ValueError):
+                        verify(rows, last["day"], last["tip"])
+                else:
+                    self.assertEqual(verify(rows, last["day"], last["tip"]), case["result"])
+
     def test_compare_all_5151_counts_with_javascript(self):
         vectors = subprocess.check_output(
             ["node", "tests/support/tally-vectors.cjs"], cwd=ROOT, timeout=30
