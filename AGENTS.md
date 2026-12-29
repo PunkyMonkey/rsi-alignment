@@ -2,11 +2,44 @@
 
 **Global activation is locked.** Use synthetic data and isolated workloads. Independent human review is pending.
 
-## Start here
+## Codex and Claude working in parallel
 
-Run [the midnight drill](scripts/midnight.cjs). An interrupted holder edit now affects one revision. The count uses the last accepted choice. A lost confirmation cannot undo an accepted withdrawal.
+Start each session by reading this file on the latest `main`. Check [open issues](https://github.com/PunkyMonkey/rsi-alignment/issues) and [pull requests](https://github.com/PunkyMonkey/rsi-alignment/pulls) for active work. The table assigns responsibility. A claim in GitHub shows who has started.
 
-**Next engineering task** — Reproduce an interrupted issuer revocation. The registry still stops when it cannot establish eligibility. Test ways to isolate the failure without dropping a member, counting an ineligible choice, or publishing an incomplete result. Keep any proposal separate from the voting rules. [Human handoff](REVIEW.md#recovery-handoff)
+### Current task — interrupted issuer revocation
+
+Run the [midnight drill](scripts/midnight.cjs) first. A lost reply cannot undo an accepted holder withdrawal. An interrupted issuer revocation can still stop the registry when eligibility is uncertain.
+
+Reproduce a revocation interrupted just before midnight UTC. Try another member's withdrawal, close the day and retry the revocation with the actual new-day timestamp. Compare interruption before witness acceptance with a lost reply after acceptance. [Existing test](tests/interruption.test.cjs) · [Human handoff](REVIEW.md#recovery-handoff)
+
+| Agent | Owns for this task | Reviews |
+|---|---|---|
+| **Codex** | Implement recovery on `codex/issuer-revocation`. Own `reference/registry.cjs`, `reference/database.cjs`, `reference/redo.cjs` and focused unit tests in `tests/revocation-unit.test.cjs`. | Check that Claude's tests reproduce the original failure, use valid evidence and assert the voting and lease rules. |
+| **Claude** | Independently reproduce the failure on `claude/issuer-revocation`. Own `tests/revocation-contract.test.cjs` and `scripts/revocation.cjs`. Write expected outcomes before reading the fix. | Run the same cases against Codex's exact commit. Check for lost withdrawals, stale eligibility, partial counts and extra lease time. |
+
+**Acceptance criteria.** Unrelated members can still withdraw. Preserve unresolved evidence and closed counts. Never guess eligibility, silently drop a member, count an ineligible choice or publish an incomplete tally. If eligibility remains uncertain, withhold the affected result and escalate. Keep voting rules and lease deadlines unchanged.
+
+### Claim work without collisions
+
+1. Use separate clones or worktrees. Start from the same `main` commit on branches named `codex/<task>` and `claude/<task>`. Never edit the other agent's checkout, push to its branch or force-push shared history.
+2. When authorized, claim the work in a shared issue or draft PR before editing. The first claim sets the base SHA. The second links to it and uses the same base. Use the same format for updates.
+
+   `Agent | task | base SHA | branch | files | working / blocked / ready for review / done | next action`
+
+3. Recheck claims before expanding scope. If claims overlap, the earlier claim keeps the file. Pause only the overlap and agree on one writer. Record any transfer in the thread. If you cannot post, work only in your assigned files and leave the update for the operator.
+4. Agree on interface changes in the thread first. Codex coordinates shared files such as `tests/support/`, CI, this guide and [REVIEW.md](REVIEW.md). Name one writer per shared file. Mark the claim done or handed off when you stop.
+
+### Review each other's work
+
+1. **Author** — Link the companion PR, identify the head SHA, list changed behavior and provide reproduction commands, expected results, actual results and unresolved risks.
+2. **Reviewer** — Inspect the diff from the agreed base. In temporary worktrees, run the same version of Claude's tests against the base and Codex's proposed fix. Confirm the regression test fails for the expected reason on the base and passes on the fix. Run the [full checks](#before-handing-back-work) on the combined changes. Report both agents' commit IDs and findings on the author's PR. Leave fixes to the author.
+
+   `Reviewer | reviewed SHA | commands and results | blockers with file and reproduction | changes requested / no blockers found`
+
+3. **Author** — Address each blocker or document the disagreement. Request another review of the new SHA. A review covers only the commit tested. If the other agent is unavailable, record review as pending.
+4. **Codex** — Combine both reviewed commits on a separate integration branch if needed. Preserve authorship, rerun all checks against current `main` and have Claude review any conflict resolution. Use one merge path. Leave merge approval to the human maintainer.
+
+AI cross-review never satisfies independent human review. If both CLIs share an account, prefix comments with `[Codex]` or `[Claude]`. Never approve your own PR. Keep sensitive findings private.
 
 ## What works and what remains open
 
@@ -48,4 +81,4 @@ node scripts/midnight.cjs
 python3 -B audit/test_recount.py
 ```
 
-Report tests run, failures, skipped checks and remaining assumptions. Update this guide and [REVIEW.md](REVIEW.md) when evidence changes. Keep human review pending until a reviewer records the commit, scope and findings.
+Report failures, skipped checks and remaining assumptions. Send evidence changes to the designated documentation writer. Keep human review pending until a human records the commit, scope and findings.
