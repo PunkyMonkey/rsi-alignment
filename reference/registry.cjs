@@ -3,7 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {DAY, natural, token, digest, checkSignature, decodeHolder} = require('./proofs.cjs');
-const {transaction, openDatabase} = require('./database.cjs');
+const {openDatabase} = require('./database.cjs');
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
 const {privateState} = require('./private-state.cjs');
@@ -25,10 +25,15 @@ const schema = `
 
 function registry(path, trust, secret, createAt) {
   const box = privateState(secret);
-  const db = openDatabase(path, createAt !== undefined);
+  const state = openDatabase(path, createAt !== undefined, [
+    'SELECT * FROM clock ORDER BY id',
+    'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
+    'SELECT * FROM totals ORDER BY day'
+  ]);
+  const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
   const find = tag => db.prepare('SELECT * FROM members WHERE tag=?').get(tag);
-  if (createAt !== undefined) transaction(db, () => {
+  if (createAt !== undefined) state.initialize(() => {
     assert(natural(createAt), 'clock');
     db.exec(schema);
     db.prepare('INSERT INTO clock VALUES(1,?,?,?,?)').run(createAt, Math.floor(createAt / DAY), GENESIS, box.id);
@@ -39,7 +44,6 @@ function registry(path, trust, secret, createAt) {
     box.clear();
     throw new Error('wrong registry key');
   }
-  db.exec('PRAGMA temp_store = MEMORY');
   db.function('readChoice', {directOnly:true}, (tag,holder,issuer,serial,validUntil,revoked,revision,sealed) =>
     box.open({tag,holder,issuer,serial,validUntil,revoked,revision,sealed}).choice);
 
@@ -54,7 +58,7 @@ function registry(path, trust, secret, createAt) {
   }
 
   function change(now, apply) {
-    return transaction(db, () => {
+    return state.write(() => {
       const c = clock();
       assert(natural(now) && now >= c.seen, 'clock rollback');
       assert(Math.floor(now / DAY) === c.day, 'close the previous day first');
@@ -120,7 +124,7 @@ function registry(path, trust, secret, createAt) {
   }
 
   function closeDay(now) {
-    return transaction(db, () => {
+    return state.write(() => {
       const c = clock();
       const day = c.day + 1;
       assert(natural(now) && now >= c.seen && Math.floor(now / DAY) === day, 'cutoff');
@@ -158,7 +162,7 @@ function registry(path, trust, secret, createAt) {
   }
 
   return {enroll, edit, revoke, closeDay,
-    history: () => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r})),
+    history: () => state.read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
     close() { db.close(); box.clear(); }};
 }
 module.exports = {registry};

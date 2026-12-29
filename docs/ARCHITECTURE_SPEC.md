@@ -19,7 +19,7 @@ The two interfaces share a protocol. Verified information travels from labs to t
 
 ## Implementation status
 
-The [public demo](../demo/index.html) runs in a browser and uses separate sample settings. The [local rehearsal](../scripts/rehearse.cjs) runs signed synthetic requests through a SQLite registry, a daily count and two provider processes. It uses isolated files and a simulated clock. The diagram shows the intended system. The browser has no connection to the registry or the trial providers.
+The [public demo](../demo/index.html) runs in a browser and uses separate sample settings. The [local rehearsal](../scripts/rehearse.cjs) runs signed synthetic requests through a SQLite registry, a daily count and two provider processes. It uses isolated files and a simulated clock. A separate [Python checker](../audit/recount.py) recalculates the decision from public totals without reading the registry. The diagram shows the intended system. The browser has no connection to the registry or the trial providers.
 
 Reviewers can follow [one request through the code](VERIFICATION.md#local-reference-implementation) or [reproduce the exercise](../REVIEW.md). No real credential, human approval, independent coverage audit or production lease is issued.
 

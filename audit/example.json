@@ -1,0 +1,20 @@
+[
+  {
+    "day": 20820,
+    "eligible": 100,
+    "cast": 20,
+    "off": 12,
+    "largest": 17,
+    "previous": "0000000000000000000000000000000000000000000000000000000000000000",
+    "tip": "bd5feae91e579c9e4c07f17954e47fb45e026a697c3d21699f2bc172498adbb1"
+  },
+  {
+    "day": 20821,
+    "eligible": 100,
+    "cast": 19,
+    "off": 11,
+    "largest": 17,
+    "previous": "bd5feae91e579c9e4c07f17954e47fb45e026a697c3d21699f2bc172498adbb1",
+    "tip": "bea9a454085b54cddc291b5fe4e0cf5c6b3e745ea3bb3f5662f0ea15a0070d1e"
+  }
+]

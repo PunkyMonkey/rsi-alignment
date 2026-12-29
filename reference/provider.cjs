@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {DAY, STEP, token, natural, exact, digest} = require('./proofs.cjs');
-const {openDatabase, transaction} = require('./database.cjs');
+const {openDatabase} = require('./database.cjs');
 const {decision} = require('./tally.cjs');
 
 function scopeOf(enrollment) {
@@ -36,8 +36,9 @@ function authorize(enrollment, anchor, packet, trust, now) {
 
 function provider(path, enrollment, trust, initialCheckpoint) {
   const scope = digest(scopeOf(enrollment));
-  const db = openDatabase(path, initialCheckpoint !== undefined);
-  if (initialCheckpoint !== undefined) transaction(db, () => {
+  const state = openDatabase(path, initialCheckpoint !== undefined, ['SELECT * FROM lease ORDER BY id']);
+  const {db} = state;
+  if (initialCheckpoint !== undefined) state.initialize(() => {
     assert(natural(initialCheckpoint.day) && /^[0-9a-f]{64}$/.test(initialCheckpoint.tip), 'initial anchor');
     db.exec(`CREATE TABLE lease (
       id INTEGER PRIMARY KEY CHECK(id=1), scope TEXT, day INTEGER, tip TEXT,
@@ -49,7 +50,7 @@ function provider(path, enrollment, trust, initialCheckpoint) {
 
   function check(now, packet) {
     assert(natural(now) && natural(now + DAY), 'invalid time');
-    return transaction(db, () => {
+    return state.write(() => {
       const row = db.prepare('SELECT * FROM lease WHERE id=1').get();
       assert(row && row.scope === scope && scope === digest(scopeOf(enrollment)), 'wrong enrollment');
       assert(['new','issued','off','fault','expired'].includes(row.state) &&

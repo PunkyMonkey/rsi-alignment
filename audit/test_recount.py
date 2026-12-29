@@ -1,0 +1,71 @@
+"""Independent arithmetic and format tests. Run with python3 -B audit/test_recount.py."""
+import io
+import json
+from pathlib import Path
+import subprocess
+import unittest
+
+from recount import EXAMPLE_DAY, EXAMPLE_TIP, fingerprint, load_history, verify
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def record(day, cast, off, previous):
+    row = dict(day=day, eligible=100, cast=cast, off=off, largest=20, previous=previous)
+    row["tip"] = fingerprint(row)
+    return row
+
+
+class Review(unittest.TestCase):
+    def setUp(self):
+        with (ROOT / "audit/example.json").open("rb") as stream:
+            self.rows = load_history(stream)
+
+    def test_example(self):
+        self.assertEqual(verify(self.rows, EXAMPLE_DAY, EXAMPLE_TIP), "ON")
+
+    def test_truncation_old_anchor_and_rewriting(self):
+        for rows in (self.rows[:1], self.rows[::-1], self.rows * 2):
+            with self.assertRaises(ValueError):
+                verify(rows, EXAMPLE_DAY, EXAMPLE_TIP)
+        with self.assertRaises(ValueError):
+            verify(self.rows, EXAMPLE_DAY + 1, EXAMPLE_TIP)
+        self.rows[-1]["off"] += 1
+        with self.assertRaisesRegex(ValueError, "fingerprint"):
+            verify(self.rows, EXAMPLE_DAY, EXAMPLE_TIP)
+        self.rows[-1]["tip"] = fingerprint(self.rows[-1])
+        with self.assertRaisesRegex(ValueError, "checkpoint"):
+            verify(self.rows, EXAMPLE_DAY, EXAMPLE_TIP)
+
+    def test_malformed_or_inconsistent_aggregates(self):
+        with self.assertRaises(ValueError):
+            load_history(io.BytesIO(b'[{"off":1,"off":2}]'))
+        for patch in ({"cast": False}, {"off": 1.0}, {"off": 20}, {"eligible": 0},
+                      {"largest": 21}, {"cast": -1}, {"name": "private"}, {"day": 20820}):
+            bad = {**self.rows[-1], **patch}
+            bad["tip"] = fingerprint(bad)
+            with self.assertRaises(ValueError):
+                verify([self.rows[0], bad], EXAMPLE_DAY, bad["tip"])
+
+    def test_confirmed_pause_cannot_restart(self):
+        rows = []
+        for day, off in enumerate([12, 12, 0, 0], 1):
+            rows.append(record(day, 20, off, rows[-1]["tip"] if rows else "0" * 64))
+        self.assertEqual(verify(rows, 4, rows[-1]["tip"]), "OFF")
+
+    def test_compare_all_5151_counts_with_javascript(self):
+        vectors = subprocess.check_output(
+            ["node", "tests/support/tally-vectors.cjs"], cwd=ROOT, timeout=30
+        ).splitlines()
+        first = record(1, 20, 12, "0" * 64)
+        expected = {(cast, off) for cast in range(101) for off in range(cast + 1)}
+        for line in vectors:
+            cast, off, tip, result = json.loads(line)
+            expected.remove((cast, off))
+            second = record(2, cast, off, first["tip"])
+            self.assertEqual(verify([first, second], 2, tip), result, (cast, off))
+        self.assertFalse(expected)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

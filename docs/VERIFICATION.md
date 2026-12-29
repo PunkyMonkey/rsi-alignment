@@ -27,9 +27,19 @@ A new trial starts without permission. An accepted ON window ends 24 hours after
 
 [Coverage checks](../reference/coverage.cjs) verify the same daily inventory under two distinct auditor keys. The example counts whole capacity units, excludes stale inspections after 30 days and uses independently supplied upper bounds for both denominators. It rejects repeated IDs and missing predeclared groups. Completion estimates are supplied in hundredths of a percentage point. The [coverage tests](../tests/coverage.test.cjs) feed 180 verified example reports into the browser's decision function. Even ideal inputs reach review only.
 
+### Cross-checking published totals
+
+Run `node scripts/rehearse.cjs --json` to print the two aggregate records. The Node test compares them to [the fixed example](../audit/example.json). The [Python checker](../audit/recount.py) independently replays the example with `python3 -B audit/recount.py --example`.
+
+For a different synthetic history use `python3 -B audit/recount.py FILE --day DAY --tip TIP`. DAY is the expected final UTC day number since the Unix epoch. TIP is the SHA-256 fingerprint of the last record. Obtain both from a separate trusted checkpoint. Copying the tip from an untrusted file cannot establish authenticity.
+
+Each daily fingerprint covers the compact JSON array `["daily-v1", day, eligible, cast, off, largest, previous]` encoded as ASCII without spaces. The first previous value is 64 zeroes. Largest means the largest number of eligible credentials from one issuer. Python checks field names, integer bounds, duplicate fields, day order, the full chain and the supplied final checkpoint. It recalculates the decision with exact fractions. It has no private registrations, keys, individual choices or authority to grant a lease.
+
 ### Storage and trust limits
 
-The registry stores stable synthetic identifiers. It seals individual choices, but the trusted counting process can read them. Whole-file restoration, row omission, metadata inference and compromise of the local key remain concerns. Public totals can reveal changes in small groups. Keep all data synthetic. The trial has no secure production key distribution, independent transparency service, incident response or independent security assessment.
+The [local checkpoint](../reference/database.cjs) records a fingerprint of each database in a separate attached SQLite file. The same transaction updates both files using disk rollback journals. A missing or stale counterpart stops normal processing. [Recovery tests](../tests/recovery.test.cjs) exercise an older primary, a missing member and a restored pre-expiry lease. The full scans are for a small exercise. They do not establish production throughput or resilience to host failure.
+
+The registry stores stable synthetic identifiers. It seals individual choices, but the trusted counting process can read them. Restoring both files to the same earlier point, controlling the host, inferring changes from metadata or compromising the storage key remain concerns. Public totals can reveal changes in small groups. Keep all data synthetic. The trial has no secure production key distribution, independent transparency service, incident response or independent security assessment.
 
 ## Human verification
 
@@ -159,7 +169,6 @@ Thresholds for acceptable error rates and the implementation of cross-issuer uni
 - [NIST SP 800-63A-4](https://pages.nist.gov/800-63-4/sp800-63a.html) covers identity proofing, enrollment and redress.
 - [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) covers authentication and replay resistance.
 - [W3C Verifiable Credentials Data Model 2.0](https://www.w3.org/TR/vc-data-model-2.0/) describes credential roles and privacy risks, including correlation.
-
-- [Node.js cryptography APIs](https://nodejs.org/docs/latest-v24.x/api/crypto.html) and [SQLite transaction behavior](https://www.sqlite.org/lang_transaction.html) are implementation references for the local exercise.
+- [Node.js cryptography APIs](https://nodejs.org/docs/latest-v24.x/api/crypto.html), [SQLite transaction behavior](https://www.sqlite.org/lang_transaction.html) and [attached database constraints](https://sqlite.org/lang_attach.html) are implementation references for the local exercise.
 
 These are review references. The project claims no certification or compliance.

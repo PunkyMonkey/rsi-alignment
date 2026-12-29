@@ -28,3 +28,8 @@ jobs:
           node scripts/verify.cjs
       - name: Print both provider timelines
         run: node scripts/rehearse.cjs
+      - name: Cross-check public totals with Python
+        run: |
+          python3 --version
+          python3 -B audit/recount.py --example
+          python3 -B audit/test_recount.py

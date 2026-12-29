@@ -110,5 +110,6 @@ test('confirmed OFF withholds renewal and cannot be undone by later counts', t =
 });
 
 test('signed local rehearsal stops covered writes while protected writes continue', async () => {
-  await rehearse(() => {});
+  const totals = await rehearse(() => {});
+  assert.deepEqual(totals, require('../audit/example.json'));
 });

@@ -50,12 +50,18 @@ async function rehearse(log = console.log) {
       assert.deepEqual(times('.covered'), ticks.slice(0,4));
     }
     log('PASS   24 simulated hours   Local file tasks only   Independent review pending');
+    return f.records.history();
   } finally {
     f.cleanup();
   }
 }
-if (require.main === module) rehearse().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  const asJson = process.argv[2] === '--json';
+  rehearse(asJson ? () => {} : console.log).then(rows => {
+    if (asJson) console.log(JSON.stringify(rows, null, 2));
+  }).catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
 module.exports = {rehearse};

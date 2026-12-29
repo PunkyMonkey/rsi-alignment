@@ -173,7 +173,8 @@ test('a copied or damaged encrypted value halts the count and leaves no partial 
     for (const value of [original[1].sealed, damaged, Buffer.alloc(0)]) {
       restore(value);
       assert.throws(() => f.records.closeDay(START+DAY));
-      assert.deepEqual(f.records.history(), []);
+      assert.throws(() => f.records.history(), /checkpoint/);
+      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM totals').get().n, 0);
     }
     restore(original[0].sealed);
     assert.equal(f.records.closeDay(START+DAY).off, 1);
