@@ -23,7 +23,7 @@ The [public demo](../demo/index.html) runs in a browser and uses separate sample
 
 Reviewers can follow [one request through the code](VERIFICATION.md#local-reference-implementation) or [reproduce the exercise](../REVIEW.md). No real credential, human approval, independent coverage audit or production lease is issued.
 
-The [recovery witness](VERIFICATION.md#recovery-witness) checks whether a registry or provider has returned to an earlier backup. Each has its own trial witness. Independent custody and recovery after an interruption between commits remain [open for review](../REVIEW.md#recovery-handoff).
+The [recovery witness](VERIFICATION.md#recovery-witness) checks whether a registry or provider has returned to an earlier backup. Each client keeps one pending local change. A fresh signature over the exact next version lets it [complete an interrupted write](RECOVERY.md). A pending edit at the daily cutoff and independent custody remain [open for review](../REVIEW.md#recovery-handoff).
 
 ### Shared rules and replaceable components
 

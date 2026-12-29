@@ -24,6 +24,7 @@ Give the smallest safe set of steps and describe your assumptions.
 | First refusal of a covered task | | |
 | Continuity of the protected task | | |
 | State after restart | | |
+| Outcome after a lost confirmation or interrupted recovery | | |
 
 ## What remains uncertain?
 

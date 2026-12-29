@@ -39,29 +39,24 @@ Each daily fingerprint covers the compact JSON array `["daily-v1", day, eligible
 
 ### Recovery witness
 
-A registry or provider used to compare its database with a second file. A matching pair could still be old. The [recovery drill](../scripts/recovery.cjs) restores both client files while preserving a separate record of the last accepted version.
+A local checkpoint detects mismatched files. A separately retained [witness](../reference/witness.cjs) detects a consistent but old pair. The [client](../reference/database.cjs) has one additional file, a [redo journal](../reference/redo.cjs), so it can finish a change the witness already accepted. [Experiment log and replay protocol](RECOVERY.md)
 
-1. **Provision.** The trial harness assigns each registry and provider a distinct stream, witness store and signing key outside its backup directory. The client pins the public key and stream. Missing state cannot initialize a replacement for an existing stream.
-2. **Check.** [Storage](../reference/database.cjs) compares the local fingerprint with its attached SQLite checkpoint. The [witness](../reference/witness.cjs) checks the generation and fingerprint against its own record. A fresh challenge binds each signed reply to this stream, operation, old state and proposed next state.
-3. **Advance.** Writers hold the local transaction while proposing the next fingerprint. The witness accepts only the current predecessor and increments its generation even when the fingerprint repeats. It commits before signing. The client verifies that reply, commits both local files and only then returns success.
-4. **Stop on disagreement.** A missing, substituted or stale witness blocks the operation. A failed check is no permission for covered work. A protected test task has a separate path. A witness never supplies a vote, adds lease time or unlocks global activation.
-
-| Interruption | Behavior in this trial |
+| Evidence on the next operation | Client behavior |
 |---|---|
-| Before the witness advances | The local transaction rolls back. A still-valid request can be retried against matching state. |
-| After the witness commits but before the client commits | The client may lag. No success is reported. Further operations fail until the discrepancy is resolved. |
-| After a successful withdrawal, then both client files are restored | The current witness rejects the older pair. Recovery in the drill uses a retained matching pair. |
-| The witness and the client both return to the same older snapshot | There is no outside evidence in this prototype to detect that rollback. |
+| Client, checkpoint and fresh signed witness agree | Continue after checking any pending restrictions. Discard a completed patch only if it matches this version. |
+| An edit or revocation was prepared locally and the witness still confirms the old version | Hold the registry until a signed retry with the same intent passes all normal checks. Escalate if the cutoff passes. |
+| An unaccepted provider check remains | Refuse earlier timestamps. Recheck the lease at the current time without granting extra time. |
+| The witness confirms the exact next version and the local patch matches | Restore it once, verify the resulting fingerprint, commit, then recheck the state before serving another request. |
+| The local pair disagrees, the required patch is missing, or the witness cannot confirm either version | Stop the affected operation. Keep protected trial work on its separate path. |
+| Every local file and the witness roll back together | The prototype lacks an independent reference to detect this. |
 
-The public aggregate checkpoint used by Python and the private recovery witness serve different purposes. The latter sees opaque fingerprints, a stream identifier and update activity. It receives no individual choices or holder keys. Its signature establishes which trial key answered a challenge. It cannot establish that the operator retained the latest state.
+The witness sees opaque commitments, a random stream identifier and update activity. It receives no patches, choices or holder keys. Its signed response binds the stream, operation, generation, version and a fresh challenge. It cannot prove that the operator kept the latest version. The Python aggregate checkpoint is separate.
 
 ### Storage and trust limits
 
-This is an experimental local interface change. The registry and provider require a witness configuration as the fifth argument, including on reopen. Older trial files lack the binding. Use a new synthetic fixture for a new experiment. There is no migration or automatic recovery path for old state.
+The registry and provider still require a witness configuration as the fifth argument, including on reopen. The checkpoint format changed. Older trials lack the bound journal evidence. Create new synthetic fixtures for new experiments. There is no migration, manual override or safe way to initialize missing evidence from a stale backup.
 
-The fixture uses separate temporary directories on one host. Its disposable witness signing keys are stored in the witness databases. The recovery drill uses child processes. Other tests can call the same handler directly. The host can access both sides. There is no authenticated remote client transport, independent administration, trusted clock, secure key custody or verified disaster recovery. The full scans and synchronous checks are for small trials. See the [review decision](../REVIEW.md#recovery-handoff).
-
-The registry can decrypt individual choices and stores stable synthetic identifiers. Public totals can reveal changes in small groups. Keep all data synthetic.
+The host can read the registry key, the witness signing keys and all storage. Stable identifiers, local journal metadata, retries and small published counts can reveal sensitive information. The drill covers local process termination. Authenticated transport, independent administration, trusted clocks, power loss, secure key custody and disaster recovery are open. [Human review](../REVIEW.md#recovery-handoff)
 
 ## Human verification
 

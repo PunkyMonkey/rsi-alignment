@@ -18,7 +18,8 @@ Use a clean checkout, Node.js 24 and only synthetic inputs. Review the [runner](
 git rev-parse HEAD
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
-node --test tests/provider.test.cjs tests/recovery.test.cjs tests/witness.test.cjs
+node scripts/interruption.cjs
+node --test tests/provider.test.cjs tests/recovery.test.cjs tests/witness.test.cjs tests/interruption.test.cjs
 ```
 
 | Simulated time | What to observe |
@@ -28,6 +29,8 @@ node --test tests/provider.test.cjs tests/recovery.test.cjs tests/witness.test.c
 | Hour 24 | Both covered writes stop. Both protected writes continue. |
 
 The collective result remains ON in this run. **Missing renewal evidence causes the stop.** The provider tests also exercise a confirmed OFF, a stale approval, wrong enrollment, a clock moving backward and a restart after expiry.
+
+**Continue through hour 48.** The [crash drill](docs/RECOVERY.md) interrupts expiry before and after witness acceptance, tries an earlier clock and stops the process again during recovery. Check that four fresh approval packets cannot revive the lease. The local target is zero covered writes from expiry onward and 12 protected writes across all attempts. Measure real continuity separately in an isolated provider trial.
 
 ## Where we need help
 
@@ -51,6 +54,7 @@ The [reference provider](reference/provider.cjs) verifies evidence before callin
 - **Check.** `check(now, packet)` takes a UTC timestamp in milliseconds and optional signed evidence. Return `allowed`, `expires`, `state` and `event`. Persist the decision before allowing the covered task. An exception cannot authorize work.
 - **Renew.** Verify the signed history and eight distinct trial seats. ON also requires the lab, enrolled provider, evaluator and inspector. Bind approvals to a six-hour slot. Duplicate or delayed delivery cannot push the deadline forward.
 - **Stop.** OFF stops renewals. Missing evidence gives no extra time. At expiry the covered task must stop, including across restart. Keep protected work independent. A confirmed pause has no automated restart path in this prototype.
+- **Recover.** Complete an accepted change only with fresh evidence. Preserve the original deadline. Recheck time and scope before any new work. A pending check must never allow an earlier clock. The reference uses a new local journal format. Use fresh synthetic fixtures.
 - **Close.** `close()` releases resources. Reopening must preserve the deadline, accepted checkpoint and terminal states.
 
 A JavaScript adapter can reuse the [contract test](tests/support/provider-contract.cjs). In your fork, add a file such as `tests/my-provider.test.cjs` and point the import to your local implementation.

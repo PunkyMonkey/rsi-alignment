@@ -41,7 +41,7 @@ function registry(path, trust, secret, createAt, witness) {
   });
 
   if (clock()?.keyId !== box.id) {
-    db.close();
+    state.close();
     box.clear();
     throw new Error('wrong registry key');
   }
@@ -58,7 +58,7 @@ function registry(path, trust, secret, createAt, witness) {
     return next.revision;
   }
 
-  function change(now, apply) {
+  function change(now, apply, retry) {
     return state.write(() => {
       const c = clock();
       assert(natural(now) && now >= c.seen, 'clock rollback');
@@ -66,7 +66,7 @@ function registry(path, trust, secret, createAt, witness) {
       const result = apply();
       db.prepare('UPDATE clock SET seen=?').run(now);
       return result;
-    });
+    }, {retry});
   }
 
   // Independent issuers must supply the same synthetic tag for the same
@@ -109,7 +109,7 @@ function registry(path, trust, secret, createAt, witness) {
       assert(revision === row.revision, 'stale revision');
       const choice = action === 'WITHDRAW' ? null : action;
       return replace(row, {}, choice, id);
-    });
+    }, box.retryId('edit',fields.slice(0,3)));
   }
 
   function revoke(fields, proof, now) {
@@ -121,7 +121,7 @@ function registry(path, trust, secret, createAt, witness) {
       assert(row && !row.revoked && row.issuer === issuer && row.serial === serial, 'unknown or stale credential');
       box.open(row);
       replace(row, {revoked:1}, null);
-    });
+    }, box.retryId('revoke',fields));
   }
 
   function closeDay(now) {
@@ -164,6 +164,6 @@ function registry(path, trust, secret, createAt, witness) {
 
   return {enroll, edit, revoke, closeDay,
     history: () => state.read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
-    close() { db.close(); box.clear(); }};
+    close() { state.close(); box.clear(); }};
 }
 module.exports = {registry};

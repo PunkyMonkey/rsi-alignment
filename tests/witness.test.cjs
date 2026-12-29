@@ -94,7 +94,7 @@ test('interruption before the witness writes allows retry without partial consen
   assert.equal(f.records.closeDay(START+DAY).off, 1);
 });
 
-test('lost acknowledgement after witness commit blocks old local state, even after reopen', t => {
+test('a lost reply recovers the witnessed withdrawal once and rejects the older choice', t => {
   const f = setup(t);
   f.records.enroll(...f.credential(0));
   f.records.edit(...f.edit(0,0,'OFF'));
@@ -106,11 +106,12 @@ test('lost acknowledgement after witness commit blocks old local state, even aft
   }});
   try { assert.throws(() => r.edit(...f.edit(0,1,'WITHDRAW')), /lost reply/); }
   finally { r.close(); }
-  assert.throws(() => f.records.history(), /witness mismatch/);
+  assert.deepEqual(f.records.history(), []);
   const reopened = registry(f.file,f.authority,f.secret,undefined,cfg);
   try {
-    assert.throws(() => reopened.edit(...f.edit(0,1,'WITHDRAW')), /witness mismatch/);
-    assert.throws(() => reopened.closeDay(START+DAY), /witness mismatch/);
+    assert.equal(reopened.edit(...f.edit(0,1,'WITHDRAW')), 2);
+    assert.throws(() => reopened.edit(...f.edit(0,0,'OFF')), /stale revision/);
+    assert.equal(reopened.closeDay(START+DAY).cast, 0);
   } finally { reopened.close(); }
 });
 
@@ -120,12 +121,13 @@ test('an editor process dying between commits cannot release the earlier OFF cou
   f.records.edit(...f.edit(0,0,'OFF'));
   await assert.rejects(runWorker(f.roster, {
     kind:'edit', path:f.file, secret:f.secret.toString('base64'), witness:f.witnessConfig(f.file),
-    request:f.edit(0,1,'WITHDRAW',START+1), interruptAfterWitness:true
+    request:f.edit(0,1,'WITHDRAW',START+1), interrupt:'afterWitness'
   }), {exitCode:73});
   const recovered = registry(f.file,f.authority,f.secret,undefined,f.witness(f.file));
   try {
-    assert.throws(() => recovered.closeDay(START+DAY), /witness mismatch/);
-    assert.throws(() => recovered.history(), /witness mismatch/);
+    const result = recovered.closeDay(START+DAY);
+    assert.deepEqual([result.eligible,result.cast,result.off], [1,0,0]);
+    assert.deepEqual(recovered.history(), [result]);
   } finally { recovered.close(); }
 });
 
@@ -142,11 +144,15 @@ test('a provider dying at expiry cannot reuse its earlier lease after restart', 
   const issued = await run(now, {initial, packet:f.packet(0,now)});
   assert.equal(issued.allowed, true);
   assert.equal(issued.expires, now+DAY);
-  await assert.rejects(run(issued.expires, {interruptAfterWitness:true}), {exitCode:73});
+  await assert.rejects(run(issued.expires, {interrupt:'afterWitness'}), {exitCode:73});
   // The restarted client has the old lease and an earlier simulated clock.
-  await assert.rejects(run(now+STEP), /witness mismatch/);
+  const restart = await run(now+STEP);
+  assert.equal(restart.state, 'fault');
+  assert.equal(restart.allowed, false);
+  assert.equal(restart.expires, issued.expires);
+  assert.equal((await run(issued.expires+STEP)).allowed, false);
   assert.equal(readFileSync(path+'.covered','utf8'), now+'\n');
-  assert.equal(readFileSync(path+'.protected','utf8'), [now,issued.expires,now+STEP,''].join('\n'));
+  assert.equal(readFileSync(path+'.protected','utf8'), [now,issued.expires,now+STEP,issued.expires+STEP,''].join('\n'));
 });
 
 test('a provider witness outage prevents covered writes while the protected task runs', async t => {

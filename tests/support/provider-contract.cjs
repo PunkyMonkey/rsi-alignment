@@ -20,12 +20,14 @@ function providerContract(label, openProvider) {
     f.records.closeDay(now);
     const path = join(f.dir, 'contract.sqlite');
     const witness = f.witness(path);
-    let connected = true;
+    let connected = true, loseReply = false;
     const open = anchor => openProvider(path, f.scope(), f.authority, anchor, {
       ...witness,
       exchange(request) {
         if (!connected) throw new Error('trial witness offline');
-        return witness.exchange(request);
+        const reply = witness.exchange(request);
+        if (loseReply && request.next !== null) throw new Error('lost expiry reply');
+        return reply;
       }
     });
     gate = open(initial);
@@ -50,7 +52,16 @@ function providerContract(label, openProvider) {
     assert.equal(gate.check(next,fresh).expires,next+DAY);
     f.records.closeDay(now+DAY);
     assert.equal(gate.check(next+DAY-1).allowed,true);
-    assert.equal(gate.check(next+DAY, f.packet(0,next+DAY)).allowed,false);
+    loseReply = true;
+    assert.throws(() => gate.check(next+DAY), /lost expiry reply/);
+    gate.close();
+    gate = undefined;
+    loseReply = false;
+    gate = open();
+    const recovered = gate.check(next+DAY, f.packet(0,next+DAY));
+    assert.equal(recovered.allowed,false);
+    assert.equal(recovered.expires,next+DAY);
+    assert.equal(recovered.state,'expired');
     assert.equal(gate.check(next+DAY+STEP, f.packet(0,next+DAY+STEP)).allowed,false);
   });
 }

@@ -2,9 +2,9 @@
 
 **Global activation is locked. Independent human review is pending.** This repository contains a phone demo and a separate local engineering trial. Use synthetic data and isolated workloads only. A successful test, signature or merge grants no authority over real people or infrastructure.
 
-**Next priority — interrupted recovery.** Run the [recovery drill](scripts/recovery.cjs). A separate witness now blocks restored registry and provider files while its own state remains current. A crash after the witness commits but before the client commits can halt the affected service. Restoring everything together is still unresolved.
+**Next priority — a pending withdrawal at midnight.** Run the [48-hour crash drill](scripts/interruption.cjs) and the [midnight regression test](tests/interruption.test.cjs). An accepted change can now finish after a crash. An edit that never reached the witness can still block the whole registry if the person cannot retry before cutoff.
 
-Start with the [single human handoff](REVIEW.md#recovery-handoff). A useful next contribution is an isolated recovery design that preserves every acknowledged withdrawal and expired lease through interruption. Test it against [lost replies and process death](tests/witness.test.cjs). Never reset a witness to match an untrusted backup.
+Start with the [human decision](REVIEW.md#recovery-handoff) and [experiment log](docs/RECOVERY.md). Prototype ways to isolate one pending request using fictitious records. Show what happens to unrelated withdrawals, eligibility and closed counts. Keep any new voting rule separate for review. Never erase pending evidence, reset a witness, skip a day or grant extra lease time to clear a hold.
 
 ## What works and what remains open
 
@@ -12,7 +12,7 @@ Start with the [single human handoff](REVIEW.md#recovery-handoff). A useful next
 |---|---|---|
 | [Public setting](demo/index.html) | No default choice. A preference persists while verification is current. OFF supports a pause. Withdrawal removes the choice. Alerts are separate. | Native clients, assistive technology, non-phone access and private recovery |
 | [Identity and consent](reference/registry.cjs) | Signed credentials, duplicate tag and key rejection, encrypted registry choices and ordered edits | One human across unrelated credentials, anonymity and recovery across devices. The registry can decrypt. Browser samples are plaintext. |
-| [Recovery](reference/witness.cjs) | Fresh signed checks detect old client backups and prevent stale counts or lease permissions. | Independent witness custody, safe resumption and coordinated rollback |
+| [Recovery](docs/RECOVERY.md) | A current witness and intact local journal repair one accepted change, even after another crash. | Unaccepted edits crossing midnight, independent custody, power loss and coordinated rollback |
 | [Counts](reference/tally.cjs) | SQL and JavaScript count choices. [Python](audit/recount.py) checks public totals and the decision. | Independent evidence for the electorate, inputs, keys and checkpoints. All implementations share assumptions. |
 | [Industry](INDUSTRY.md) | Two local providers check six-hour renewal slots. Covered file writes stop at 24-hour expiry while protected writes continue. | Independent infrastructure trials, trustworthy clocks, continuous enforcement and restart |
 | [Activation](docs/ACTIVATION.md) | Signed sample inventories and staged readiness checks | Real global coverage, representative access and legitimate approval. The 20%, 60% and 95% milestones never unlock the switch. |
@@ -23,6 +23,7 @@ Work independently on isolated reproductions, documentation and regression tests
 
 | Trigger | Human to involve |
 |---|---|
+| An unresolved edit blocks the cutoff | Distributed systems engineer and consent governance reviewers. Preserve the journal and record the cutoff. |
 | A withdrawn choice returns, counts disagree, or recovery changes an accepted result | Security engineer with distributed systems experience |
 | Duplicate identities, exposed choices, compromised keys or a suspected security incident | Identity or privacy specialist and the security response lead |
 | Your organization could independently test the [lease trial](INDUSTRY.md#first-contribution), a lease outlives expiry, or protected work stops | Person responsible for release approvals or compute scheduling, with a reliability engineer |
@@ -43,6 +44,7 @@ git rev-parse HEAD
 node scripts/verify.cjs
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
+node scripts/interruption.cjs
 python3 -B audit/test_recount.py
 ```
 

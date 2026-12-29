@@ -30,6 +30,8 @@ jobs:
         run: node scripts/rehearse.cjs
       - name: Rehearse restored consent and lease backups
         run: node scripts/recovery.cjs
+      - name: Interrupt withdrawals and expiry during local recovery
+        run: node scripts/interruption.cjs
       - name: Cross-check public totals with Python
         run: |
           python3 --version

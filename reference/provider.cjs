@@ -68,9 +68,9 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
         .run(result?.day ?? row.day, result?.tip ?? row.tip, next.seen, next.expires, next.lastSlot, next.state);
       const {allowed, event, state:status, expires} = next;
       return {allowed, event, state:status, expires};
-    });
+    }, {observed:now});
   }
-  return {check, close: () => db.close()};
+  return {check, close: state.close};
 }
 
 module.exports = {provider, leaseFields};

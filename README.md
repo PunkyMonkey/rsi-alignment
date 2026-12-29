@@ -48,12 +48,12 @@ The 95% target is a **stress test**. One provider controlling 8% could hold cove
 | Working local checks | Still needs independent proof |
 |---|---|
 | Signed credentials, encrypted preferences and withdrawal across competing edits | One real person per entitlement, private recovery and anonymity |
-| A separate witness rejects old consent and lease backups | Safe recovery after a crash or the loss of every current copy |
+| [Crash recovery](docs/RECOVERY.md) preserves a witnessed withdrawal and an expired lease across restarts | An unconfirmed edit at midnight, power loss and rollback of every copy |
 | SQL and JavaScript counts, a Python cross-check of public totals and eight distinct approval signatures | Independent counters, trustworthy keys and resistance to collusion |
 | Two local provider processes stop covered test tasks at lease expiry | Enforcement on real infrastructure with critical services protected |
 | Signed capacity inventories and tests for missing groups | Accurate global coverage, accessible participation and legitimate thresholds |
 
-The [shared rules](core/policy.cjs) keep counting and lease timing consistent across the phone demo and local trial. The two run separately. [Reproduce the rehearsal and inspect each limitation](REVIEW.md). The [first human review](REVIEW.md#recovery-handoff) covers interrupted withdrawals and lease recovery.
+The [shared rules](core/policy.cjs) keep counting and lease timing consistent across the phone demo and local trial. The two run separately. [Reproduce the rehearsal and inspect each limitation](REVIEW.md). The [next human decision](REVIEW.md#recovery-handoff) concerns a pending withdrawal at the daily cutoff.
 
 **[Open invitation to labs and compute providers](INDUSTRY.md)** — Can you stop a covered test rollout at lease expiry while a protected service keeps running? We welcome independent tests, alternative implementations and reports of failures.
 
@@ -130,6 +130,7 @@ Run the local rehearsal with Node.js 24 and cross-check the example totals with 
 node scripts/verify.cjs
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
+node scripts/interruption.cjs
 python3 -B audit/recount.py --example
 python3 -B audit/test_recount.py
 ```

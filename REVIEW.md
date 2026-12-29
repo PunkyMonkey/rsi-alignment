@@ -4,20 +4,19 @@
 
 ## Recovery handoff
 
-**Lead reviewer needed — a security engineer with distributed systems experience.** Ask a provider reliability engineer to review lease expiry and protected workloads. Decide what evidence would permit service to resume after an interrupted write. Keep the trial synthetic until the team can demonstrate safe recovery.
+**Decision needed before a larger trial.** A withdrawal interrupted *before* the witness accepts it can hold the whole registry across midnight. The next count requires the edit to finish. The next day’s edit requires the count to close. No one has approved a way to resolve that conflict.
 
-At [baseline fc4729b](https://github.com/PunkyMonkey/rsi-alignment/commit/fc4729b04c6bc8ce0aefcbfc8b563e49c69e6adf) both files used to check freshness could come from the same backup. The trial now uses a separate service called a **witness**. It remembers the latest version and signs each confirmation.
+| Owner | Decision or evidence requested |
+|---|---|
+| Distributed systems security engineer, lead | Reproduce the [midnight hold](tests/interruption.test.cjs). Design a way to isolate the affected request while preserving membership, every acknowledged withdrawal and all closed totals. |
+| Consent and governance reviewers | Decide how an unresolved request affects the cutoff, the denominator and the person’s receipt. Document the appeal process. Code cannot settle those rights. |
+| Provider reliability engineer | Repeat the [48-hour crash drill](docs/RECOVERY.md) with separate test operators, storage and clocks. Verify the last covered operation, original expiry and protected service continuity independently. |
 
-| Synthetic case | Observed before | Observed with a current witness |
-|---|---|---|
-| A member withdrew OFF. Both registry files returned to their previous state. | One withdrawn OFF counted again. | The registry refused history, edits and cutoff. Restoring the matching current files produced zero choices. |
-| A lease expired. Both provider files and the test clock returned to an earlier point. | The provider allowed covered work. | The provider issued no permission. The matching current files retained expiry. |
+**What changed since [3fd44e0](https://github.com/PunkyMonkey/rsi-alignment/commit/3fd44e03aa7850a093818c4c04ae37400f6a61c4).** Previously a lost reply after acceptance could stop the client indefinitely. With the exact local patch and a current signed witness, the client now completes that change automatically. In the local run the withdrawal survived two crashes and simultaneous retries. Both cutoffs counted zero choices. The lease stayed expired through hour 48. All 12 protected writes ran.
 
-**Reproduce** with `node scripts/recovery.cjs` and `node --test tests/witness.test.cjs`. The drill uses disposable files and starts a separate local process for witness requests. Tests interrupt a withdrawal and a lease expiry between commits. A separate outage test removes a provider witness while the registry stays available.
+**Stop and preserve evidence** if the journal is missing or damaged, the witness is unavailable or inconsistent, or an edit cannot be resolved before cutoff. Never reset a witness, drop a member or extend a deadline to restore service. One operator still controls the trial. Coordinated rollback and loss of all current evidence remain open.
 
-**What remains open.** The witness can be ahead of the client after a crash. Processing then stops, even if the device retries. The witness stores a fingerprint and cannot rebuild the missing data. Restoring the witness along with the client could make both agree on an old state. One operator still controls the host and keys.
-
-**Review decision.** Identify who retains independent recovery evidence and how to distinguish a lost acknowledgement from a lost write. Require a demonstration that recovery cannot restore withdrawn consent, extend a lease or cause a protected service outage. Record the exact revision and a recommendation to proceed, revise or stop. [Technical details](docs/VERIFICATION.md#recovery-witness)
+**Record one disposition** for the tested revision — proceed with another isolated trial, revise or stop. Include the steps, observed outcome, remaining assumptions and any objections. [Experiment log](docs/RECOVERY.md#experiment-log) · [Storage protocol](docs/VERIFICATION.md#recovery-witness)
 
 [Industry handoff](INDUSTRY.md) · [System overview](README.md#system-overview) · [Activation criteria](docs/ACTIVATION.md) · [Technical boundaries](docs/VERIFICATION.md#local-reference-implementation) · [Automated checks](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml)
 
@@ -32,11 +31,12 @@ python3 --version
 node scripts/verify.cjs
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
+node scripts/interruption.cjs
 python3 -B audit/recount.py --example
 python3 -B audit/test_recount.py
 ```
 
-The Node verifier includes the rehearsal and recovery drill. The separate rehearsal command prints its timeline. It creates fresh keys and temporary SQLite files, then removes the directory on normal exit. All times are simulated.
+The Node verifier includes the rehearsal, backup drill and crash drill. Running the three scripts separately prints their timelines. Each uses fresh keys and temporary SQLite files. All times are simulated.
 
 **Expected result.** Of 100 synthetic members, 12 of 20 active choices are OFF. A withdrawal one second before the next cutoff leaves 11 OFF out of 19 and breaks the pause streak. A delayed edit fails. Two provider processes receive signed trial approvals. The runner then withholds renewals. At hour 24, both covered file writes stop and both protected writes continue.
 
@@ -59,7 +59,7 @@ Start with the [shared trial policy](core/policy.cjs) and [expected examples](co
 | [Enrollment](reference/registry.cjs) | Six test issuer keys sign credentials. A holder must sign acceptance. A repeated tag or holder key cannot create a second record. | One person with two unrelated tags and keys can still enroll twice. No real identity proofing, liveness, accessible recovery or global deduplication. |
 | [Preference privacy](reference/private-state.cjs) | Each saved choice and retry digest is encrypted and tied to its row and revision. Withdrawal advances the revision. | The registry can decrypt. Stable identifiers and timing remain linkable. No protection against a compromised host, coordinated rollback of client and witness, coercion or a lost key. The browser demo saves fictional choices in plain text. |
 | [Consent and counts](tests/registry.test.cjs) | Two writer processes compete for one revision. A single SQLite transaction freezes each count. SQL and a separate row scan must agree. | Both counts trust one database, clock and codebase. No independent electorate, replicated agreement, private inclusion receipts or disaster recovery. |
-| [Recovery witness](reference/witness.cjs) | Each trial store has a separate signing key and version record. An outdated or unavailable witness blocks the affected operation. | Independent administration, accepted recovery evidence, outage tolerance and safe restart after an interrupted commit. |
+| [Recovery witness](reference/witness.cjs) | One pending patch can repair the exact accepted version after a client crash. Missing evidence blocks recovery. | Unresolved requests at cutoff, host failure, independent administration, outage tolerance and coordinated rollback. |
 | [Published totals](reference/tally.cjs) | The JavaScript and Python checks link daily totals to supplied checkpoints. A missing day or an issuer above 20% blocks authorization. | Independent checkpoint publication, detection of conflicting views and prevention of inference from small counts. |
 | [Signatures and mandates](reference/proofs.cjs) | Eight distinct signatures from a 12-seat roster. Human operator mandates expire by the end of 2045 UTC. Role, scope, time and revocation checks apply. | One fixture controls every key. Independent custody, persistent key revocation, software updates, institutional collusion and handover remain open. |
 | [Industry leases](reference/provider.cjs) | Provider-specific checks, six-hour slots, fixed 24-hour expiry and persisted state. OFF blocks renewal. Observed clock rollback stops the trial. | Real infrastructure, trustworthy time, continuous enforcement, bypass prevention, protected workloads and authorized restart. The exercise checks fixed file writes at discrete times. |

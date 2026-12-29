@@ -31,6 +31,12 @@ function privateState(key) {
     assert(/^[012][0-9a-f]{64}$/.test(data), 'invalid private state');
     return {choice: values[Number(data[0])], lastEdit:data.slice(1)};
   }
-  return {id, seal, open, clear: () => localKey.fill(0)};
+  // A pending retry can match a new validity window for the same intent.
+  // This local equality test never substitutes for verifying a fresh request.
+  function retryId(kind, fields) {
+    return createHmac('sha256',localKey)
+      .update(JSON.stringify(['rsi/trial/retry/v1',kind,...fields])).digest('hex');
+  }
+  return {id, seal, open, retryId, clear: () => localKey.fill(0)};
 }
 module.exports = {privateState};
