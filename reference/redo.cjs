@@ -11,6 +11,9 @@ const genesis = '0'.repeat(64);
 // Disjoint from the proposed edit. A hold records evidence only.
 const holdEvidence = (base,target) => digest(['trial-held-edit-v1',base,target]);
 const isEdit = retry => typeof retry === 'string' && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(retry);
+// Existing journals use a single keyed tag/serial digest for a revocation.
+const isRevocation = retry => typeof retry === 'string' && /^[a-f0-9]{64}$/.test(retry);
+const canHold = retry => isEdit(retry) || isRevocation(retry);
 
 function version(stream, publicKey, generation, state, evidence) {
   assert(natural(generation) && generation > 0, 'invalid generation');
@@ -20,7 +23,7 @@ function version(stream, publicKey, generation, state, evidence) {
 
 function successor(prior, state, patch, {retry,observed}) {
   assert(patch instanceof Uint8Array && patch.length <= LIMIT, 'invalid recovery patch');
-  assert(natural(observed) && (retry === '' || /^[0-9a-f]{64}$/.test(retry) || isEdit(retry)),
+  assert(natural(observed) && (retry === '' || canHold(retry)),
     'invalid recovery guard');
   const bytes = createHash('sha256').update(patch).digest('hex');
   const evidence = digest(['trial-redo-v1',prior.tip,bytes,retry,observed]);
@@ -51,7 +54,7 @@ function journal(file, create) {
       candidate(prior) {
         const row = get.get();
         if (!row) return null;
-        const held = isEdit(row.retry) && prior.evidence === holdEvidence(row.base,row.target);
+        const held = canHold(row.retry) && prior.evidence === holdEvidence(row.base,row.target);
         if (row.target === prior.tip || held) {
           // A previous process committed the client but exited before cleanup.
           // Only a fresh signature on the current version allows removal.
@@ -75,4 +78,4 @@ function journal(file, create) {
   }
 }
 
-module.exports = {genesis, version, journal, holdEvidence, isEdit};
+module.exports = {genesis, version, journal, holdEvidence, isEdit, isRevocation, canHold};

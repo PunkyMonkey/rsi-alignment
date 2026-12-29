@@ -4,10 +4,24 @@
 const assert = require('node:assert/strict');
 const {DAY, natural, token, digest, checkSignature, decodeHolder} = require('./proofs.cjs');
 const {openDatabase} = require('./database.cjs');
+const {isRevocation} = require('./redo.cjs');
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
 const {REVIEW} = require('../core/policy.cjs');
 const {privateState} = require('./private-state.cjs');
+
+// Private evidence only. No public fingerprint or lease can use these rows.
+const reviewSchema = `
+  CREATE TABLE IF NOT EXISTS held_revocations (
+    target TEXT PRIMARY KEY, base TEXT NOT NULL, generation INTEGER NOT NULL,
+    state TEXT NOT NULL, patch BLOB NOT NULL, scope TEXT NOT NULL, observed INTEGER NOT NULL,
+    openedDay INTEGER NOT NULL, resolvedDay INTEGER
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS pending_revocations ON held_revocations(scope) WHERE resolvedDay IS NULL;
+  CREATE TABLE IF NOT EXISTS withheld_days (
+    day INTEGER PRIMARY KEY, known TEXT NOT NULL, uncertain TEXT NOT NULL
+  ) STRICT;
+`;
 
 const schema = `
   CREATE TABLE clock (id INTEGER PRIMARY KEY CHECK(id=1), seen INTEGER, day INTEGER, tip TEXT, keyId TEXT) STRICT;
@@ -30,30 +44,49 @@ const schema = `
   CREATE TRIGGER fixed_delete BEFORE DELETE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
 `;
 
-// An unaccepted edit has no vote. Retain its sealed bytes without applying
-// them. Every value here must be reconstructible after a second crash.
-function holdEdit(db,prior,pending) {
-  const [scope,intent] = pending.retry.split('.');
-  assert(pending.observed === 0, 'unexpected edit time guard');
-  db.prepare(`INSERT INTO held_edits(target,base,generation,state,patch,scope,intent,openedDay)
-    VALUES(?,?,?,?,?,?,?,(SELECT day FROM clock WHERE id=1))`)
-    .run(pending.next.tip,prior.tip,prior.generation,pending.state,pending.patch,scope,intent);
-}
-
 function registry(path, trust, secret, createAt, witness) {
   const box = privateState(secret);
+  const credentialScope = row => box.retryId('revoke',[row.tag,row.serial]);
+
+  // A hold must be recoverable byte for byte, even if its reply is lost.
+  function holdEdit(db,prior,pending) {
+    const {retry,observed} = pending;
+    const evidence = [pending.next.tip,prior.tip,prior.generation,pending.state,pending.patch];
+    const {day,seen} = clock();
+    if (!isRevocation(retry)) {
+      assert(observed === 0, 'unexpected edit time guard');
+      db.prepare(`INSERT INTO held_edits(target,base,generation,state,patch,scope,intent,openedDay)
+        VALUES(?,?,?,?,?,?,?,?)`).run(...evidence,...retry.split('.'),day);
+      return;
+    }
+    const members = db.prepare('SELECT tag,serial,revoked FROM members').iterate();
+    const member = members.find(row => credentialScope(row) === retry);
+    assert(member && !member.revoked, 'unmatched revocation evidence');
+    // Legacy revocations carried a zero guard. Never invent a timestamp.
+    if (observed) {
+      assert(observed >= seen && Math.floor(observed / DAY) === day, 'revocation time');
+      db.prepare('UPDATE clock SET seen=?').run(observed);
+    }
+    db.prepare(`INSERT INTO held_revocations(target,base,generation,state,patch,scope,observed,openedDay)
+      VALUES(?,?,?,?,?,?,?,?)`).run(...evidence,retry,observed,day);
+  }
+
   const state = openDatabase(path, createAt !== undefined, [
     'SELECT * FROM clock ORDER BY id',
     'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
     'SELECT * FROM totals ORDER BY day',
     'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target'
-  ], witness, holdEdit);
+  ], witness, holdEdit, [
+    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,observed,openedDay,resolvedDay FROM held_revocations ORDER BY target',
+    'SELECT * FROM withheld_days ORDER BY day'
+  ]);
   const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
   const find = tag => db.prepare('SELECT * FROM members WHERE tag=?').get(tag);
   if (createAt !== undefined) state.initialize(() => {
     assert(natural(createAt), 'clock');
     db.exec(schema);
+    db.exec(reviewSchema);
     db.prepare('INSERT INTO clock VALUES(1,?,?,?,?)').run(createAt, Math.floor(createAt / DAY), GENESIS, box.id);
   });
 
@@ -61,6 +94,14 @@ function registry(path, trust, secret, createAt, witness) {
     state.close();
     box.clear();
     throw new Error('wrong registry key');
+  }
+  if (createAt === undefined) {
+    try { db.exec(reviewSchema); }
+    catch (error) {
+      state.close();
+      box.clear();
+      throw error;
+    }
   }
   db.function('readChoice', {directOnly:true}, (tag,holder,issuer,serial,validUntil,revoked,revision,sealed) =>
     box.open({tag,holder,issuer,serial,validUntil,revoked,revision,sealed}).choice);
@@ -75,7 +116,7 @@ function registry(path, trust, secret, createAt, witness) {
     return next.revision;
   }
 
-  function change(now, apply, retry) {
+  function change(now, apply, retry, observed = 0) {
     return state.write(() => {
       const c = clock();
       assert(natural(now) && now >= c.seen, 'clock rollback');
@@ -83,7 +124,13 @@ function registry(path, trust, secret, createAt, witness) {
       const result = apply();
       db.prepare('UPDATE clock SET seen=?').run(now);
       return result;
-    }, {retry});
+    }, {retry,observed});
+  }
+
+  function requireClear(row) {
+    const held = db.prepare('SELECT 1 FROM held_revocations WHERE scope=? AND resolvedDay IS NULL LIMIT 1')
+      .get(credentialScope(row));
+    assert(!held, 'pending revocation requires signed retry');
   }
 
   // Independent issuers must supply the same synthetic tag for the same
@@ -106,6 +153,7 @@ function registry(path, trust, secret, createAt, witness) {
       }
       assert(!old.revoked && old.issuer === source && old.holder === key &&
         serial === old.serial + 1 && until > old.validUntil, 'duplicate or invalid renewal');
+      requireClear(old);
       const {choice} = box.open(old);
       return replace(old, {serial, validUntil:until}, old.validUntil > now ? choice : null);
     });
@@ -123,6 +171,7 @@ function registry(path, trust, secret, createAt, witness) {
       assert(row && !row.revoked && row.validUntil > now, 'inactive credential');
       trust.active('issuer', row.issuer, now);
       checkSignature(decodeHolder(row.holder), 'edit', fields, proof);
+      if (action !== 'WITHDRAW') requireClear(row);
       const id = digest(fields);
       if (box.open(row).lastEdit === id) return row.revision; // lost acknowledgement
       assert(revision === row.revision, 'stale revision');
@@ -166,6 +215,7 @@ function registry(path, trust, secret, createAt, witness) {
   }
 
   function revoke(fields, proof, now) {
+    const scope = box.retryId('revoke',fields);
     return change(now, () => {
       const [tag, serial] = fields;
       assert(fields.length === 2 && token(tag) && natural(serial), 'revocation');
@@ -173,16 +223,61 @@ function registry(path, trust, secret, createAt, witness) {
       const row = find(tag);
       assert(row && !row.revoked && row.issuer === issuer && row.serial === serial, 'unknown or stale credential');
       box.open(row);
+      db.prepare(`UPDATE held_revocations SET resolvedDay=(SELECT day FROM clock)
+        WHERE scope=? AND resolvedDay IS NULL`).run(scope);
       replace(row, {revoked:1}, null);
-    }, box.retryId('revoke',fields));
+    }, scope, now);
+  }
+
+  function withheld(day) {
+    const error = new Error(`UTC day ${day} closed privately. Tally withheld for unresolved eligibility. Independent review required.`);
+    error.code = 'ERR_CUTOFF_WITHHELD';
+    error.day = day;
+    throw error;
   }
 
   function closeDay(now) {
-    return state.write(() => {
+    const result = state.write(() => {
       const c = clock();
       const day = c.day + 1;
-      assert(natural(now) && now >= c.seen && Math.floor(now / DAY) === day, 'cutoff');
+      assert(natural(now) && now >= c.seen, 'cutoff');
+      // A lost acknowledgement must give the operator the same handoff.
+      if (Math.floor(now / DAY) === c.day &&
+          db.prepare('SELECT 1 FROM withheld_days WHERE day=?').get(c.day)) withheld(c.day);
+      assert(Math.floor(now / DAY) === day, 'cutoff');
       const cutoff = day * DAY;
+      const pending = new Set(db.prepare('SELECT scope FROM held_revocations WHERE resolvedDay IS NULL')
+        .all().map(r => r.scope));
+      const uncertain = [];
+      const seen = new Map();
+      const tally = {eligible: 0, cast: 0, off: 0, largest: 0};
+      for (const row of db.prepare('SELECT * FROM members ORDER BY tag').iterate()) {
+        const {choice} = box.open(row);
+        if (row.revoked || row.validUntil <= cutoff) continue;
+        const scope = pending.size ? credentialScope(row) : null;
+        if (scope && pending.has(scope)) {
+          // Preserve the sealed revision without copying tags or holder keys.
+          uncertain.push({scope,revision:row.revision,sealed:Buffer.from(row.sealed).toString('hex')});
+          continue;
+        }
+        trust.active('issuer', row.issuer, now);
+        const n = (seen.get(row.issuer) ?? 0) + 1;
+        seen.set(row.issuer, n);
+        tally.largest = Math.max(tally.largest, n);
+        tally.eligible++;
+        if (choice !== null) tally.cast++;
+        if (choice === 'OFF') tally.off++;
+      }
+      // An issuer signs a tag and serial, not an effective date. A later
+      // retry cannot resolve a past cutoff. Keep the uncontested figures
+      // and sealed exceptions private until independent review can bridge
+      // the gap. Subsequent days cannot skip a link in the public chain.
+      if (uncertain.length || db.prepare('SELECT 1 FROM withheld_days LIMIT 1').get()) {
+        const known = JSON.stringify({...tally, issuers:[...seen]});
+        db.prepare('INSERT INTO withheld_days VALUES(?,?,?)').run(day,known,JSON.stringify(uncertain));
+        db.prepare('UPDATE clock SET seen=?, day=?').run(now,day);
+        return null;
+      }
       // Compare SQL aggregates with a separate row scan of the same transaction.
       const sql = db.prepare(`WITH current AS (
         SELECT issuer, readChoice(tag,holder,issuer,serial,validUntil,revoked,revision,sealed) AS choice
@@ -192,19 +287,6 @@ function registry(path, trust, secret, createAt, witness) {
         FROM current GROUP BY issuer)
         SELECT COALESCE(SUM(n),0) eligible, COALESCE(SUM(votes),0) cast,
         COALESCE(SUM(pauses),0) off, COALESCE(MAX(n),0) largest FROM groups`).get(cutoff);
-      const seen = new Map();
-      const tally = {eligible: 0, cast: 0, off: 0, largest: 0};
-      for (const row of db.prepare('SELECT * FROM members').iterate()) {
-        const {choice} = box.open(row);
-        if (row.revoked || row.validUntil <= cutoff) continue;
-        trust.active('issuer', row.issuer, now);
-        const n = (seen.get(row.issuer) ?? 0) + 1;
-        seen.set(row.issuer, n);
-        tally.largest = Math.max(tally.largest, n);
-        tally.eligible++;
-        if (choice !== null) tally.cast++;
-        if (choice === 'OFF') tally.off++;
-      }
       assert.deepEqual(tally, {...sql}, 'counter disagreement');
       const row = {day, ...tally, previous: c.tip};
       row.tip = fingerprint(row);
@@ -213,10 +295,25 @@ function registry(path, trust, secret, createAt, witness) {
       db.prepare('UPDATE clock SET seen=?, day=?, tip=?').run(now, day, row.tip);
       return row;
     });
+    // Report the gap only after the private clock and evidence are durable.
+    // Rolling this transaction back would deadlock every next-day withdrawal.
+    if (!result) withheld(Math.floor(now / DAY));
+    return result;
   }
 
-  return {enroll, edit, withdrawalStatus, revoke, closeDay,
-    history: () => state.read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
+  function history() {
+    return state.read(() => {
+      const rows = db.prepare('SELECT * FROM totals ORDER BY day').all();
+      // Preserve the initial signed-retry warning without hiding any closed days.
+      if (!rows.length && !db.prepare('SELECT 1 FROM withheld_days LIMIT 1').get()) {
+        const pending = db.prepare('SELECT 1 FROM held_revocations WHERE resolvedDay IS NULL LIMIT 1').get();
+        assert(!pending, 'pending revocation requires signed retry');
+      }
+      return rows.map(r => ({...r}));
+    });
+  }
+
+  return {enroll, edit, withdrawalStatus, revoke, closeDay, history,
     close() { state.close(); box.clear(); }};
 }
 module.exports = {registry};

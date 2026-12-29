@@ -5,11 +5,11 @@ const { openSync, closeSync, statSync } = require('node:fs');
 const assert = require('node:assert/strict');
 
 const {connect, WitnessMismatch} = require('./witness.cjs');
-const {genesis, version, journal, holdEvidence, isEdit} = require('./redo.cjs');
+const {genesis, version, journal, holdEvidence, isEdit, canHold} = require('./redo.cjs');
 
 // Synthetic, single-host storage. The local pair commits together. The redo
 // slot must survive a rollback of that pair. The witness holds only digests.
-function openDatabase(path, create, queries, witness, holdEdit) {
+function openDatabase(path, create, queries, witness, holdEdit, extensions = []) {
   const confirm = connect(witness);
   const {stream, publicKey} = witness;
   const checkpoint = path + '.checkpoint.sqlite';
@@ -42,6 +42,10 @@ function openDatabase(path, create, queries, witness, holdEdit) {
     for (const sql of queries) {
       hash.update(sql + '\n');
       for (const row of db.prepare(sql).iterate()) hash.update(JSON.stringify(row) + '\n');
+    }
+    // An empty extension must preserve existing checkpoints and pending patches.
+    for (const sql of extensions) {
+      for (const row of db.prepare(sql).iterate()) hash.update(sql + '\n' + JSON.stringify(row) + '\n');
     }
     return hash.digest('hex');
   }
@@ -116,16 +120,18 @@ function openDatabase(path, create, queries, witness, holdEdit) {
       db.exec('BEGIN IMMEDIATE');
       const prior = checkedBase();
       const pending = slot.candidate(prior);
-      const edit = holdEdit && isEdit(pending?.retry);
+      const recoverable = holdEdit && canHold(pending?.retry);
       if (!matches(prior)) {
         if (!pending?.next) throw new WitnessMismatch();
         if (matches(pending.next)) finish(pending);
-        else if (edit) hold(prior,pending,false);
+        else if (recoverable) hold(prior,pending,false);
         else throw new WitnessMismatch();
         continue;
       }
-      if (edit) {
-        if (!write) return {prior, outstanding:pending.retry};
+      if (recoverable) {
+        // Holder status can be read directly. Fence an uncertain credential
+        // before serving the registry so a delayed proposal cannot win later.
+        if (!write && isEdit(pending.retry)) return {prior, outstanding:pending.retry};
         try { hold(prior,pending,true); }
         catch (error) {
           // A delayed original may have won after the predecessor check.
