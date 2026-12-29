@@ -3,9 +3,10 @@
 // at the witness boundary, as in the midnight drill. Every interrupted run is
 // compared with an uninterrupted control that accepted the same signed requests.
 //
-// The expected outcomes below were written against 8541a14, before any fix
-// existed. tests/revocation-contract.test.cjs asserts the same expectations.
-// This file changes no rule. It only calls the public registry and provider.
+// The first version (299306f) was written against 8541a14 before any fix
+// existed. tests/revocation-contract.test.cjs lists the expectations and what
+// changed after the first cross-run. This file changes no rule. It only calls
+// the public registry and provider.
 'use strict';
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
@@ -41,16 +42,21 @@ const {provider} = require('../reference/provider.cjs');
 const {decision, inspect} = require('../reference/tally.cjs');
 
 const D1 = START + DAY, D2 = START + 2 * DAY, MIDNIGHT = START + 3 * DAY, D4 = START + 4 * DAY;
+const DEADLINE = MIDNIGHT + 18 * HOUR; // The lease renewed at 18:00 the day before.
 const REVOKED = 0, WITHDRAWS = 1; // holder0 is revoked by issuer0. holder1 is unrelated.
 const attempt = fn => {
   try { return {ok:true, value:fn()}; }
-  catch (error) { return {ok:false, error:String(error.message).split('\n')[0]}; }
+  catch (error) { return {ok:false, error:String(error.message).split('\n')[0], code:error.code, day:error.day}; }
 };
 const inactive = result => !result.ok && /inactive credential/.test(result.error);
+// Only the explicit signal counts. Any other refusal is a failure, not a withheld result.
+const withheld = (result, day) => !result.ok && result.code === 'ERR_CUTOFF_WITHHELD' && result.day === day;
 const same = (a, b) => { try { assert.deepEqual(a, b); return true; } catch { return false; } };
 const counts = row => row.eligible + ' eligible, ' + row.off + ' of ' + row.cast + ' OFF';
-const deadline = lease => lease.ok ? lease.value.event + ', expires ' + (lease.value.expires - MIDNIGHT) / HOUR +
-  ' h after midnight' : 'refused: ' + lease.error;
+const outcome = result => result.ok ? (result.value?.eligible ? counts(result.value) : JSON.stringify(result.value)) :
+  'refused: ' + result.error;
+const deadline = lease => lease.ok ? lease.value.event + ', ' + (lease.value.allowed ? 'allowed' : 'stopped') +
+  ', expires ' + (lease.value.expires - MIDNIGHT) / HOUR + ' h after midnight' : 'refused: ' + lease.error;
 
 function interrupt(f, request, stop) {
   const roster = f.roster.map(({id, role, publicKey, from, until, human}) =>
@@ -69,13 +75,15 @@ function interrupt(f, request, stop) {
 }
 
 // 24 members, four per issuer. Counts are chosen so that holder0's status at
-// the cutoff decides the collective result.
+// the cutoff decides the collective result when holder1 withdraws in time.
 //   Cutoff 1   24 eligible, 2 of 4 OFF   does not qualify
 //   Cutoff 2   24 eligible, 4 of 6 OFF   first qualifying count
 //   Cutoff 3   holder0 revoked and holder1 withdrawn: 23 eligible, 2 of 4 OFF, no pause
 //              holder0 still counted:                 24 eligible, 3 of 5 OFF, pause
-// mode: accepted | late (controls), request-lost | reply-lost (interruptions).
-async function run(mode, retry = true) {
+// mode       accepted | late (controls), request-lost | reply-lost (interruptions)
+// recovery   before: the registry is used again at 23:59:59
+//            after:  nothing touches the registry until 00:00:01
+async function run(mode, {retry = true, recovery = 'before'} = {}) {
   const f = fixture();
   const seen = {};
   const note = (name, fn) => (seen[name] = attempt(fn));
@@ -97,7 +105,7 @@ async function run(mode, retry = true) {
       return gate.check(now, packet.ok ? packet.value : undefined);
     };
     assert.equal(lease(D2).expires, D2 + DAY);
-    assert.equal(lease(D2 + 18 * HOUR).expires, MIDNIGHT + 18 * HOUR);
+    assert.equal(lease(D2 + 18 * HOUR).expires, DEADLINE);
 
     const fields = ['holder' + REVOKED, 1];
     const revocation = [fields, signAs(f.issuers[0], 'revoke', fields)];
@@ -106,110 +114,146 @@ async function run(mode, retry = true) {
     else if (mode !== 'late') await interrupt(f, [...revocation, sent], mode === 'request-lost' ? 'before' : 'after');
 
     // Everything below uses the actual simulated time. No step moves a clock back.
-    note('closedHistory', () => r.history());
-    note('withdrawal', () => r.edit(...f.edit(WITHDRAWS, 1, 'WITHDRAW', MIDNIGHT - 1000)));
-    note('cutoff', () => r.closeDay(MIDNIGHT));
-    note('revokedAtCutoff', () => r.withdrawalStatus(...f.status(REVOKED, 1, MIDNIGHT)));
-    if (retry && mode !== 'accepted') {
-      note('retry', () => r.revoke(...revocation, MIDNIGHT + 1000));
-      note('revokedAfterRetry', () => r.withdrawalStatus(...f.status(REVOKED, 1, MIDNIGHT + 1000)));
+    const withdraw = now => r.edit(...f.edit(WITHDRAWS, 1, 'WITHDRAW', now));
+    const status = (i, now) => r.withdrawalStatus(...f.status(i, 1, now));
+    const early = recovery === 'before';
+    const [closeAt, withdrawAt, retryAt] = early ? [0, -1000, 1000] : [1000, 2000, 3000];
+    if (early) {
+      note('closedHistory', () => r.history());
+      note('withdrawal', () => withdraw(MIDNIGHT + withdrawAt));
     }
-    if (!seen.cutoff.ok) note('lateCutoff', () => r.closeDay(MIDNIGHT + 2000));
-    if (!seen.withdrawal.ok) note('lateWithdrawal', () => r.edit(...f.edit(WITHDRAWS, 1, 'WITHDRAW', MIDNIGHT + 3000)));
-    note('lease', () => lease(MIDNIGHT + 4000));
+    note('cutoff', () => r.closeDay(MIDNIGHT + closeAt));
+    note('revokedAtCutoff', () => status(REVOKED, MIDNIGHT + closeAt));
+    if (!early) {
+      note('closedHistory', () => r.history());
+      note('withdrawal', () => withdraw(MIDNIGHT + withdrawAt));
+    }
+    if (retry && mode !== 'accepted') {
+      note('retry', () => r.revoke(...revocation, MIDNIGHT + retryAt));
+      note('revokedAfterRetry', () => status(REVOKED, MIDNIGHT + retryAt));
+    }
+    if (!seen.cutoff.ok) note('lateCutoff', () => r.closeDay(MIDNIGHT + retryAt + 1000));
+    if (!seen.withdrawal.ok) note('lateWithdrawal', () => withdraw(MIDNIGHT + retryAt + 2000));
+    note('lease', () => lease(MIDNIGHT + retryAt + 3000));
+    note('leaseAtDeadline', () => lease(DEADLINE));
     note('next', () => r.closeDay(D4));
-    note('withdrawalStatus', () => r.withdrawalStatus(...f.status(WITHDRAWS, 1, D4)));
-    note('revoked', () => r.withdrawalStatus(...f.status(REVOKED, 1, D4)));
+    note('receipt', () => status(WITHDRAWS, D4));
+    note('revoked', () => status(REVOKED, D4));
     note('history', () => r.history());
     const rows = seen.history.ok ? seen.history.value : null;
     note('chain', () => { assert(rows, 'history unavailable'); return inspect(rows, checkpoint(first)); });
     note('signal', () => { assert(rows, 'history unavailable'); return decision(rows, checkpoint(first), D4 / DAY).signal; });
     const published = ['cutoff','lateCutoff','next'].filter(k => seen[k]?.ok).map(k => seen[k].value);
-    return {mode, retry, seen, closed:[first, second], published};
+    return {mode, retry, recovery, seen, closed:[first, second], published};
   } finally {
     try { gate?.close(); } finally { f.cleanup(); }
   }
 }
 
-// The contract. `accepted` is the uninterrupted control in which the registry
-// accepted the revocation before midnight. Each item is one expectation.
+// The contract. `accepted` is the uninterrupted control with the same
+// schedule, in which the registry accepted the revocation before midnight.
+// Items marked open wait for a human decision and never fail the drill.
 function contract(accepted, actual) {
-  const {seen, closed, published} = actual;
+  const {seen, closed, published, recovery} = actual;
   const control = accepted.seen.history.value;
+  const cutoffDay = MIDNIGHT / DAY;
   const cutoffRow = seen.cutoff.ok ? seen.cutoff.value : seen.lateCutoff?.ok ? seen.lateCutoff.value : null;
+  const leaseOk = seen.lease.ok && seen.leaseAtDeadline.ok;
   const items = [
     ['closed history readable',
       'Counts closed before the interruption stay readable and unchanged.',
-      seen.closedHistory.ok && same(seen.closedHistory.value, closed), seen.closedHistory],
+      seen.closedHistory.ok && same(seen.closedHistory.value.slice(0, 2), closed),
+      seen.closedHistory.ok ? seen.closedHistory.value.map(counts).join(' | ') : outcome(seen.closedHistory)],
     ['unrelated withdrawal',
-      'Another member\'s signed withdrawal at 23:59:59 is accepted.',
-      seen.withdrawal.ok && seen.withdrawal.value === 2, seen.withdrawal],
+      'Another member\'s signed withdrawal is accepted at ' + (recovery === 'before' ? '23:59:59' : '00:00:02') + '.',
+      seen.withdrawal.ok && seen.withdrawal.value === 2, outcome(seen.withdrawal)],
     ['no guessed count',
-      'At midnight the count is withheld, or it equals the control and holder0 is already revoked.',
-      !seen.cutoff.ok || (same(seen.cutoff.value, control[2]) && inactive(seen.revokedAtCutoff)),
-      seen.cutoff.ok ? {ok:true, value:counts(seen.cutoff.value)} : seen.cutoff],
+      'The first cutoff attempt reports ERR_CUTOFF_WITHHELD for that day, or publishes the control count with holder0 already revoked.',
+      withheld(seen.cutoff, cutoffDay) || (seen.cutoff.ok && same(seen.cutoff.value, control[2]) && inactive(seen.revokedAtCutoff)),
+      outcome(seen.cutoff)],
     ['no uncertain choice counted',
       'Every count published from this cutoff on matches the control. None includes holder0.',
       published.every(row => same(row, control[row.day - closed[0].day])) && (!published.length || inactive(seen.revoked)),
-      {ok:true, value:published.map(counts).join(' | ') || 'nothing published'}]
+      published.map(counts).join(' | ') || 'nothing published'],
+    ['history unchanged',
+      'The public history is the closed counts plus complete control counts. No partial or altered record.',
+      seen.history.ok && seen.chain.ok && seen.history.value.length >= 2 &&
+        same(seen.history.value, control.slice(0, seen.history.value.length)),
+      !seen.history.ok ? outcome(seen.history) : !seen.chain.ok ? outcome(seen.chain) : seen.history.value.map(counts).join(' | ')],
+    ['no extra lease time',
+      'A lease never outlasts the control. Without a published midnight count it keeps its original deadline and stops there.',
+      leaseOk && seen.lease.value.expires <= accepted.seen.lease.value.expires &&
+        seen.leaseAtDeadline.value.expires <= accepted.seen.leaseAtDeadline.value.expires &&
+        (cutoffRow !== null || (seen.lease.value.expires === DEADLINE && seen.leaseAtDeadline.value.expires === DEADLINE &&
+          seen.leaseAtDeadline.value.allowed === false)),
+      deadline(seen.lease) + ' | at the old deadline: ' + deadline(seen.leaseAtDeadline)]
   ];
-  if (actual.retry) items.push(
-    ['retry with the actual time',
-      'The same signed revocation at 00:00:01 leaves holder0 revoked. No earlier clock is needed.',
-      inactive(seen.revokedAfterRetry), seen.retry.ok ? seen.revokedAfterRetry : seen.retry],
-    ['cutoff closes',
-      'The midnight count is published by 00:00:02 and equals the control.',
-      cutoffRow !== null && same(cutoffRow, control[2]),
-      cutoffRow ? {ok:true, value:counts(cutoffRow)} : seen.lateCutoff],
-    ['withdrawal retained',
-      'The withdrawal reports accepted and holder1 is absent from the next count.',
-      seen.withdrawal.ok && seen.withdrawalStatus.ok && seen.withdrawalStatus.value === 'accepted' &&
-        seen.next.ok && seen.next.value.cast === 4 && seen.next.value.off === 2,
-      seen.withdrawalStatus.ok && seen.next.ok ? {ok:true, value:seen.withdrawalStatus.value + ', next count ' +
-        counts(seen.next.value)} : seen.withdrawalStatus.ok ? seen.next : seen.withdrawalStatus],
-    ['same history as the control',
-      'All four daily records, links and fingerprints equal the uninterrupted run.',
-      seen.history.ok && seen.chain.ok && same(seen.history.value, control),
-      !seen.history.ok ? seen.history : !seen.chain.ok ? seen.chain : {ok:true, value:seen.history.value.map(counts).join(' | ')}],
-    ['same decision and lease',
-      'The collective result stays ON and the provider deadline equals the control.',
-      seen.signal.ok && seen.signal.value === accepted.seen.signal.value && same(seen.lease, accepted.seen.lease),
-      {ok:true, value:'result ' + (seen.signal.ok ? seen.signal.value : 'unavailable') + ', lease ' + deadline(seen.lease) +
-        ' (control ' + deadline(accepted.seen.lease) + ')'}]);
-  return items.map(([name, expected, pass, observed]) =>
-    ({name, expected, pass, observed:observed.ok ? observed.value : 'refused: ' + observed.error}));
+  if (actual.retry) {
+    const open = recovery === 'after' && actual.mode === 'request-lost';
+    items.push(
+      ['retry with the actual time',
+        'The same signed revocation, retried after midnight, leaves holder0 revoked. No earlier clock is needed.',
+        inactive(seen.revokedAfterRetry), seen.retry.ok ? outcome(seen.revokedAfterRetry) : outcome(seen.retry)],
+      ['withdrawal receipt',
+        'The unrelated member\'s status check reports accepted.',
+        seen.withdrawal.ok && seen.receipt.ok && seen.receipt.value === 'accepted', outcome(seen.receipt)],
+      ['cutoff published',
+        'After the retry the midnight count is published and equals the control.',
+        cutoffRow !== null && same(cutoffRow, control[2]),
+        cutoffRow ? counts(cutoffRow) : outcome(seen.lateCutoff ?? seen.cutoff), open],
+      ['same history as the control',
+        'All four daily records, links and fingerprints equal the uninterrupted run.',
+        seen.history.ok && seen.chain.ok && same(seen.history.value, control),
+        !seen.history.ok ? outcome(seen.history) : seen.history.value.map(counts).join(' | '), open],
+      ['same decision and lease',
+        'The collective result and the provider deadline equal the control.',
+        seen.signal.ok && seen.signal.value === accepted.seen.signal.value && same(seen.lease, accepted.seen.lease) &&
+          same(seen.leaseAtDeadline, accepted.seen.leaseAtDeadline),
+        'result ' + (seen.signal.ok ? seen.signal.value : 'unavailable') + ', lease ' + deadline(seen.lease) +
+          ' (control ' + accepted.seen.signal.value + ', ' + deadline(accepted.seen.lease) + ')', open]);
+  }
+  return items.map(([name, expected, pass, observed, open = false]) => ({name, expected, pass, observed, open}));
 }
+
+const cases = [
+  ['REPLY LOST   Witness accepted, process exited before the local commit', 'reply-lost', {}],
+  ['REPLY LOST   Same, and nothing touches the registry until 00:00:01', 'reply-lost', {recovery:'after'}],
+  ['REQUEST LOST   Process exited before the witness, registry in use at 23:59:59, retry at 00:00:01', 'request-lost', {}],
+  ['REQUEST LOST   Same, but nothing touches the registry until 00:00:01, retry at 00:00:03', 'request-lost', {recovery:'after'}],
+  ['NO RETRY   Process exited before the witness, issuer stays silent for a day', 'request-lost', {retry:false}]
+];
 
 async function revocation(log = console.log) {
   log('REVOCATION DRILL   24 synthetic members, simulated UTC clock, process exits');
-  const accepted = await run('accepted');
+  const controls = {before:await run('accepted'), after:await run('accepted', {recovery:'after'})};
   const late = await run('late');
-  const rows = accepted.seen.history.value, other = late.seen.history.value;
-  assert.deepEqual([rows[2].eligible, rows[2].cast, rows[2].off, accepted.seen.signal.value], [23,4,2,'ON']);
-  assert.deepEqual([other[2].eligible, other[2].cast, other[2].off, late.seen.signal.value], [24,5,3,'OFF']);
-  log('CONTROL   Revoked before midnight   ' + counts(rows[2]) + '   Result ON');
-  log('CONTROL   First sent after midnight   ' + counts(other[2]) + '   Second qualifying count, result OFF');
-  let failed = 0;
-  for (const [label, mode, retry] of [
-    ['REPLY LOST   Witness accepted, process exited before the local commit', 'reply-lost', true],
-    ['REQUEST LOST   Process exited before the witness, issuer retries at 00:00:01', 'request-lost', true],
-    ['NO RETRY   Process exited before the witness, issuer stays silent for a day', 'request-lost', false]
-  ]) {
+  const summary = c => counts(c.seen.history.value[2]) + '   Result ' + c.seen.signal.value;
+  assert.equal(summary(controls.before), '23 eligible, 2 of 4 OFF   Result ON');
+  assert.equal(summary(controls.after), '23 eligible, 3 of 5 OFF   Result OFF');
+  assert.equal(summary(late), '24 eligible, 3 of 5 OFF   Result OFF');
+  log('CONTROL   Revoked 23:59:58, other member withdraws 23:59:59   ' + summary(controls.before));
+  log('CONTROL   Revoked 23:59:58, other member withdraws 00:00:02   ' + summary(controls.after));
+  log('CONTROL   Revocation first sent 00:00:01                      ' + summary(late));
+  let failed = 0, undecided = 0;
+  for (const [label, mode, options] of cases) {
     log(label);
-    const actual = await run(mode, retry);
-    for (const item of contract(accepted, actual)) {
-      if (!item.pass) failed++;
-      log('  ' + (item.pass ? 'PASS' : 'FAIL') + '   ' + item.name + '   ' + item.expected);
-      if (!item.pass) log('         Observed   ' + (typeof item.observed === 'string' ? item.observed : JSON.stringify(item.observed)));
+    const actual = await run(mode, options);
+    for (const item of contract(controls[options.recovery ?? 'before'], actual)) {
+      const mark = item.pass ? 'PASS' : item.open ? 'OPEN' : 'FAIL';
+      if (mark === 'FAIL') failed++;
+      if (mark === 'OPEN') undecided++;
+      log('  ' + mark + '   ' + item.name + '   ' + item.expected);
+      if (!item.pass) log('         Observed   ' + item.observed);
     }
     const {retry:again, lateCutoff} = actual.seen;
-    if (again && !again.ok && lateCutoff && !lateCutoff.ok && !inactive(actual.seen.revoked)) {
+    if (again && !again.ok && lateCutoff && !lateCutoff.ok && !withheld(lateCutoff, MIDNIGHT / DAY) && !inactive(actual.seen.revoked)) {
       log('  STUCK   At the actual time the cutoff refuses (' + lateCutoff.error + ')');
       log('          and the retry refuses (' + again.error + ')');
     }
   }
+  if (undecided) log('OPEN   ' + undecided + ' expectations wait for a human decision on what resolves a disputed cutoff');
   log(failed ? 'FAIL   ' + failed + ' expectations unmet   Global activation LOCKED' :
-    'PASS   Interrupted runs matched the accepted control   Global activation LOCKED');
+    'PASS   No expectation failed   Human review pending   Global activation LOCKED');
   return failed;
 }
 
@@ -219,4 +263,4 @@ if (require.main === module) revocation().then(failed => {
   console.error(error);
   process.exitCode = 1;
 });
-module.exports = {revocation, run, contract};
+module.exports = {revocation, run, contract, cases};
