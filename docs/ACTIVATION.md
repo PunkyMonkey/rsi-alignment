@@ -60,7 +60,7 @@ Before trials, publish owners, acceptable error rates and stop conditions. After
 
 **Completed locally with synthetic data.** [Run the rehearsal](../scripts/rehearse.cjs) with `node scripts/rehearse.cjs`. Six issuer keys enroll 100 synthetic members. A withdrawal one second before the cutoff breaks the OFF streak. A late edit is rejected. Two local provider processes use separate databases. At simulated hour 24, covered file writes stop and protected writes continue.
 
-**Recovery drill.** A separate local witness blocks stale consent and lease backups while its own record stays current. The [48-hour crash drill](RECOVERY.md) also completes one accepted write after a process failure. A pending edit at midnight and loss of current evidence still require [independent review](../REVIEW.md#recovery-handoff).
+**Recovery drills.** The [midnight test](RECOVERY.md#midnight-withdrawals) compares two interrupted withdrawals with uninterrupted controls. The [48-hour test](../scripts/interruption.cjs) checks expiry after a crash. Independent clocks, witness custody and disputed acceptance still need [review](../REVIEW.md#recovery-handoff).
 
 **Still untested independently.** See the [open invitation to industry](../INDUSTRY.md). Repeat this exercise with independently controlled test issuers, counters and two provider test environments. Separate the clocks, keys, operators and failure domains. Test outages and recovery between checks. Have external observers verify the stop time and protected service continuity. Publish aggregate findings and disagreements. No real provider has passed this trial here.
 

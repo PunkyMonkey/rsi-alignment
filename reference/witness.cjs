@@ -8,6 +8,10 @@ const {randomBytes, generateKeyPairSync, createPrivateKey, createPublicKey} = re
 const {openSync, closeSync} = require('node:fs');
 const {keyId, decodeHolder, checkSignature, signAs, natural, exact} = require('./proofs.cjs');
 
+class WitnessMismatch extends Error {
+  constructor() { super('witness mismatch'); }
+}
+
 const KIND = 'state-witness-v1';
 const EMPTY = '0'.repeat(64);
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
@@ -55,7 +59,7 @@ function respond(path, request) {
       assert(!old, 'witness already initialized');
       db.prepare('INSERT INTO heads VALUES(?,1,?)').run(stream,next);
     } else {
-      assert(old && old.generation === generation && old.tip === tip, 'witness mismatch');
+      if (!old || old.generation !== generation || old.tip !== tip) throw new WitnessMismatch();
       if (next !== null) {
         const update = db.prepare(`UPDATE heads SET generation=generation+1, tip=?
           WHERE stream=? AND generation=? AND tip=?`).run(next,stream,generation,tip);
@@ -85,4 +89,4 @@ function connect(config) {
     checkSignature(key, KIND, tuple, proof);
   };
 }
-module.exports = {provision, respond, connect};
+module.exports = {provision, respond, connect, WitnessMismatch};

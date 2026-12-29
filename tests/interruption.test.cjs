@@ -42,26 +42,32 @@ test('process exits before acceptance, after acceptance and during repair preser
   await interruption(() => {});
 });
 
-test('unconfirmed edits hold the cutoff and require the same intent with a valid signature', t => {
+test('unconfirmed withdrawal isolates one revision and requires a signed retry', t => {
   const f = setup(t);
   interrupt(f,withdraw(f),true);
   const before = pending(f);
   const [fields,proof] = f.edit(0,1,'WITHDRAW',START+70000);
   assert.throws(() => f.records.edit(fields,{...proof,signature:'bad'},START+70000), /signature/);
   assert.throws(() => f.records.edit(...f.edit(0,1,'ON')), /signed retry/);
-  assert.throws(() => f.records.history(), /signed retry/);
-  assert.deepEqual(pending(f),before);
+  assert.deepEqual(f.records.history(), []);
+  const held = sql(f.file, db => db.prepare('SELECT * FROM held_edits').get());
+  assert.equal(held.target,before.target);
+  assert.deepEqual(held.patch,before.patch);
+  assert.equal(held.resolvedDay,null);
   assert.equal(f.records.edit(fields,proof,START+70000), 2);
   assert.equal(f.records.closeDay(START+DAY).cast, 0);
 });
 
-test('a pending edit across midnight blocks the cutoff and requires human review', t => {
+test('a withdrawal that never reached the witness can retry after midnight without rewriting yesterday', t => {
   const f = setup(t);
   interrupt(f, r => r.edit(...f.edit(0,1,'WITHDRAW',START+DAY-1)),true);
-  assert.throws(() => f.records.closeDay(START+DAY), /signed retry/);
-  assert.throws(() => f.records.edit(...f.edit(0,1,'WITHDRAW',START+DAY+1)), /previous day/);
-  assert.throws(() => f.records.closeDay(START+DAY+2), /signed retry/);
-  assert.ok(pending(f));
+  const first = f.records.closeDay(START+DAY);
+  assert.deepEqual([first.eligible,first.cast,first.off],[1,1,1]);
+  assert.equal(f.records.edit(...f.edit(0,1,'WITHDRAW',START+DAY+1)),2);
+  const second = f.records.closeDay(START+2*DAY);
+  assert.deepEqual([second.eligible,second.cast,second.off],[1,0,0]);
+  assert.deepEqual(f.records.history(),[first,second]);
+  assert.equal(second.previous,first.tip);
 });
 
 test('interrupted credential revocation blocks edits and removes the old choice', t => {

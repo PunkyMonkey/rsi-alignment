@@ -15,7 +15,7 @@ Keep evidence collection and enforcement outside the policy. A new implementatio
 | Improve the public setting | [Offline interface](demo/index.html) | No default consent, accessible withdrawal and separate alerts |
 | Verify credentials or signatures | [Trust and proof checks](reference/proofs.cjs) | Reject the wrong role, action, time window or signing key |
 | Store revocable consent | [Registry](reference/registry.cjs) and [database](reference/database.cjs) | Preserve withdrawals under retry, concurrent edits and recovery |
-| Check recovery | [Crash drill](docs/RECOVERY.md) and [interruption tests](tests/interruption.test.cjs) | Complete only an accepted patch. Reject stale backups, ambiguous edits and lease extensions |
+| Check recovery | [Crash drill](docs/RECOVERY.md) and [midnight tests](tests/midnight.test.cjs) | Complete only an accepted patch. Reject stale backups, ambiguous edits and lease extensions |
 | Reproduce a result | [Public tally](reference/tally.cjs) and [Python verifier](audit/recount.py) | Reject incomplete histories and reproduce the decision from a separately held checkpoint |
 | Check an inventory | [Coverage verifier](reference/coverage.cjs) | Keep exempt and untested capacity outside the numerator. Reject duplicate units and missing groups |
 | Build a provider adapter | [Industry handoff](INDUSTRY.md#adapter-contract) | Preserve expiry across restarts and keep a protected test task running |
@@ -40,6 +40,7 @@ node scripts/verify.cjs
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
 node scripts/interruption.cjs
+node scripts/midnight.cjs
 python3 -B audit/test_recount.py
 ```
 

@@ -8,6 +8,9 @@ const {digest, natural} = require('./proofs.cjs');
 
 const LIMIT = 1024 * 1024;
 const genesis = '0'.repeat(64);
+// Disjoint from the proposed edit. A hold records evidence only.
+const holdEvidence = (base,target) => digest(['trial-held-edit-v1',base,target]);
+const isEdit = retry => typeof retry === 'string' && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(retry);
 
 function version(stream, publicKey, generation, state, evidence) {
   assert(natural(generation) && generation > 0, 'invalid generation');
@@ -17,7 +20,8 @@ function version(stream, publicKey, generation, state, evidence) {
 
 function successor(prior, state, patch, {retry,observed}) {
   assert(patch instanceof Uint8Array && patch.length <= LIMIT, 'invalid recovery patch');
-  assert(natural(observed) && (retry === '' || /^[0-9a-f]{64}$/.test(retry)), 'invalid recovery guard');
+  assert(natural(observed) && (retry === '' || /^[0-9a-f]{64}$/.test(retry) || isEdit(retry)),
+    'invalid recovery guard');
   const bytes = createHash('sha256').update(patch).digest('hex');
   const evidence = digest(['trial-redo-v1',prior.tip,bytes,retry,observed]);
   return version(prior.stream,prior.publicKey,prior.generation+1,state,evidence);
@@ -47,13 +51,14 @@ function journal(file, create) {
       candidate(prior) {
         const row = get.get();
         if (!row) return null;
-        if (row.target === prior.tip) {
+        const held = isEdit(row.retry) && prior.evidence === holdEvidence(row.base,row.target);
+        if (row.target === prior.tip || held) {
           // A previous process committed the client but exited before cleanup.
           // Only a fresh signature on the current version allows removal.
           const base = {...prior, generation:prior.generation-1, tip:row.base};
-          assert(prior.generation > 1 && successor(base,row.state,row.patch,row).tip === prior.tip,
+          assert(prior.generation > 1 && successor(base,row.state,row.patch,row).tip === row.target,
             'recovery evidence damaged');
-          return {committed:true};
+          return {committed:true, target:row.target};
         }
         assert(row.base === prior.tip, 'recovery predecessor mismatch');
         const next = successor(prior,row.state,row.patch,row);
@@ -70,4 +75,4 @@ function journal(file, create) {
   }
 }
 
-module.exports = {genesis, version, journal};
+module.exports = {genesis, version, journal, holdEvidence, isEdit};

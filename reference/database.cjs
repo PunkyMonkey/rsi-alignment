@@ -4,12 +4,12 @@ const { createHash } = require('node:crypto');
 const { openSync, closeSync, statSync } = require('node:fs');
 const assert = require('node:assert/strict');
 
-const {connect} = require('./witness.cjs');
-const {genesis, version, journal} = require('./redo.cjs');
+const {connect, WitnessMismatch} = require('./witness.cjs');
+const {genesis, version, journal, holdEvidence, isEdit} = require('./redo.cjs');
 
 // Synthetic, single-host storage. The local pair commits together. The redo
 // slot must survive a rollback of that pair. The witness holds only digests.
-function openDatabase(path, create, queries, witness) {
+function openDatabase(path, create, queries, witness, holdEdit) {
   const confirm = connect(witness);
   const {stream, publicKey} = witness;
   const checkpoint = path + '.checkpoint.sqlite';
@@ -76,11 +76,18 @@ function openDatabase(path, create, queries, witness) {
     return expected;
   }
 
-  // A failed check never authorizes a replay. Ask for a fresh signature
-  // over the one possible successor before decoding any patch bytes.
+  // Only a version mismatch permits checking a different candidate.
+  // Missing storage, bad signatures and transport failures stop the operation.
+  function matches(head) {
+    try { confirm(head,null); return true; }
+    catch (error) {
+      if (error instanceof WitnessMismatch) return false;
+      throw error;
+    }
+  }
+
   function finish(pending) {
     const {next, state, patch} = pending;
-    confirm(next,null);
     if (patch.length) assert(db.applyChangeset(patch), 'recovery conflict');
     assert(fingerprint() === state, 'recovery state mismatch');
     pin(next);
@@ -88,37 +95,61 @@ function openDatabase(path, create, queries, witness) {
     slot.clear(next.tip);
   }
 
-  function current(guard) {
-    // Commit any repair before the next action can replace its evidence.
-    // A racing process may have moved the state. Re-lock and verify it again.
-    for (let attempt = 0; ; attempt++) {
+  // Preserve the original journal until the database and checkpoint commit.
+  // A deterministic insert gives us the same alternative version on restart.
+  // The two successors compete for the same witness generation. Only one wins.
+  function hold(prior,pending,propose) {
+    const target = pending.next.tip;
+    holdEdit(db,prior,pending);
+    const next = version(stream,publicKey,prior.generation+1,fingerprint(),holdEvidence(prior.tip,target));
+    if (propose) confirm(prior,next.tip);
+    else confirm(next,null);
+    pin(next);
+    db.exec('COMMIT');
+    slot.clear(target);
+  }
+
+  function current(guard,write) {
+    // Allow a lost race, a repair and a final verification. Never act on
+    // state from a previous lock acquisition.
+    for (let attempt = 0; attempt < 3; attempt++) {
       db.exec('BEGIN IMMEDIATE');
       const prior = checkedBase();
       const pending = slot.candidate(prior);
-      try {
-        confirm(prior,null);
-      } catch (error) {
-        if (!pending || pending.committed || attempt > 0) throw error;
-        finish(pending);
+      const edit = holdEdit && isEdit(pending?.retry);
+      if (!matches(prior)) {
+        if (!pending?.next) throw new WitnessMismatch();
+        if (matches(pending.next)) finish(pending);
+        else if (edit) hold(prior,pending,false);
+        else throw new WitnessMismatch();
         continue;
       }
-      // The witness still confirms the predecessor. An unaccepted patch can
-      // only restrict access. The normal action must validate its inputs anew.
-      if (pending?.committed) slot.clear(prior.tip);
+      if (edit) {
+        if (!write) return {prior, outstanding:pending.retry};
+        try { hold(prior,pending,true); }
+        catch (error) {
+          // A delayed original may have won after the predecessor check.
+          if (!(error instanceof WitnessMismatch)) throw error;
+          db.exec('ROLLBACK');
+        }
+        continue;
+      }
+      if (pending?.committed) slot.clear(pending.target);
       else if (pending) {
         assert(!pending.retry || guard.retry, 'pending consent requires signed retry');
         assert(guard.observed >= pending.observed, 'clock before interrupted check');
       }
       return {prior, required:pending?.retry};
     }
+    throw new Error('state changed during recovery, retry operation');
   }
 
   function transaction(action, write, {retry = '',observed = 0} = {}) {
     try {
       const guard = {retry,observed};
-      const {prior, required} = current(guard);
+      const {prior, required, outstanding} = current(guard,write);
       if (!write) {
-        const result = action();
+        const result = action(outstanding);
         db.exec('COMMIT');
         return result;
       }

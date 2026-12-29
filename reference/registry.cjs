@@ -20,17 +20,34 @@ const schema = `
     day INTEGER PRIMARY KEY, eligible INTEGER, cast INTEGER, off INTEGER, largest INTEGER,
     previous TEXT, tip TEXT UNIQUE
   ) STRICT;
+  CREATE TABLE held_edits (
+    target TEXT PRIMARY KEY, base TEXT NOT NULL, generation INTEGER NOT NULL,
+    state TEXT NOT NULL, patch BLOB NOT NULL, scope TEXT NOT NULL, intent TEXT NOT NULL,
+    openedDay INTEGER NOT NULL, resolvedDay INTEGER
+  ) STRICT;
+  CREATE INDEX outstanding ON held_edits(scope) WHERE resolvedDay IS NULL;
   CREATE TRIGGER fixed_update BEFORE UPDATE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
   CREATE TRIGGER fixed_delete BEFORE DELETE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
 `;
+
+// An unaccepted edit has no vote. Retain its sealed bytes without applying
+// them. Every value here must be reconstructible after a second crash.
+function holdEdit(db,prior,pending) {
+  const [scope,intent] = pending.retry.split('.');
+  assert(pending.observed === 0, 'unexpected edit time guard');
+  db.prepare(`INSERT INTO held_edits(target,base,generation,state,patch,scope,intent,openedDay)
+    VALUES(?,?,?,?,?,?,?,(SELECT day FROM clock WHERE id=1))`)
+    .run(pending.next.tip,prior.tip,prior.generation,pending.state,pending.patch,scope,intent);
+}
 
 function registry(path, trust, secret, createAt, witness) {
   const box = privateState(secret);
   const state = openDatabase(path, createAt !== undefined, [
     'SELECT * FROM clock ORDER BY id',
     'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
-    'SELECT * FROM totals ORDER BY day'
-  ], witness);
+    'SELECT * FROM totals ORDER BY day',
+    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target'
+  ], witness, holdEdit);
   const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
   const find = tag => db.prepare('SELECT * FROM members WHERE tag=?').get(tag);
@@ -95,6 +112,8 @@ function registry(path, trust, secret, createAt, witness) {
   }
 
   function edit(fields, proof, now) {
+    const scope = box.retryId('edit-scope',fields.slice(0,2));
+    const intent = box.retryId('edit',fields.slice(0,3));
     return change(now, () => {
       const [tag, revision, action, from, until] = fields;
       assert(fields.length === 5 && token(tag) && natural(revision) && natural(from) &&
@@ -107,9 +126,43 @@ function registry(path, trust, secret, createAt, witness) {
       const id = digest(fields);
       if (box.open(row).lastEdit === id) return row.revision; // lost acknowledgement
       assert(revision === row.revision, 'stale revision');
+      // Only this holder and revision are constrained. Check the request
+      // signature first. No earlier result or membership record is changed.
+      const conflict = db.prepare(`SELECT 1 FROM held_edits
+        WHERE scope=? AND resolvedDay IS NULL AND intent<>? LIMIT 1`).get(scope,intent);
+      // A verified withdrawal always takes precedence over an unaccepted
+      // choice at this revision. A conflicting ON/OFF cannot do the reverse.
+      assert(!conflict || action === 'WITHDRAW','pending consent requires signed retry');
+      db.prepare(`UPDATE held_edits SET resolvedDay=(SELECT day FROM clock WHERE id=1)
+        WHERE scope=? AND resolvedDay IS NULL`).run(scope);
       const choice = action === 'WITHDRAW' ? null : action;
       return replace(row, {}, choice, id);
-    }, box.retryId('edit',fields.slice(0,3)));
+    }, scope+'.'+intent);
+  }
+
+  // Holder-only local lookup for a specific starting revision. A status
+  // request cannot authorize an edit. No choice or private identifier leaves.
+  function withdrawalStatus(fields,proof,now) {
+    return state.read(outstanding => {
+      const [tag, revision, from, until] = fields;
+      assert(fields.length === 4 && token(tag) && natural(revision) && natural(from) &&
+        natural(until) && natural(now) && from <= now && now < until &&
+        until-from <= 60000 && now >= clock().seen, 'status window');
+      const row = find(tag);
+      assert(row && proof.id === tag && !row.revoked && row.validUntil > now, 'inactive credential');
+      trust.active('issuer',row.issuer,now);
+      checkSignature(decodeHolder(row.holder),'withdrawal-status',fields,proof);
+      const {choice,lastEdit} = box.open(row);
+      // Enrollment and renewal use a zero digest. An unset value on its own
+      // is never evidence that a withdrawal succeeded.
+      if (row.revision === revision+1 && choice === null && lastEdit !== '0'.repeat(64)) return 'accepted';
+      if (row.revision !== revision) return 'unknown';
+      const scope = box.retryId('edit-scope',[tag,revision]);
+      const intent = box.retryId('edit',[tag,revision,'WITHDRAW']);
+      const held = db.prepare(`SELECT 1 FROM held_edits
+        WHERE scope=? AND intent=? AND resolvedDay IS NULL LIMIT 1`).get(scope,intent);
+      return (outstanding === scope+'.'+intent || held) ? 'pending' : 'unknown';
+    });
   }
 
   function revoke(fields, proof, now) {
@@ -162,7 +215,7 @@ function registry(path, trust, secret, createAt, witness) {
     });
   }
 
-  return {enroll, edit, revoke, closeDay,
+  return {enroll, edit, withdrawalStatus, revoke, closeDay,
     history: () => state.read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
     close() { state.close(); box.clear(); }};
 }

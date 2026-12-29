@@ -1,34 +1,37 @@
-# Independent engineering review
+# Independent review
 
-**Human review pending. Global activation locked.** No independent sign-off is recorded. The same AI assistant wrote the reference implementation, the Python cross-check and the tests. They can share a mistaken assumption.
+**Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. The same AI assistant wrote the implementation and its tests. No outside reviewer has signed off.
 
 ## Recovery handoff
 
-**Decision needed before a larger trial.** A withdrawal interrupted *before* the witness accepts it can hold the whole registry across midnight. The next count requires the edit to finish. The next day’s edit requires the count to close. No one has approved a way to resolve that conflict.
+[At the previous revision](https://github.com/PunkyMonkey/rsi-alignment/commit/5aa80baa42b68accf0ea5e864bde28718095bef8), one unconfirmed withdrawal could stop the whole registry at midnight. The registry now keeps that request separate and counts the last accepted preference. The person can retry after midnight. Other members can keep editing.
 
-| Owner | Decision or evidence requested |
+**First review** — Run `node scripts/midnight.cjs`. Compare both outcomes with the [acceptance rule](docs/ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes). Verify that every public field matches the corresponding uninterrupted run.
+
+| Who | Decision or evidence needed |
 |---|---|
-| Distributed systems security engineer, lead | Reproduce the [midnight hold](tests/interruption.test.cjs). Design a way to isolate the affected request while preserving membership, every acknowledged withdrawal and all closed totals. |
-| Consent and governance reviewers | Decide how an unresolved request affects the cutoff, the denominator and the person’s receipt. Document the appeal process. Code cannot settle those rights. |
-| Provider reliability engineer | Repeat the [48-hour crash drill](docs/RECOVERY.md) with separate test operators, storage and clocks. Verify the last covered operation, original expiry and protected service continuity independently. |
+| Distributed systems engineer | Reproduce both sides of the cutoff with independent clocks. Delay the original request while the registry isolates it. Verify which version won and that the other cannot apply later. |
+| Identity and security engineers | Interrupt an issuer revocation. Eligibility can become uncertain, so the registry still stops. Demonstrate a safe way to resume before changing this behavior. |
+| Privacy engineer and counsel | Review who can access the stored patches, how long evidence must be kept, and how to limit linkage or coercion. Define a deletion process that preserves unresolved evidence. |
+| Participant advocate and counsel | Decide how someone can dispute a missing withdrawal, who handles it, what evidence is sufficient and how to get a remedy without a smartphone. |
+| Provider reliability engineer | Repeat the [48-hour drill](docs/RECOVERY.md) with separate storage and clocks. Measure continuity between checks and confirm no restart after expiry. |
 
-**What changed since [3fd44e0](https://github.com/PunkyMonkey/rsi-alignment/commit/3fd44e03aa7850a093818c4c04ae37400f6a61c4).** Previously a lost reply after acceptance could stop the client indefinitely. With the exact local patch and a current signed witness, the client now completes that change automatically. In the local run the withdrawal survived two crashes and simultaneous retries. Both cutoffs counted zero choices. The lease stayed expired through hour 48. All 12 protected writes ran.
+### Disputed withdrawals
 
-**Stop and preserve evidence** if the journal is missing or damaged, the witness is unavailable or inconsistent, or an edit cannot be resolved before cutoff. Never reset a witness, drop a member or extend a deadline to restore service. One operator still controls the trial. Coordinated rollback and loss of all current evidence remain open.
+1. Verify the person privately. Record the UTC cutoff, the starting revision and whether the registry can confirm acceptance. Never ask for a private key, a screenshot of a choice or a public issue containing identity data.
+2. If pending, explain that the previous choice may have counted. Offer a signed retry. If the result is unknown, preserve the evidence and refer it to the security and participant review leads.
+3. Escalate any conflict with a published count. Never backdate a retry or silently change the published record. A human review process and a private appeal channel still need owners.
 
-**Record one disposition** for the tested revision — proceed with another isolated trial, revise or stop. Include the steps, observed outcome, remaining assumptions and any objections. [Experiment log](docs/RECOVERY.md#experiment-log) · [Storage protocol](docs/VERIFICATION.md#recovery-witness)
-
-[Industry handoff](INDUSTRY.md) · [System overview](README.md#system-overview) · [Activation criteria](docs/ACTIVATION.md) · [Technical boundaries](docs/VERIFICATION.md#local-reference-implementation) · [Automated checks](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml)
+The local status check cannot prove the time of acceptance to an independent party. Withdrawing a rollout preference and withdrawing legal consent to process personal data are separate questions. Counsel should assess applicable law, lawful basis, notice, retention and complaint rights before any real-data trial. Where relevant, review [GDPR Articles 5–7, 12, 25 and 77](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng). This project makes no compliance claim.
 
 ## Reproduce the local run
 
-Read the scripts first. Use a clean checkout in an unprivileged environment with no secrets. The local runs used Node.js 24.24.0 and Python 3.12.16 with their standard libraries. No package installation or service credentials are needed.
+Use Node.js 24 and Python 3.12 in a clean checkout without secrets. No package installation is needed.
 
 ```sh
 git rev-parse HEAD
-node --version
-python3 --version
 node scripts/verify.cjs
+node scripts/midnight.cjs
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
 node scripts/interruption.cjs
@@ -36,46 +39,20 @@ python3 -B audit/recount.py --example
 python3 -B audit/test_recount.py
 ```
 
-The Node verifier includes the rehearsal, backup drill and crash drill. Running the three scripts separately prints their timelines. Each uses fresh keys and temporary SQLite files. All times are simulated.
-
-**Expected result.** Of 100 synthetic members, 12 of 20 active choices are OFF. A withdrawal one second before the next cutoff leaves 11 OFF out of 19 and breaks the pause streak. A delayed edit fails. Two provider processes receive signed trial approvals. The runner then withholds renewals. At hour 24, both covered file writes stop and both protected writes continue.
-
-**Why the stop matters.** In this scenario the tally stays ON. Missing renewal evidence causes expiry. A separate [provider test](tests/provider.test.cjs) exercises a confirmed OFF. Neither result proves a real provider can stop, or that an existing service will stay available.
-
-**Python cross-check.** The [read-only verifier](audit/recount.py) recalculates the trial result from [aggregate totals](audit/example.json) using exact fractions. Its [test suite](audit/test_recount.py) compares all 5,151 possible second-day counts in a 100-person pool after a qualifying first day. Agreement checks arithmetic and formatting. It cannot establish that the original totals, issuers, people or intentions were genuine.
-
-## What deserves skepticism
-
-- **Single trust domain.** One test harness supplies every key, the clock, the starting checkpoint and the data. Multiple processes and signatures do not establish institutional independence.
-- **Defaults and representation.** Trial history starts ON. Insufficient turnout cannot establish a new OFF streak. A small verified pool can satisfy the participation rule. The initial mandate, outage rules, restart and representation requirements still need a legitimate public decision.
-- **Scope of the gate.** Readiness examples can reach review only. Local trial permissions are created separately for fictional workloads. No production activation path exists.
+The verifier runs the drills as tests. The separate scripts print results. [GitHub Actions](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml) runs both suites on pushes to main and pull requests.
 
 ## What to verify first
 
-Start with the [shared trial policy](core/policy.cjs) and [expected examples](core/vectors.json). Verify the policy against the written requirements before reading the implementation tests. The browser and Node reference share this source, so their agreement is expected. Python implements the count separately. See the [module guide](CONTRIBUTING.md) for boundaries.
-
-| Area and source | What runs locally | What remains unsolved |
+| Check | Expected observation | Remaining limitation |
 |---|---|---|
-| [Enrollment](reference/registry.cjs) | Six test issuer keys sign credentials. A holder must sign acceptance. A repeated tag or holder key cannot create a second record. | One person with two unrelated tags and keys can still enroll twice. No real identity proofing, liveness, accessible recovery or global deduplication. |
-| [Preference privacy](reference/private-state.cjs) | Each saved choice and retry digest is encrypted and tied to its row and revision. Withdrawal advances the revision. | The registry can decrypt. Stable identifiers and timing remain linkable. No protection against a compromised host, coordinated rollback of client and witness, coercion or a lost key. The browser demo saves fictional choices in plain text. |
-| [Consent and counts](tests/registry.test.cjs) | Two writer processes compete for one revision. A single SQLite transaction freezes each count. SQL and a separate row scan must agree. | Both counts trust one database, clock and codebase. No independent electorate, replicated agreement, private inclusion receipts or disaster recovery. |
-| [Recovery witness](reference/witness.cjs) | One pending patch can repair the exact accepted version after a client crash. Missing evidence blocks recovery. | Unresolved requests at cutoff, host failure, independent administration, outage tolerance and coordinated rollback. |
-| [Published totals](reference/tally.cjs) | The JavaScript and Python checks link daily totals to supplied checkpoints. A missing day or an issuer above 20% blocks authorization. | Independent checkpoint publication, detection of conflicting views and prevention of inference from small counts. |
-| [Signatures and mandates](reference/proofs.cjs) | Eight distinct signatures from a 12-seat roster. Human operator mandates expire by the end of 2045 UTC. Role, scope, time and revocation checks apply. | One fixture controls every key. Independent custody, persistent key revocation, software updates, institutional collusion and handover remain open. |
-| [Industry leases](reference/provider.cjs) | Provider-specific checks, six-hour slots, fixed 24-hour expiry and persisted state. OFF blocks renewal. Observed clock rollback stops the trial. | Real infrastructure, trustworthy time, continuous enforcement, bypass prevention, protected workloads and authorized restart. The exercise checks fixed file writes at discrete times. |
-| [Coverage](reference/coverage.cjs) | Two auditors sign a daily inventory. Tests check capacity IDs, expiration, exempt units, access groups and 180 days of evidence. | Accurate world totals, honest inspections, representative access samples, hidden capacity and legitimate approval of thresholds. A signature cannot establish a fact. |
-| [Phone settings](demo/index.html) | A separate offline interface demonstrates the interaction. No default preference. Alerts are independent. | No native client or connection to the registry. Independent accessibility, usability and human verification trials remain necessary. |
-
-## Review plan
-
-1. **Identity and privacy specialists.** Trace one edit from holder signature to storage and public totals. Check the signed field order and scope, key separation, logging, privacy leakage and data retained after withdrawal. Read [registry tests](tests/registry.test.cjs).
-2. **Provider and distributed systems engineers.** Reproduce concurrent edits, a lost acknowledgement, a missed cutoff and a provider restart with a stale packet. Check failure handling when the database or clock is unavailable. Read [provider tests](tests/provider.test.cjs).
-3. **Independent measurement and governance reviewers.** Recompute the two coverage ratios by hand. Check what happens when a group is missing, capacity appears twice or a large operator leaves. Read [coverage tests](tests/coverage.test.cjs).
-4. **Accessibility specialists and participants.** Try the [public setting](README.md#try-the-demo) with keyboard and assistive technology. Confirm that OFF, withdrawal, verification lapse and alert preferences are distinguishable. The [UI tests](tests/settings.test.cjs) use a DOM test double.
-5. **Independent pilot.** After the above reviews, repeat the [first engineering test](docs/ACTIVATION.md#first-engineering-test) in separate, authorized test environments. No live workloads or personal data belong in this repository.
+| [Midnight](tests/midnight.test.cjs) | 100 eligible in both runs. Pending gives 11 OFF out of 19. Accepted gives 10 OFF out of 18. The next day both give 9 OFF out of 17. | The clock is simulated. No external receipt or appeal service. |
+| [Recovery](docs/RECOVERY.md) | Stale backups, damaged evidence or an unavailable witness release no stale result. | Losing all current copies can defeat detection. |
+| [Enrollment](tests/registry.test.cjs) | Repeated tags and holder keys fail. Expiry and revocation remove eligibility. | One person can still obtain two unrelated credentials. The registry can decrypt choices. |
+| [Counts](audit/recount.py) | Python checks the aggregate chain and independently computes the trial decision. | Same inputs and assumptions. No proof of an honest electorate or independent custody. |
+| [Provider](INDUSTRY.md) | Missing renewals stop covered writes at hour 24. Protected writes continue. | The trial checks fixed file tasks at discrete times. |
+| [Activation](docs/ACTIVATION.md) | Sample inventories can reach review only. | Global coverage, institutional independence and public legitimacy remain open. |
+| [Access](README.md#try-the-demo) | The offline demo separates withdrawal, OFF and alerts. | The browser stores fictional settings in plain text. Accessibility needs testing with participants. |
 
 ## Record a review
 
-Record the exact commit, reviewer and affiliation, test environment, reproduced results, failures, assumptions, severity, proposed fixes and remaining objections. Use the [review template](.github/PULL_REQUEST_TEMPLATE.md) for a pull request. Keep sensitive findings private and never attach keys, databases, real identities or confidential provider data.
-
-A green test run does not close any deployment blocker. Each finding needs a human disposition and evidence from the affected environment. The first release decision and the process for resolving disagreements are still open.
+Use the [review template](.github/PULL_REQUEST_TEMPLATE.md). Give the exact revision, reviewer, scope, environment, reproduction, deviations and unresolved objections. Recommend another isolated trial, revision or a stop. A merge confers no activation authority.

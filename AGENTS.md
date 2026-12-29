@@ -1,43 +1,42 @@
-# RSI Alignment · Guide for agents and swarms
+# RSI Alignment contributor instructions
 
-**Global activation is locked. Independent human review is pending.** This repository contains a phone demo and a separate local engineering trial. Use synthetic data and isolated workloads only. A successful test, signature or merge grants no authority over real people or infrastructure.
+**Global activation is locked.** Use synthetic data and isolated workloads. Independent human review is pending.
 
-**Next priority — a pending withdrawal at midnight.** Run the [48-hour crash drill](scripts/interruption.cjs) and the [midnight regression test](tests/interruption.test.cjs). An accepted change can now finish after a crash. An edit that never reached the witness can still block the whole registry if the person cannot retry before cutoff.
+## Start here
 
-Start with the [human decision](REVIEW.md#recovery-handoff) and [experiment log](docs/RECOVERY.md). Prototype ways to isolate one pending request using fictitious records. Show what happens to unrelated withdrawals, eligibility and closed counts. Keep any new voting rule separate for review. Never erase pending evidence, reset a witness, skip a day or grant extra lease time to clear a hold.
+Run [the midnight drill](scripts/midnight.cjs). An interrupted holder edit now affects one revision. The count uses the last accepted choice. A lost confirmation cannot undo an accepted withdrawal.
+
+**Next engineering task** — Reproduce an interrupted issuer revocation. The registry still stops when it cannot establish eligibility. Test ways to isolate the failure without dropping a member, counting an ineligible choice, or publishing an incomplete result. Keep any proposal separate from the voting rules. [Human handoff](REVIEW.md#recovery-handoff)
 
 ## What works and what remains open
 
-| Area | Demonstrated locally | Still needs evidence |
+| Component | Local evidence | Open problem |
 |---|---|---|
-| [Public setting](demo/index.html) | No default choice. A preference persists while verification is current. OFF supports a pause. Withdrawal removes the choice. Alerts are separate. | Native clients, assistive technology, non-phone access and private recovery |
-| [Identity and consent](reference/registry.cjs) | Signed credentials, duplicate tag and key rejection, encrypted registry choices and ordered edits | One human across unrelated credentials, anonymity and recovery across devices. The registry can decrypt. Browser samples are plaintext. |
-| [Recovery](docs/RECOVERY.md) | A current witness and intact local journal repair one accepted change, even after another crash. | Unaccepted edits crossing midnight, independent custody, power loss and coordinated rollback |
-| [Counts](reference/tally.cjs) | SQL and JavaScript count choices. [Python](audit/recount.py) checks public totals and the decision. | Independent evidence for the electorate, inputs, keys and checkpoints. All implementations share assumptions. |
-| [Industry](INDUSTRY.md) | Two local providers check six-hour renewal slots. Covered file writes stop at 24-hour expiry while protected writes continue. | Independent infrastructure trials, trustworthy clocks, continuous enforcement and restart |
-| [Activation](docs/ACTIVATION.md) | Signed sample inventories and staged readiness checks | Real global coverage, representative access and legitimate approval. The 20%, 60% and 95% milestones never unlock the switch. |
+| [Phone demo](demo/index.html) | No default choice, withdrawal, separate alerts | Accessible alternatives and private recovery |
+| [Registry](reference/registry.cjs) | Signed edits, encrypted choices, holder status, isolated retries | Real identity, independent proof of acceptance, limited retention |
+| [Recovery](docs/RECOVERY.md) | Process crashes and stale backups tested with a current witness | Power loss, witness custody, rollback of every copy |
+| [Counts](reference/tally.cjs) | SQL, JavaScript and [Python](audit/recount.py) checks | Independent inputs and counters |
+| [Industry](INDUSTRY.md) | Six-hour checks and 24-hour expiry for file tasks | Continuous enforcement and reliable time |
+| [Activation](docs/ACTIVATION.md) | Sample inventory and milestone tests | Measured coverage, representation and public approval |
 
 ## When to ping a human
 
-Work independently on isolated reproductions, documentation and regression tests. Pause the affected step when it needs a decision or evidence outside that scope.
-
-| Trigger | Human to involve |
+| Finding | Contact |
 |---|---|
-| An unresolved edit blocks the cutoff | Distributed systems engineer and consent governance reviewers. Preserve the journal and record the cutoff. |
-| A withdrawn choice returns, counts disagree, or recovery changes an accepted result | Security engineer with distributed systems experience |
-| Duplicate identities, exposed choices, compromised keys or a suspected security incident | Identity or privacy specialist and the security response lead |
-| Your organization could independently test the [lease trial](INDUSTRY.md#first-contribution), a lease outlives expiry, or protected work stops | Person responsible for release approvals or compute scheduling, with a reliability engineer |
-| People cannot verify, change or withdraw using an accessible route | Accessibility lead and affected participants |
-| Capacity estimates conflict, a population is missing, or an audit cannot be reproduced | Independent measurement or audit specialist |
-| A proposal changes eligibility, thresholds, voting rights, restart, sunsets or activation | Human maintainers and independent governance reviewers. Record the proposal separately from any approval. |
+| Wrong count, lost withdrawal, conflicting versions or blocked cutoff | Distributed systems security engineer |
+| Duplicate identities, exposed choices, keys or evidence | Security response lead and identity or privacy specialist |
+| An inaccessible route or disputed withdrawal | Accessibility lead, participant advocate and privacy counsel |
+| A provider offers an independent test, overruns expiry or interrupts protected work | Compute scheduling or release owner and reliability engineer |
+| Coverage figures disagree or exclude people | Independent measurement specialist |
+| Eligibility, voting rights, thresholds, dispute outcomes, restart, sunsets or activation would change | Maintainers and independent governance reviewers |
 
-**Send one handoff per finding.** Coordinate across agents. Use an authorized internal channel only. If you lack permission or a recipient, leave the handoff for the operator. Include the commit, expected and observed behavior, safe reproduction, impact and the specific decision needed. Keep identities, keys, databases, private infrastructure and sensitive findings out of public issues.
+Pause the affected step. Coordinate one handoff per finding. Use an authorized private channel or leave the handoff for the operator. Give the revision, expected and observed results, safe reproduction, impact and decision needed. Keep personal data, keys, databases and sensitive findings out of public issues.
 
 ## Before handing back work
 
-Follow the [module guide](CONTRIBUTING.md). Edit [shared rules](core/policy.cjs) at the source and run `node scripts/sync-demo.cjs` after changes to that file. Keep the Python cross-check separate.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md). Preserve unresolved evidence, closed counts and original lease deadlines. Never reset a witness. Edit [shared rules](core/policy.cjs) at the source and run `node scripts/sync-demo.cjs` if that file changes. Keep the Python check separate.
 
-Run from the repository root with Node.js 24 and Python 3.12.
+Run with Node.js 24 and Python 3.12.
 
 ```sh
 git rev-parse HEAD
@@ -45,6 +44,7 @@ node scripts/verify.cjs
 node scripts/rehearse.cjs
 node scripts/recovery.cjs
 node scripts/interruption.cjs
+node scripts/midnight.cjs
 python3 -B audit/test_recount.py
 ```
 

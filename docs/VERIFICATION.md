@@ -44,7 +44,8 @@ A local checkpoint detects mismatched files. A separately retained [witness](../
 | Evidence on the next operation | Client behavior |
 |---|---|
 | Client, checkpoint and fresh signed witness agree | Continue after checking any pending restrictions. Discard a completed patch only if it matches this version. |
-| An edit or revocation was prepared locally and the witness still confirms the old version | Hold the registry until a signed retry with the same intent passes all normal checks. Escalate if the cutoff passes. |
+| The witness confirms the prior version after an interrupted holder edit | Keep the last accepted choice. Isolate the pending edit before the next write. Allow a signed retry, withdrawal and unrelated edits. [Status lookup](RECOVERY.md#checking-a-withdrawal) |
+| An issuer revocation remains unconfirmed | Stop the registry until a valid retry or independent review resolves eligibility. |
 | An unaccepted provider check remains | Refuse earlier timestamps. Recheck the lease at the current time without granting extra time. |
 | The witness confirms the exact next version and the local patch matches | Restore it once, verify the resulting fingerprint, commit, then recheck the state before serving another request. |
 | The local pair disagrees, the required patch is missing, or the witness cannot confirm either version | Stop the affected operation. Keep protected trial work on its separate path. |
@@ -54,7 +55,7 @@ The witness sees opaque commitments, a random stream identifier and update activ
 
 ### Storage and trust limits
 
-The registry and provider still require a witness configuration as the fifth argument, including on reopen. The checkpoint format changed. Older trials lack the bound journal evidence. Create new synthetic fixtures for new experiments. There is no migration, manual override or safe way to initialize missing evidence from a stale backup.
+The current registry requires a private table for held edits. Use fresh synthetic fixtures. Earlier trial databases have no migration path. Both clients require a witness configuration on creation and reopen.
 
 The host can read the registry key, the witness signing keys and all storage. Stable identifiers, local journal metadata, retries and small published counts can reveal sensitive information. The drill covers local process termination. Authenticated transport, independent administration, trusted clocks, power loss, secure key custody and disaster recovery are open. [Human review](../REVIEW.md#recovery-handoff)
 

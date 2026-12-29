@@ -57,6 +57,11 @@ function fixture() {
     const fields = [holder.id, revision, action, now, now + 60000];
     return [fields, signAs(holder, 'edit', fields), now];
   }
+  function status(i,revision,now = START) {
+    const holder = holders[i];
+    const fields = [holder.id,revision,now,now+60000];
+    return [fields,signAs(holder,'withdrawal-status',fields),now];
+  }
   function populate(off = 11) {
     for (let i=0; i<holders.length; i++) {
       records.enroll(...credential(i));
@@ -90,7 +95,7 @@ function fixture() {
     rmSync(witnessDir, {recursive:true, force:true});
   }
   return {dir, file, witnessConfig, witness, secret, records, authority, roster, holders, issuers, council, auditors,
-    scope, packet, credential, edit, populate, report, certify, cleanup};
+    scope, packet, credential, edit, status, populate, report, certify, cleanup};
 }
 
 function checkpoint(row) {

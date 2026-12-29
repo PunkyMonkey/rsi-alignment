@@ -18,9 +18,9 @@ async function withdrawals(f, log) {
   });
   const withdrawal = f.edit(0,1,'WITHDRAW',START+1);
   await assert.rejects(edit(withdrawal,'beforeWitness'), {exitCode:72});
-  assert.throws(() => r.history(), /pending consent/);
+  assert.deepEqual(r.history(), []);
   assert.throws(() => r.edit(...f.edit(0,1,'ON',START+2)), /pending consent/);
-  log('HOLD   Before acceptance, reads and a conflicting edit both stopped');
+  log('HELD   The conflicting edit stopped, closed history stayed available');
 
   const retry = f.edit(0,1,'WITHDRAW',START+60002);
   await assert.rejects(edit(retry,'afterWitness'), {exitCode:73});

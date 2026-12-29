@@ -23,7 +23,7 @@ The [public demo](../demo/index.html) runs in a browser and uses separate sample
 
 Reviewers can follow [one request through the code](VERIFICATION.md#local-reference-implementation) or [reproduce the exercise](../REVIEW.md). No real credential, human approval, independent coverage audit or production lease is issued.
 
-The [recovery witness](VERIFICATION.md#recovery-witness) checks whether a registry or provider has returned to an earlier backup. Each client keeps one pending local change. A fresh signature over the exact next version lets it [complete an interrupted write](RECOVERY.md). A pending edit at the daily cutoff and independent custody remain [open for review](../REVIEW.md#recovery-handoff).
+The [recovery witness](VERIFICATION.md#recovery-witness) records the latest accepted registry or provider version. After a crash, the registry completes accepted changes and keeps unaccepted holder edits separate. [Midnight test](RECOVERY.md#midnight-withdrawals) · [Review decisions](../REVIEW.md#recovery-handoff)
 
 ### Shared rules and replaceable components
 
@@ -103,7 +103,7 @@ A verified person should be able to set a preference and leave it alone. Return 
 | Withdrawn | Acknowledge withdrawal. Offer a new explicit choice. | None |
 | Verification lapsed or revoked | Explain the reason and provide recovery. Require a fresh choice after a lapse. | None |
 
-A switch change replaces the previous preference. A withdrawal removes it from future counts as soon as the service acknowledges it. The public interface distinguishes a pending request from a confirmed change. A person can withdraw without waiting for the next daily count. Industry exit restrictions never apply to people.
+A switch change replaces the previous preference. An accepted withdrawal removes it from future counts, even when the confirmation fails to reach the device. Until acceptance the previous choice can still count. People can withdraw at any time. Industry exit restrictions never apply to them.
 
 **Activation.** Show independently audited coverage of frontier compute and access to free verification worldwide. Access measures whether people can participate, including without a phone. Enrollment is voluntary. The [proposed ramp](ACTIVATION.md) tests both measures and makes the holdout risk explicit. Thresholds, evidence standards and public approval are unresolved. Keep the switch locked until the approved conditions are met. Never run a live shadow poll.
 
