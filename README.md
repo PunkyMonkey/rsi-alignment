@@ -81,6 +81,19 @@ The [iPhone setting](https://support.apple.com/en-us/108068) inspired the intera
 
 Run `node scripts/midnight.cjs` with Node.js 24 to compare interrupted withdrawals with uninterrupted runs. The [review guide](REVIEW.md) includes the full checks and open decisions.
 
+## A note from the founder
+
+I’m the nontechnical founder and steward of RSI Alignment. Wikipedia and Firefox inspire the kind of community I hope to build around an open protocol. Here, the **protocol layer** is the set of shared rules for counting people’s choices and deciding when participating AI providers must pause a rollout.
+
+My job is to keep those rules understandable and open to challenge. I rely on AI tools to help build the prototype and on the community to question the rules, check the code and tell me what we’ve missed.
+
 ## Contribute
+
+**Every pull request must explain in plain English**
+
+- What changes and why it matters.
+- Who is affected.
+- What was tested and what remains uncertain.
+- What decision you need to make.
 
 [Contributor guide](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Verification](docs/VERIFICATION.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) · [GitHub Actions](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml) · [MIT license](LICENSE)
