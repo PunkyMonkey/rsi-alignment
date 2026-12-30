@@ -95,7 +95,7 @@ function fixture() {
     rmSync(witnessDir, {recursive:true, force:true});
   }
   return {dir, file, witnessConfig, witness, secret, records, authority, roster, holders, issuers, council, auditors,
-    scope, packet, credential, edit, status, populate, report, certify, cleanup};
+    labs, providers, scope, packet, credential, edit, status, populate, report, certify, cleanup};
 }
 
 function checkpoint(row) {

@@ -4,7 +4,7 @@ const {test} = require('node:test');
 const {join} = require('node:path');
 const {DAY, STEP, SUNSET, signAs, trust} = require('../reference/proofs.cjs');
 const {decision, fingerprint} = require('../reference/tally.cjs');
-const {provider} = require('../reference/provider.cjs');
+const {provider, leaseFields} = require('../reference/provider.cjs');
 const {fixture, START, checkpoint} = require('./support/fixtures.cjs');
 const {rehearse} = require('../scripts/rehearse.cjs');
 const now = START+2*DAY;
@@ -41,6 +41,18 @@ test('8 distinct authorized council seats and all four private roles are require
   const fresh = f.packet(0, now+STEP);
   assert.equal(f.gate.check(now+STEP, {...fresh, lab:valid.lab}).expires, now+DAY);
   assert.equal(f.gate.check(now+STEP, fresh).expires, now+DAY+STEP);
+});
+
+test('only the enrolled lab and provider can approve their lease', t => {
+  const f = setup(t);
+  const valid = f.packet(0, now);
+  const fields = leaseFields(f.scope(), decision(valid.history, f.anchor, now / DAY), now);
+  for (const [role, kind, other] of [['lab', 'release', f.labs[1]], ['provider', 'enrolled', f.providers[1]]]) {
+    const approval = signAs(other, kind, fields);
+    assert.equal(f.authority.check(role, kind, fields, approval, now), other.id);
+    assert.equal(f.gate.check(now, {...valid, [role]: approval}).allowed, false, role);
+  }
+  assert.equal(f.gate.check(now, valid).event, 'renewed');
 });
 
 test('one key cannot occupy two seats, and revoked or expired mandates cannot approve', t => {
