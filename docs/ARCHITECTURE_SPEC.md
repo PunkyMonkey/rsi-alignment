@@ -84,9 +84,11 @@ Behind **Details**, the same verified record can be shown in the style that suit
 
 | Style | What the reader sees |
 |---|---|
-| **A - Breakthrough Bulletin** | A short plain-language bulletin of what was verified, plus a rare **Red Safety Hold** banner if an independent evaluator has flagged a safety concern |
-| **B - Two Lanes** | Two clearly separated lanes: **Drops** (new breakthroughs now available) and **Safety Pauses** (rollouts paused for review) |
-| **D - Countdown to Unlock** | A milestone view: the next unlock, progress stage, expected window, and gates remaining |
+| **Bulletin** | A short summary of what was verified, with a **Red Safety Hold** banner if an independent evaluator flags a safety concern |
+| **Two Lanes** | **Drops** lists what is available. **Safety Pauses** lists rollouts paused for review. |
+| **Countdown** | The next milestone, current stage, expected timing and remaining checks |
+
+The offline demo uses fictional records. Open `demo/index.html?details=1&style=D` for the first example in Countdown. Replace `D` with `A` for Bulletin or `B` for Two Lanes.
 
 Every detail view names the independent evaluator's signed verdict and links to the public summary. Confidential evaluation material stays with the evaluator.
 
