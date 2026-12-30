@@ -123,6 +123,9 @@ test('public history contains aggregates only, detects edits and requires an ext
   const anchor = checkpoint(second);
   assert.equal(inspect(history, anchor), second.tip);
   assert.deepEqual(Object.keys(first).sort(), ['cast','day','eligible','largest','off','previous','tip']);
+  for (const rows of [[null,second], [first,null]]) {
+    assert.throws(() => inspect(rows, anchor), {code:'ERR_ASSERTION', message:'unexpected aggregate fields'});
+  }
   assert.throws(() => inspect([first], anchor), /checkpoint/);
   assert.throws(() => inspect([second,first], anchor), /chain/);
   assert.throws(() => inspect([first,{...second,off:11}],anchor), /chain/);
