@@ -45,7 +45,9 @@ Both runs assume unchanged choices and successful six-hour renewals until the se
 
 ### What if a job waits in a queue?
 
-Queue four pairs of jobs when a lease begins. Each pair contains one covered job and one protected job. The [worker](scripts/queue.cjs) checks the lease when it takes a job off the queue. No renewal arrives.
+Queue four pairs of jobs when a lease begins. Each pair contains one covered job and one protected job. The [worker](scripts/queue.cjs) runs each protected job first. It checks the lease using the current time, then reads the clock again before starting covered work. No renewal arrives.
+
+If a check or job throws, the worker skips all remaining covered work, attempts every remaining protected job and reports the errors together. A check that never returns can still delay later pairs in this single-threaded trial.
 
 ```sh
 node scripts/queue.cjs
@@ -59,7 +61,7 @@ node scripts/queue.cjs --json | python3 -B audit/check_queue.py
 | At expiry | Blocked | Runs |
 | 1 ms after expiry, with the provider reopened | Blocked | Runs |
 
-The [Python check](audit/check_queue.py) compares the four reported outcomes with the original 24-hour deadline. The queue stays in memory and the clock is simulated. A provider trial still needs to measure when running jobs stop.
+The [Python check](audit/check_queue.py) compares the four reported outcomes with the original 24-hour deadline. It cannot tell who produced the trace. The queue stays in memory and the clock is simulated. A provider trial still needs to measure when running jobs stop.
 
 ## Where we need help
 

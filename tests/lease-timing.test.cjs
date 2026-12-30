@@ -46,12 +46,13 @@ for (const [offset, confirmationHour, delay] of [
 
     // The last renewal was six hours before confirmation, leaving 18 hours.
     const covered = [], protectedJobs = [];
+    let clock;
     const jobs = [expiry - 1, expiry].map(runMs => ({
       runMs,
       covered: () => covered.push(runMs),
-      protected: () => protectedJobs.push(runMs)
+      protected() { clock = runMs; protectedJobs.push(runMs); }
     }));
-    const stop = dispatch(jobs, now => gate.check(now)).at(-1).result;
+    const stop = dispatch(jobs, now => gate.check(now), () => clock).at(-1).result;
     assert.equal(stop.state, 'expired');
     assert.equal(stop.expires - change, delay);
     assert.deepEqual(covered, [expiry - 1]);
