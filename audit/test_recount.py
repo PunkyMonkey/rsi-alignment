@@ -10,8 +10,8 @@ from recount import EXAMPLE_DAY, EXAMPLE_TIP, fingerprint, load_history, verify
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def record(day, cast, off, previous):
-    row = dict(day=day, eligible=100, cast=cast, off=off, largest=20, previous=previous)
+def record(day, cast, off, previous, *, largest=20):
+    row = dict(day=day, eligible=100, cast=cast, off=off, largest=largest, previous=previous)
     row["tip"] = fingerprint(row)
     return row
 
@@ -36,6 +36,20 @@ class Review(unittest.TestCase):
         self.rows[-1]["tip"] = fingerprint(self.rows[-1])
         with self.assertRaisesRegex(ValueError, "checkpoint"):
             verify(self.rows, EXAMPLE_DAY, EXAMPLE_TIP)
+
+    def test_pinned_final_day_still_requires_every_earlier_record(self):
+        first, second = self.rows
+        last = record(EXAMPLE_DAY + 1, 20, 12, EXAMPLE_TIP)
+        self.assertEqual(verify([first, second, last], last["day"], last["tip"]), "ON")
+        for partial in ([second, last], [first, last]):
+            with self.assertRaisesRegex(ValueError, "day or chain discontinuity"):
+                verify(partial, last["day"], last["tip"])
+
+    def test_earlier_issuer_share_still_matters_after_returning_to_the_cap(self):
+        first = record(1, 20, 12, "0" * 64, largest=21)
+        last = record(2, 20, 12, first["tip"])
+        with self.assertRaisesRegex(ValueError, "issuer above the trial cap"):
+            verify([first, last], 2, last["tip"])
 
     def test_malformed_or_inconsistent_aggregates(self):
         with self.assertRaises(ValueError):
