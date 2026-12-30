@@ -47,7 +47,8 @@ const checks = [
   ['Registry against a model, 10 sequences', node, [join(here, 'fuzz/registry-model.cjs'), '1', '10', '60'], last],
   ['Python port, portable examples', 'python3', ['-B', join(here, 'port/test_vectors.py')],
     out => /\nOK\s*$/.test(out) ? (out.match(/Ran \d+ tests/) ?? ['tests'])[0].replace('Ran ', '') + ' pass' : 'failed'],
-  ['Unavailable-day proposal', node, ['--test', join(here, 'proposals/daily-v2.test.cjs')], tests]
+  ['Unavailable-day proposal', node, ['--test', join(here, 'proposals/daily-v2.test.cjs')], tests],
+  ['Withdrawal at midnight: lost reply and pending', node, [join(here, 'midnight/check.cjs'), tree], last]
 ];
 
 const rows = [];

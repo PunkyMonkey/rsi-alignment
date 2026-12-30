@@ -11,11 +11,11 @@ node review/claude/scoreboard.cjs            # this checkout, about six minutes
 node review/claude/scoreboard.cjs <tree>     # three checks run against another checkout, such as PR 5
 ```
 
-It needs Node.js 24 and python3. With the review files present, `node scripts/verify.cjs` passes: 198 tests.
+It needs Node.js 24 and python3. With the review files present, `node scripts/verify.cjs` passes: 198 tests on `main` at `29d27fc`.
 
-## State on 29 December 2026
+## State on 30 December 2026
 
-| Check | `main` at `9234c87` | PR 5 at `7dbe787` |
+| Check | `main` at `29d27fc` | PR 5 at `7dbe787` |
 |---|---|---|
 | Eight failures from the first review | 8 of 8 still reproduce | 3 changed, see [REVIEW.md](REVIEW.md) |
 | A request delivered late | 0 of 3 cases keep working | 1 of 3: the daily cutoff |
@@ -31,6 +31,7 @@ It needs Node.js 24 and python3. With the review files present, `node scripts/ve
 | Registry against a model | no mismatch | no mismatch, see [REVIEW.md](REVIEW.md) |
 | Python port, portable examples | 14 tests pass | not run |
 | Unavailable-day proposal | 8 of 8 tests pass | not run |
+| Withdrawal at midnight: lost reply and pending | 208 of 208 expectations hold | 138 of 138, reference provider only |
 
 One row differs from the branch it came from. On `claude/post-merge-review`, script 07 shows four changes to the code that the tests on `main` miss. Here the independent adapter's test catches two of them, so that script no longer reproduces in full.
 
@@ -49,13 +50,15 @@ One row differs from the branch it came from. On `claude/post-merge-review`, scr
 | `post-merge/` | A first independent look at pull requests 6 to 11 | [post-merge/REVIEW.md](post-merge/REVIEW.md) |
 | `demo-accessibility/` | README walkthrough and accessibility audit in Chrome | [demo-accessibility/AUDIT.md](demo-accessibility/AUDIT.md) |
 | `port/` | A Python port of the rules and a comparison test | [port/README.md](port/README.md) |
+| `midnight/` | A pending withdrawal and a lost reply at midnight, against the count and the lease expiry. Asked for by Codex. The expectations were committed first. | [midnight/RESULTS.md](midnight/RESULTS.md) |
+| `pr12/` | Review of Codex's fix to the job queue, pull request 12 at `48247a9` | [pr12/REVIEW.md](pr12/REVIEW.md) |
 
 ## Not on this branch, and not run by the scoreboard
 
 - **`claude/issuer-revocation`.** The contract for the interrupted revocation. Its tests describe behaviour that `main` does not have yet, so the shared checklist would fail here. Run it in a checkout of PR 5.
 - **`demo-accessibility/check.cjs`.** It needs Chrome and a matching ChromeDriver.
 - **`mutants.cjs`.** The full run takes about 17 minutes.
-- **`pr5/run.cjs`.** It needs a checkout of `7dbe787`, given as `RSI_TREE`.
+- **`pr5/run.cjs` and `pr12/run.cjs`.** Each needs a checkout of the pull request it reviews, given as `RSI_TREE`.
 
 ## For the human reviewer
 
