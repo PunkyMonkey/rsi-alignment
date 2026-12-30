@@ -32,11 +32,29 @@ The collective result remains ON in this run. **Missing renewal evidence causes 
 
 **Continue through hour 48.** The [crash drill](docs/RECOVERY.md) interrupts expiry before and after witness acceptance, tries an earlier clock and stops the process again during recovery. Check that four fresh approval packets cannot revive the lease. The local target is zero covered writes from expiry onward and 12 protected writes across all attempts. Measure real continuity separately in an isolated provider trial.
 
+### What if a job waits in a queue?
+
+Queue four pairs of jobs when a lease begins. Each pair contains one covered job and one protected job. The [worker](scripts/queue.cjs) checks the lease when it takes a job off the queue. No renewal arrives.
+
+```sh
+node scripts/queue.cjs
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
+```
+
+| Dispatch time | Covered job | Protected job |
+|---|---|---|
+| Lease issued | Runs | Runs |
+| 1 ms before expiry | Runs | Runs |
+| At expiry | Blocked | Runs |
+| 1 ms after expiry, with the provider reopened | Blocked | Runs |
+
+The [Python check](audit/check_queue.py) compares the four reported outcomes with the original 24-hour deadline. The queue stays in memory and the clock is simulated. A provider trial still needs to measure when running jobs stop.
+
 ## Where we need help
 
 | Who can help | Useful first contribution |
 |---|---|
-| Provider or platform engineers | Connect an isolated, synthetic job queue to the trial rules. Measure the last permitted operation, the first refusal and continuity of an unrelated test task. |
+| Provider or platform engineers | Repeat the [queue trial](#what-if-a-job-waits-in-a-queue) on an isolated scheduler. Measure the last covered operation, the first refusal and whether an unrelated test task keeps running. |
 | Security and reliability engineers | Review the trust assumptions. Test interrupted writes, replayed approvals and restoring older state in a disposable environment you control. |
 | Independent evaluators | Reproduce a result with a separate clock and separate keys. Report what you could observe directly and what you had to assume. |
 | Open-source contributors | Port the [trial examples](core/vectors.json) to another language or submit a failing test for an ambiguous rule. |

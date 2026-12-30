@@ -16,7 +16,7 @@ function inspect(rows, anchor) {
   assert(Array.isArray(rows) && rows.length > 0, 'missing daily totals');
   assert(exact(anchor, ['day','tip']) && natural(anchor.day), 'checkpoint');
   let previous = GENESIS;
-  let day = rows[0].day;
+  let day = rows[0]?.day;
   let pinned = false;
   for (const r of rows) {
     assert(exact(r, [...columns, 'tip']), 'unexpected aggregate fields');

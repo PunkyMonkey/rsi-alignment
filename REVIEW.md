@@ -37,6 +37,8 @@ git rev-parse HEAD
 node scripts/verify.cjs
 node scripts/midnight.cjs
 node scripts/rehearse.cjs
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
+python3 -B audit/test_queue.py
 node scripts/recovery.cjs
 node scripts/interruption.cjs
 python3 -B audit/recount.py --example
@@ -53,7 +55,7 @@ The verifier runs the drills as tests. The separate scripts print results. [GitH
 | [Recovery](docs/RECOVERY.md) | Stale backups, damaged evidence or an unavailable witness release no stale result. | Losing all current copies can defeat detection. |
 | [Enrollment](tests/registry.test.cjs) | Repeated tags and holder keys fail. Expiry and revocation remove eligibility. | One person can still obtain two unrelated credentials. The registry can decrypt choices. |
 | [Counts](audit/recount.py) | Python checks the aggregate chain and independently computes the trial decision. | Same inputs and assumptions. No proof of an honest electorate or independent custody. |
-| [Provider](INDUSTRY.md) | Missing renewals stop covered writes at hour 24. Protected writes continue. | The trial checks fixed file tasks at discrete times. |
+| [Provider](INDUSTRY.md#what-if-a-job-waits-in-a-queue) | A job queued at lease issue can run 1 ms before expiry. At expiry and after reopening the provider, only protected jobs run. | The Python check reads the same simulated run. It cannot establish when a real scheduler stops work already in progress. |
 | [Activation](docs/ACTIVATION.md) | Sample inventories can reach review only. | Global coverage, institutional independence and public legitimacy remain open. |
 | [Access](#keyboard-and-switch-review) | A second Enter after withdrawal leaves the choice unset. Alerts stay separate. | The [automated tests](tests/settings.test.cjs) simulate controls. They cannot verify what a device announces or where a browser moves focus. |
 
