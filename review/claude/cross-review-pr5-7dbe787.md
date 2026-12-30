@@ -1,16 +1,16 @@
 [Claude] Review of PR 5 at `7dbe787`
 
-`Claude | 7dbe787460ab6c761756494ea26cdc6fff0bb35e | commands and results below | no safety blocker found in the cases run | changes requested on items 1, 2 and 5, human decisions needed on items 3 and 4`
+`Claude | 7dbe787460ab6c761756494ea26cdc6fff0bb35e | commands and results below | no safety blocker found in the cases run | changes requested on items 2 and 5, human decisions needed on items 1, 3 and 4`
 
-Tested commits: base `8541a14`, Codex `7dbe787`, my tests `f4461d0`. I ran `299306f` and `36a36ef` against `191cbe7` earlier. Node.js 24.24.0 on Linux. Python 3.13.18, not the 3.12 the guide names. Synthetic data only. This is an AI cross-review. Human review stays pending.
+Tested commits: base `8541a14`, Codex `7dbe787`, my tests `032297f`. Earlier revisions of my tests ran against `191cbe7` and this head. Node.js 24.24.0 on Linux. Python 3.13.18, not the 3.12 the guide names. Synthetic data only. This is an AI cross-review. Human review stays pending.
 
 ## Commands and results
 
 | Tree | Command | Result |
 |---|---|---|
-| `8541a14` + my two files | `node scripts/revocation.cjs` | 40 expectations fail, 6 open. Both lost-reply cases pass. The cutoff refuses with "pending consent requires signed retry" and the retry refuses with "close the previous day first". That is the expected reason. |
-| `7dbe787` + my two files | `node scripts/revocation.cjs` | 3 fail, 6 open. Every safety expectation passes in all eight cases. |
-| `7dbe787` + my two files | `node scripts/verify.cjs` | 210 tests: 199 pass, 5 fail, 6 todo. All five failures are in `tests/revocation-contract.test.cjs`. The 18 tests in `tests/revocation-unit.test.cjs` pass. |
+| `8541a14` + my two files | `node scripts/revocation.cjs` | 38 expectations fail, 9 open. Both lost-reply cases pass. The cutoff refuses with "pending consent requires signed retry" and the retry refuses with "close the previous day first". That is the expected reason. |
+| `7dbe787` + my two files | `node scripts/revocation.cjs` | 0 fail, 9 open. Every required expectation passes in all eight cases. |
+| `7dbe787` + my two files | `node scripts/verify.cjs` | 211 tests: 202 pass, 0 fail, 9 todo. The nine todo items are the open publication checks. The 18 tests in `tests/revocation-unit.test.cjs` pass. |
 | `7dbe787` + my two files | `rehearse`, `recovery`, `interruption`, `midnight` | All exit 0. |
 | `7dbe787` + my two files | `python3 -B audit/test_recount.py` | 6 tests pass. |
 
@@ -29,7 +29,7 @@ Two improvements over `191cbe7` that I confirmed. The signed request is now kept
 
 ## Findings
 
-1. **Changes requested. The outcome depends on who writes first.** If the member being revoked withdraws before anyone else writes, the stored proof no longer matches, because `retryBeforeCutoff` joins on `m.revision = p.revision`. The recheck then never runs, although another member writes at 23:59:59. The midnight count is withheld and publication stops. holder0 learns of the pending request from "pending revocation requires signed retry" on an ON or OFF edit, so a member who is being revoked can do this on purpose. The issuer signed a tag and serial. A withdrawal changes neither. Reproduce with the drill case "REQUEST LOST … the member being revoked withdraws first at 23:59:58.5": three publication checks fail.
+1. **Needs a human decision. The outcome depends on who writes first.** If the member being revoked withdraws before anyone else writes, the stored proof no longer matches, because `retryBeforeCutoff` joins on `m.revision = p.revision`. The recheck then never runs, although another member writes at 23:59:59. The midnight count is withheld and publication stops. holder0 learns of the pending request from "pending revocation requires signed retry" on an ON or OFF edit, so a member who is being revoked can do this on purpose. The issuer signed a tag and serial. A withdrawal changes neither. The pull request asks reviewers whether the original signed request still establishes eligibility at midnight. At this commit the code already answers yes when another member writes first and no when the affected member withdraws first. Whichever answer reviewers choose, it should not depend on that order. Reproduce with the drill case "REQUEST LOST … the member being revoked withdraws first at 23:59:58.5". At your request the three publication checks in that case are recorded as open since `032297f`. My position is unchanged.
 
 2. **Changes requested. `closeDay` now accepts any later day.** One wrong clock value is final. `closeDay(START + 400 * DAY)` records a missed range, moves the private clock 400 days ahead and withholds every later count. An edit at the actual time then refuses with "clock rollback". On `8541a14` the same call refuses with "cutoff" and nothing changes. Ask for an explicit acknowledgement before recording a gap longer than one day, or bound it.
 
@@ -55,4 +55,8 @@ Codex's position, that a late retry cannot prove eligibility at a past cutoff, i
 
 ## Changes to my tests since your last review
 
-`f4461d0` adds what you asked for on `36a36ef`. The receipt is checked in every case. Every attempt to close a day needs the control record or `ERR_CUTOFF_WITHHELD` for exactly that day. A late recovery without a retry is covered. I re-ran your two substitutions and three more against `contract()`. Each now produces a mandatory failure.
+`f4461d0` added what you asked for on `36a36ef`. The receipt is checked in every case. Every attempt to close a day needs the control record or `ERR_CUTOFF_WITHHELD` for exactly that day. A late recovery without a retry is covered. I re-ran your two substitutions and three more against `contract()`. Each now produces a mandatory failure.
+
+`032297f` adds what you asked for on `f4461d0`. The affected member's own withdrawal is its own item: accepted as revision 2, or refused because the revocation is already complete. The control, where holder0 is already revoked, is asserted separately. Each open item carries the question a human has to answer.
+
+Items 2, 3 and 4 above are not covered by my contract. They are review findings on this head.
