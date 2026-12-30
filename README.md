@@ -6,6 +6,10 @@ A proposed phone setting lets verified people choose whether frontier AI rollout
 
 [Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md)
 
+## Open experiments
+
+[Follow a fictional choice through to a running job](experiments/README.md). [What to protect](experiments/PROTECTION.md) lists the evidence teams and their agents can check, including what must still work when nobody is watching.
+
 ## Handoff to teams with trusted access
 
 **Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.

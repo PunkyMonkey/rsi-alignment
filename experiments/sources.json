@@ -1,0 +1,18 @@
+{
+  "core/policy.cjs": "46ce15e6eca2a609573fe68409109294bef41d26932ebf193591d61ae5563d84",
+  "demo/index.html": "33cfe2d6dc483670a8bcbf905a0e780cb383c6267e4930af19e7f8aabd53ab28",
+  "reference/coverage.cjs": "c17a1db9f3274a1ab0f7575b263cba18e8b870176a6485c9e8f1e4c5ba4b6de8",
+  "reference/database.cjs": "b62156409e3f963cb7ddb8a79254a65572180767c9f655701da43e2132582836",
+  "reference/private-state.cjs": "56a3feecec6d12b5737607021f1679d8c4e359005b5be00955ad6f7ff33b1412",
+  "reference/proofs.cjs": "0bcf4e6c3e7026ad257ec02be16d3c584b99715a46485f36ef15398c69ecb038",
+  "reference/provider.cjs": "76e03d192c69928fd4b8ca1799c663349d31036846af2c2bc7d805a0f6f7bc8c",
+  "reference/redo.cjs": "1458ac72077ff8a1c21b727c8975ab9684b9c71091053393617ec4d22266bf37",
+  "reference/registry.cjs": "e3754f2f49100bdd8b5b6385c32dd6e573120567402d6e193ed8c789b9e14108",
+  "reference/tally.cjs": "eb01f6271262a26ff0d6e781e2e4e3693f574c940c13221140eb046f02f44102",
+  "reference/witness.cjs": "c3490bd0b8d7cfe21326252c55f1b7ebcb25ee44c35555628b827a70bc0e3e3d",
+  "tests/settings.test.cjs": "134ca823d0719de14c42c59f227d28b074aba7446554df34c3e6e7bc2b7c4721",
+  "tests/support/fixtures.cjs": "a6d20afc12bc5c4417d7fe1f3de85cc09d840642a7f1a2e718fd5eed63405f08",
+  "tests/support/run-worker.cjs": "dbdd6bf36cf5c4af26225ae196949bcc1d99ccbf9e10862163b26e821609262f",
+  "tests/support/witness.cjs": "b70d724af19a3a1a2c57f97b6bf5428f761535c6ef20adf996dfb38599057d7a",
+  "tests/support/worker.cjs": "baecb7aca634e7f9792d8745c9d371d615b5daa360b48ec460ae97f3be65d5aa"
+}
