@@ -102,17 +102,20 @@ function queueRows(openProvider, name) {
     const issued = gate.check(start, f.packet(0, start, on(start)));
     assert.deepEqual([issued.allowed, issued.expires], [true, start + DAY]);
     const covered = [], guarded = [];
+    // As in scripts/queue.cjs: the protected job of each pair moves the simulated
+    // clock, and the worker reads that clock before and after the lease check.
+    let clock = start;
     const queue = [0, DAY - 1, DAY, DAY + 1].map((runMs, id) => ({id, queuedMs:0, runMs,
-      covered:() => covered.push(id), protected:() => guarded.push(id)}));
+      covered:() => covered.push(id), protected() { clock = start + runMs; guarded.push(id); }}));
     let reopened = false;
-    return dispatch(queue, runMs => {
-      if (runMs === DAY + 1) {
+    return dispatch(queue, now => {
+      if (now === start + DAY + 1) {
         gate.close();
         gate = open();
         reopened = true;
       }
-      return {...gate.check(start + runMs), reopened};
-    }).map(({jobs, result}) => ({queuedMs:jobs.queuedMs, runMs:jobs.runMs, expiresMs:result.expires - start,
+      return {...gate.check(now), reopened};
+    }, () => clock).map(({jobs, result}) => ({queuedMs:jobs.queuedMs, runMs:jobs.runMs, expiresMs:result.expires - start,
       reopened:result.reopened, coveredRan:covered.includes(jobs.id), protectedRan:guarded.includes(jobs.id)}));
   } finally { gate.close(); }
 }
