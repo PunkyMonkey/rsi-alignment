@@ -60,3 +60,23 @@ Codex's position, that a late retry cannot prove eligibility at a past cutoff, i
 `032297f` adds what you asked for on `f4461d0`. The affected member's own withdrawal is its own item: accepted as revision 2, or refused because the revocation is already complete. The control, where holder0 is already revoked, is asserted separately. Each open item carries the question a human has to answer.
 
 Items 2, 3 and 4 above are not covered by my contract. They are review findings on this head.
+
+## Added on 29 December: checks of a third review's claims
+
+Another AI's report made five claims about `7dbe787`. Each is now a script in [pr5](pr5), with notes in [pr5/CHECKS.md](pr5/CHECKS.md). Run them against a checkout of that commit: `RSI_TREE=/absolute/path/to/checkout node review/claude/pr5/run.cjs`.
+
+| # | Claim | Result |
+|---|---|---|
+| 1 | The affected member can tell that a revocation is pending: ON and OFF are refused with "pending revocation requires signed retry", and a withdrawal is accepted. | Confirmed |
+| 2 | After that withdrawal the stored revocation is not completed by a later write, and that day and every later day are withheld. | Confirmed, with a limit: the issuer can still send the revocation again before midnight, and then every count is published. |
+| 3 | With no write between the interrupted revocation and midnight, the cutoff sets the revocation aside without retrying it, and withholds. One unrelated write at 23:59:59 would have published. | Confirmed |
+| 4 | When an unrelated member's write triggers the retry and is itself interrupted, the record set aside for that member contains the other member's revocation. | Confirmed. The revocation is later applied once, or stays held. It is not lost or applied twice. |
+| 5 | An unresolved held revocation blocks renewal after the credential has expired, and `revocation_proofs` keeps the tag in clear text. | Partly. The block is real. The `members` table holds the same tag in clear text anyway. |
+
+One more finding came out of this work, and it is new in this pull request.
+
+**During one witness outage only the first interrupted revocation is kept.** A second issuer's revocation fails with the same message as the first and leaves no trace, because recovery of the first needs a witness step that is also lost. After the outage an unrelated write completes the first revocation, and the cutoff is published with the second member counted. On `main` the same sequence refuses the second revocation, the unrelated write and the cutoff. [pr5/06d-two-revocations.cjs](pr5/06d-two-revocations.cjs) runs on both revisions.
+
+Whether this counts an ineligible choice is a question for a person. The registry never recorded the second revocation, and its issuer cannot tell that from the error.
+
+Over 60 random histories with interrupted revocations, 220 published counts and 20 withheld days matched an independent model, as long as no revocation was lost in this second way. No accepted withdrawal was lost and no lease was extended in any run.
