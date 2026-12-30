@@ -1041,7 +1041,11 @@ function demoStorage(getStorage) {
     }
   };
   $("expire").onclick = () => {
-    record = { ...protocol.blank(), revision: storage.preference().revision + 1 };
+    if (refreshPreference()) {
+      renderSwitch(messages.conflict);
+      return;
+    }
+    record = { ...protocol.blank(), revision: record.revision + 1 };
     storage.savePreference(record);
     $("proof-result").textContent = "Sample verification ended. Your previous choice has been cleared.";
     renderSwitch();
@@ -1103,46 +1107,61 @@ function demoStorage(getStorage) {
   $("after").onclick = () => { atExpiry = true; renderSunset(); };
 
   // ---------- Breakthrough list ----------
+  function add(parent, tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    parent.append(node);
+    return node;
+  }
+
   function renderList() {
-    var list = $("bt-list");
-    list.innerHTML = "";
-    items.forEach(function (it) {
-      var b = document.createElement("button");
-      b.className = "bt";
-      b.innerHTML = '<span class="dot"></span><span class="txt"><span class="h"></span><br><span class="p"></span></span><span class="more">Details &#8250;</span>';
-      b.querySelector(".h").textContent = it.h;
-      b.querySelector(".p").textContent = it.p;
-      b.onclick = function () { openDrawer(it); };
-      list.appendChild(b);
-    });
+    const list = $("bt-list");
+    list.replaceChildren();
+    for (const it of items) {
+      const button = add(list, "button", "", "bt");
+      add(button, "span", "", "dot");
+      const copy = add(button, "span", "", "txt");
+      add(copy, "span", it.h, "h");
+      add(copy, "br");
+      add(copy, "span", it.p, "p");
+      add(button, "span", "Details ›", "more");
+      button.onclick = () => openDrawer(it);
+    }
     $("bt-count").textContent = items.length + " examples";
   }
 
   // ---------- Drawer ----------
   function renderDetail() {
-    var it = state.current;
+    const it = state.current;
     if (!it) return;
-    var body = $("d-body");
-    var html = "";
-    if (state.style === "A") {
-      html += "<p>" + it.bulletin + "</p>";
-      html += '<div class="kv"><span>How to get it</span><span>' + it.access + "</span></div>";
-      html += '<div class="kv"><span>Free access</span><span><a href="#official-rules">Proposed rules</a></span></div>';
-      html += '<div class="kv"><span>Safety hold</span><span>None</span></div>';
-    } else if (state.style === "B") {
-      html += '<div class="lane drop"><b>Drops</b>' + it.h + " - " + it.laneText + "</div>";
-      html += '<div class="lane pause"><b>Safety Pauses</b>No safety hold in this example.</div>';
-    } else {
-      html += "<p><b>" + it.milestone + "</b></p>";
-      var steps = '<div class="steps">';
-      for (var i = 1; i <= it.total; i++) steps += '<i class="' + (i <= it.stage ? "done" : "") + '"></i>';
-      steps += "</div>";
-      html += steps;
-      html += '<div class="kv"><span>Stage</span><span>' + it.stage + " of " + it.total + "</span></div>";
-      html += '<div class="kv"><span>Expected window</span><span>' + it.window + "</span></div>";
-      html += '<div class="kv"><span>Gates remaining</span><span>' + it.gates + "</span></div>";
+    const body = $("d-body");
+    body.replaceChildren();
+    function field(label, value) {
+      const row = add(body, "div", "", "kv");
+      add(row, "span", label);
+      return add(row, "span", value);
     }
-    body.innerHTML = html;
+    if (state.style === "A") {
+      add(body, "p", it.bulletin);
+      field("How to get it", it.access);
+      add(field("Free access"), "a", "Proposed rules").href = "#official-rules";
+      field("Safety hold", "None");
+    } else if (state.style === "B") {
+      const drop = add(body, "div", "", "lane drop");
+      add(drop, "b", "Drops");
+      drop.append(it.h + " - " + it.laneText);
+      const pause = add(body, "div", "", "lane pause");
+      add(pause, "b", "Safety Pauses");
+      pause.append("No safety hold in this example.");
+    } else {
+      add(add(body, "p"), "b", it.milestone);
+      const steps = add(body, "div", "", "steps");
+      for (let i = 1; i <= it.total; i++) add(steps, "i", "", i <= it.stage ? "done" : "");
+      field("Stage", it.stage + " of " + it.total);
+      field("Expected window", it.window);
+      field("Gates remaining", it.gates);
+    }
     Array.prototype.forEach.call(document.querySelectorAll(".styles button"), function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-style") === state.style ? "true" : "false");
     });

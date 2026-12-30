@@ -10,7 +10,7 @@ A proposed phone setting lets verified people choose whether frontier AI rollout
 
 **Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.
 
-**[Reproduce the disputed count in PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data).** A credential revocation stalls and the affected member withdraws first. The registry withholds the count. Independent identity and governance reviewers must decide what proves eligibility at midnight UTC and how counting can resume. [Record the decision](REVIEW.md#record-a-review) before releasing any disputed count.
+**Keep [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data) in draft.** The proposed recovery withholds a disputed count. Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
 
 - **Keep internal** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
 - **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.
@@ -51,6 +51,8 @@ The 95% target is a stress test. A single provider controlling 8% could hold cov
 1. Start with **Try sandbox** in **Public settings**. If the demo remembers an earlier session, use **Human verification → Clear demo settings** first. Choose **ON** and turn on **Breakthrough alerts**. If there is no storage warning, reload. Select **Withdraw preference**. Your preference clears and the alert preview stays on.
 2. In **Global activation**, compare the seven examples. Even when all targets are met, activation stays locked.
 3. Under **Your preference**, choose **OFF**. Open **Collective result** and check for 12 of 20 OFF on both days. Select **Preview the 24-hour lease**, then **Advance 6 hours** four times. The simulator should say **Rollout paused**.
+
+The preview starts with a full 24 hours left on a sample lease. In the [timing trial](INDUSTRY.md#how-midnight-affects-the-pause), six hours have already passed when the second count confirms the pause.
 
 The [iPhone setting](https://support.apple.com/en-us/108068) inspired the interaction. This offline browser demo stores fictional choices locally and uses a sample 90-day verification period. It has no connection to the test registry.
 

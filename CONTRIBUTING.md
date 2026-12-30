@@ -41,7 +41,12 @@ node scripts/rehearse.cjs
 node scripts/recovery.cjs
 node scripts/interruption.cjs
 node scripts/midnight.cjs
+python3 -B audit/recount.py --example
 python3 -B audit/test_recount.py
+python3 -B audit/test_queue.py
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
 ```
+
+Run `node scripts/check-demo.cjs` on Linux with Chrome and a matching ChromeDriver, or check the result in GitHub Actions. The test follows the [README walkthrough](README.md#try-the-demo). [Switch controls and screen readers](REVIEW.md#keyboard-and-switch-review) still need hands-on review.
 
 Use a fork for experiments. Share synthetic data only. Include expected behavior, the observed failure or improvement, a regression test and the limits of the result. Use the [review template](.github/PULL_REQUEST_TEMPLATE.md). Mark independent human review as pending until it has happened.

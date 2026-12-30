@@ -10,9 +10,12 @@ const scripts = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m =
 
 function load(values = new Map()) {
   class Element {
+    constructor(tag) { this.tag = tag; }
     attrs = {};
     children = [];
     classList = { add() {}, remove() {} };
+    set textContent(value) { this.children = value === '' ? [] : [String(value)]; }
+    get textContent() { return this.children.map(node => node.textContent ?? node).join(''); }
     addEventListener(name, handler) { this['on' + name] = handler; }
     append(...nodes) { this.children.push(...nodes); }
     appendChild(node) { this.append(node); }
@@ -25,7 +28,12 @@ function load(values = new Map()) {
       return this.hidden || this.disabled ? this : this.parentElement?.closest(selector);
     }
     scrollIntoView() {}
-    querySelector() { return new Element(); }
+    querySelector(tag) {
+      for (const child of this.children) {
+        const match = child.tag === tag ? child : child.querySelector?.(tag);
+        if (match) return match;
+      }
+    }
     click() {
       assert.ok(!this.closest('[hidden], :disabled'), 'control must be available');
       this.focus();
@@ -42,9 +50,14 @@ function load(values = new Map()) {
   for (const [, id, value] of page.matchAll(/<select id="([^"]+)">\s*<option value="([^"]+)"/g)) {
     get(id).value = value;
   }
+  get.styles = [...page.matchAll(/<button data-style="([^"]+)"/g)].map(([, style]) => {
+    const button = new Element();
+    button.setAttribute('data-style', style);
+    return button;
+  });
   const document = {
-    addEventListener() {}, getElementById: get, createElement: () => new Element(),
-    querySelector: () => new Element(), querySelectorAll: () => []
+    addEventListener() {}, getElementById: get, createElement: tag => new Element(tag),
+    querySelector: () => new Element(), querySelectorAll: selector => selector === '.styles button' ? get.styles : []
   };
   const window = {
     addEventListener(name, handler) { this['on' + name] = handler; },
@@ -177,6 +190,22 @@ test('a stale tab cannot overwrite a withdrawal it has not seen', () => {
   assert.equal(load(values)('sw-state').textContent, 'No preference');
 });
 
+test('simulating a lapse in a stale tab preserves a newer choice or withdrawal', () => {
+  for (const [action, expected] of [['sw', 'OFF · Pause rollout'], ['withdraw', 'No preference']]) {
+    const values = new Map();
+    const first = load(values);
+    first('verify-btn').click();
+    first('choose-on').click();
+    const second = load(values);
+    first(action).click();
+    const saved = new Map(values);
+    second('expire').click();
+    assert.match(second('sw-status').textContent, /changed elsewhere/);
+    assert.equal(second('sw-state').textContent, expected);
+    assert.deepEqual(values, saved);
+  }
+});
+
 test('verification lapse removes only the personal choice and never restores it', () => {
   const get = load();
   get('identity-case').value = 'revoked';
@@ -205,6 +234,26 @@ test('fictional alerts can be read without choosing or subscribing', () => {
   }
   assert.equal(get('projection').textContent, 'Locked');
   assert.equal(get('alerts').getAttribute('aria-checked'), 'false');
+});
+
+test('the three detail styles show the same example and preserve the rules link', () => {
+  const get = load();
+  const body = get('d-body');
+  get('bt-list').children[0].click();
+  assert.match(body.textContent, /translate a document/);
+  assert.equal(body.querySelector('a').href, '#official-rules');
+  const [bulletin, lanes, countdown] = get.styles;
+  lanes.click();
+  assert.deepEqual(body.children.map(row => row.className), ['lane drop', 'lane pause']);
+  assert.match(body.textContent, /Offline translation/);
+  countdown.click();
+  assert.match(body.textContent, /All libraries connected/);
+  const steps = body.children.find(node => node.className === 'steps').children;
+  assert.equal(steps.length, 4);
+  assert.equal(steps.filter(step => step.className === 'done').length, 3);
+  bulletin.click();
+  assert.deepEqual(get.styles.map(b => b.getAttribute('aria-pressed')), ['true', 'false', 'false']);
+  assert.match(body.textContent, /Free at participating libraries/);
 });
 
 test('the README demo reaches expiry after withdrawal and a fresh OFF choice', () => {

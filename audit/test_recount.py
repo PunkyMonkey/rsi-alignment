@@ -3,6 +3,8 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 from recount import EXAMPLE_DAY, EXAMPLE_TIP, fingerprint, load_history, verify
@@ -23,6 +25,29 @@ class Review(unittest.TestCase):
 
     def test_example(self):
         self.assertEqual(verify(self.rows, EXAMPLE_DAY, EXAMPLE_TIP), "ON")
+
+    def test_cli_checks_the_supplied_file_day_and_tip(self):
+        first = record(1, 20, 12, "0" * 64)
+        last = record(2, 20, 12, first["tip"])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "totals.json"
+            path.write_text(json.dumps([first, last]), encoding="utf-8")
+
+            def recount(day, tip):
+                return subprocess.run(
+                    [sys.executable, "-B", "audit/recount.py", path, "--day", str(day), "--tip", tip],
+                    cwd=ROOT, capture_output=True, text=True, timeout=10,
+                )
+
+            result = recount(2, last["tip"])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Trial result OFF", result.stdout)
+            for day, tip, reason in [(3, last["tip"], "day or chain"), (2, first["tip"], "checkpoint")]:
+                with self.subTest(reason=reason):
+                    result = recount(day, tip)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(reason, result.stderr)
 
     def test_truncation_old_anchor_and_rewriting(self):
         for rows in (self.rows[:1], self.rows[::-1], self.rows * 2):

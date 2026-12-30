@@ -39,8 +39,9 @@ async function request(url, data) {
 async function check(session) {
   const url = pathToFileURL(join(__dirname, '../demo/index.html')).href;
   await request(session + '/url', {url});
-  const tab = '\uE004', enter = '\uE006', shift = '\uE008', right = '\uE014', left = '\uE012';
-  const locked = 'Locked · Demo only', neutral = 'No preference', off = 'OFF · Pause rollout';
+  const tab = '\uE004', enter = '\uE006', shift = '\uE008', left = '\uE012', right = '\uE014', arrowDown = '\uE015';
+  const locked = 'Locked · Demo only', neutral = 'No preference';
+  const on = 'ON · Continue rollout', off = 'OFF · Pause rollout';
 
   const read = script => request(session + '/execute/sync', {
     script: 'const get = id => document.getElementById(id); ' + script, args: []
@@ -60,6 +61,15 @@ async function check(session) {
     assert.deepEqual(state, [focus, choice, String(alerts), !alerts]);
   }
 
+  async function reload(choice) {
+    assert.equal(await read("return get('storage-note').hidden"), true);
+    await request(session + '/refresh', {});
+    assert.deepEqual(await read(`
+      return [get('sw-state').textContent, get('alerts').getAttribute('aria-checked'),
+        get('alert-preview').hidden];
+    `), [choice, 'true', false]);
+  }
+
   await press(tab, 'tab-public', locked);
   await press(right, 'tab-industry', locked);
   await press(left, 'tab-public', locked);
@@ -67,12 +77,33 @@ async function check(session) {
   await press(enter, 'sw-state', neutral);
   await press(enter, 'sw-state', neutral);
   await press(tab, 'choose-on', neutral);
-  await press(tab, 'choose-off', neutral);
-  await press(enter, 'sw-state', off);
-  await press(tab, 'sw', off);
-  await press(tab, 'withdraw', off);
-  await press(tab, 'alerts', off);
-  await press(enter, 'alerts', off, true);
+  await press(enter, 'sw-state', on);
+  for (const id of ['sw', 'withdraw', 'alerts']) await press(tab, id, on);
+  await press(enter, 'alerts', on, true);
+  await reload(on);
+  for (const id of ['tab-public', 'sw', 'withdraw']) await press(tab, id, on, true);
+  await press(enter, 'sw-state', neutral, true);
+
+  for (const id of ['choose-on', 'choose-off', 'alerts', 'collective', 'ramp']) {
+    await press(tab, id, neutral, true);
+  }
+  await press(enter, 'ramp', neutral, true);
+  const results = new Set();
+  assert.equal(await read("return get('ramp-case').options.length"), 7);
+  for (let i = 0; i < 7; i++) {
+    await press(i ? arrowDown : tab, 'ramp-case', neutral, true);
+    const [index, result] = await read("return [get('ramp-case').selectedIndex, get('ramp-result').innerText]");
+    assert.equal(index, i);
+    assert.match(result, i === 6 ? /^Ready for review · Locked\n/ : / · Locked\n/);
+    results.add(result);
+  }
+  assert.equal(results.size, 7, 'Each example should show its own result');
+
+  for (const id of ['ramp', 'collective', 'alerts', 'choose-off']) {
+    await press(shift + tab, id, neutral, true);
+  }
+  await press(enter, 'sw-state', off, true);
+  for (const id of ['sw', 'withdraw', 'alerts']) await press(tab, id, off, true);
   await press(tab, 'collective', off, true);
   await press(enter, 'collective', off, true);
   await press(tab, 'try-lease', off, true);
@@ -87,15 +118,11 @@ async function check(session) {
   }
   await press(shift + tab, 'tab-industry', off, true);
   await press(left, 'tab-public', off, true);
-  await press(tab, 'sw', off, true);
-  await press(tab, 'withdraw', off, true);
-  await press(tab, 'alerts', off, true);
+  for (const id of ['sw', 'withdraw', 'alerts']) await press(tab, id, off, true);
   await press(shift + tab, 'withdraw', off, true);
   await press(enter, 'sw-state', neutral, true);
   await press(enter, 'sw-state', neutral, true);
-  await request(session + '/refresh', {});
-  assert.deepEqual(await read("return [get('sw-state').textContent, get('alerts').getAttribute('aria-checked')]"),
-    [neutral, 'true']);
+  await reload(neutral);
 }
 
 async function main() {
@@ -109,7 +136,7 @@ async function main() {
     const session = base + '/session/' + sessionId;
     try {
       await check(session);
-      console.log('PASS   Chrome', capabilities.browserVersion, '  Keyboard navigation, lease expiry, withdrawal and reload');
+      console.log('PASS   Chrome', capabilities.browserVersion, '  Keyboard walkthrough, seven locked examples, lease expiry, withdrawal and reload');
     } finally {
       await request(session);
     }
