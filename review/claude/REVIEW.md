@@ -16,6 +16,8 @@
 node review/claude/run.cjs             # eight reproductions, one line each
 node review/claude/run.cjs --verbose   # intended and observed behaviour for each
 node review/claude/fuzz/tally-fuzz.cjs 1 20000 | python3 -B review/claude/fuzz/tally_fuzz.py
+node review/claude/fuzz/registry-model.cjs 1 40 80   # registry against a model, with interrupted writes
+node review/claude/fuzz/registry-model-planted.cjs   # the same test must notice seven planted defects
 node review/claude/mutants-survivors.cjs   # nine untested checks, one input each
 node review/claude/mutants.cjs         # the full mutation run, about 17 minutes
 ```
@@ -26,7 +28,11 @@ Each script under [repro](repro) exits 0 while its finding still reproduces and 
 
 - The full checklist passes on Node.js 24: 102 tests, four drills and six Python tests.
 - The JavaScript decision and the Python recount agree on 240,000 random histories (seeds 1, 2 and 3), including every boundary of the two thresholds and the issuer cap. Zero mismatches. No log is committed. 20,000 cases take a few seconds to repeat.
-- Reading the recovery code for holder edits, I found no interleaving where an unaccepted edit is counted or an accepted one is lost. I added no crash tests of my own for that path.
+- Reading the recovery code for holder edits, I found no interleaving where an unaccepted edit is counted or an accepted one is lost. A model-based test agrees. [fuzz/registry-model.cjs](fuzz/registry-model.cjs) runs random sequences of enrollments, choices, withdrawals, renewals, revocations, status reads and daily cutoffs against the real registry. Any write may lose its request before the witness sees it, or lose the reply after the witness accepted it. The witness is the separate store that accepts one new version at a time. The recovery step that follows an interruption may be interrupted in the same two ways. A small in-memory model predicts every answer and every published count.
+  - `main` at `97af409`, seeds 1 to 6: 240 sequences, 15,017 answers, 1,363 published days, 369 unaccepted edits set aside, zero mismatches.
+  - PR 5 at `7dbe787`, seeds 1 to 4: 160 sequences, 10,074 answers, 906 published days, zero mismatches.
+  - The test notices each of seven defects planted one at a time in a scratch copy ([fuzz/registry-model-planted.cjs](fuzz/registry-model-planted.cjs)).
+  - Limits: it never loses a revocation request before the witness, because that case stops the registry on `main` (finding 5). It does not cover power loss, damaged files or two writers at once.
 - No code path grants activation. The readiness model stops at "review" and the provider only signs in the local rehearsal domain.
 
 ## Failures that reproduce on `main`
