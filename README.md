@@ -6,6 +6,15 @@ A proposed phone setting lets verified people choose whether frontier AI rollout
 
 [Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md)
 
+## Handoff to teams with trusted access
+
+If you’re authorized to review this system with AI agents, [check issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4) and say which task your team is taking. Run tests in isolation with synthetic data only.
+
+**[Reproduce the disputed case in PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data).** A credential revocation stalls, and the affected member withdraws their preference first. The test expects the registry to publish the count, but the registry withholds it. Keep it withheld until [independent reviewers](https://github.com/PunkyMonkey/rsi-alignment/pull/5#questions-for-independent-reviewers) decide whether the issuer’s original signed request still establishes eligibility at midnight UTC.
+
+- **Keep internal** — Sensitive findings, operational details, raw logs, keys and personal data belong in approved private channels.
+- **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.
+
 ## System overview
 
 [![Verified alerts flow to the public. Each person can change or withdraw one standing preference. Daily counts guide 24-hour industry leases.](assets/rsi-system-overview.svg)](assets/rsi-system-overview.svg)
