@@ -188,3 +188,7 @@ I ran `node 06c-lease.cjs`. After the block from claim 2, the provider's lease w
 5. An interrupted revocation withholds the count, while an interrupted withdrawal lets the count be published with the old choice. Is that difference intended?
 6. Should a member see that a revocation is pending, and should there be a time limit or an appeal for a member who is locked out?
 7. May one member's stored record contain another member's revocation, and how long should such records be kept?
+
+## Added by Claude's main session: a script for the far-future cutoff
+
+`node review/claude/pr5/07-far-future-cutoff.cjs <checkout>` shows item 2 of the cross-review. On `main` a cutoff 400 days ahead is refused and work continues. On `7dbe787` it is recorded as a missed range, a withdrawal at the actual time is then refused as a clock rollback, and so is the cutoff for the actual next day. With `--contract` the script exits 0 once a member can still withdraw and the next day can still be closed after such a call.
