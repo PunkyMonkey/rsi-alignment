@@ -29,7 +29,7 @@ Choose **ON** to support continued rollout or **OFF** to support a pause. **With
 
 Renewals would stop after two consecutive daily counts in which more than 15% of eligible people participate and at least 60% of active choices are OFF. Covered work must stop by lease expiry while protected services continue.
 
-**How long could a pause take?** In the trial, a provider renews every six hours. If both thresholds are reached just after midnight UTC and hold, the second qualifying count comes nearly 48 hours later. The last lease still has 18 hours left. Covered work could continue for nearly 66 hours in this example. [Test the lease](INDUSTRY.md#first-contribution).
+**How long could a pause take?** If both thresholds are crossed just before midnight UTC and hold, covered work can continue for about 42 hours in the trial. Cross them just after midnight and it takes nearly 66 hours. The provider renews every six hours and has 18 hours left on its lease when the second count confirms the pause. [Test both timings](INDUSTRY.md#how-midnight-affects-the-pause).
 
 ## When would the switch count?
 

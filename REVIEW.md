@@ -54,12 +54,14 @@ The verifier runs the drills as tests. The separate scripts print results. [GitH
 | [Midnight](tests/midnight.test.cjs) | 100 eligible in both runs. Pending gives 11 OFF out of 19. Accepted gives 10 OFF out of 18. The next day both give 9 OFF out of 17. | The clock is simulated. No external receipt or appeal service. |
 | [Recovery](docs/RECOVERY.md) | Stale backups, damaged evidence or an unavailable witness release no stale result. | Losing all current copies can defeat detection. |
 | [Enrollment](tests/registry.test.cjs) | Repeated tags and holder keys fail. Expiry and revocation remove eligibility. | One person can still obtain two unrelated credentials. The registry can decrypt choices. |
-| [Counts](audit/recount.py) | Python checks the aggregate chain and independently computes the trial decision. | Same inputs and assumptions. No proof of an honest electorate or independent custody. |
+| [Counts](tests/public-totals.test.cjs) | JavaScript and [Python](audit/test_recount.py) reject missing days even when the final record matches the checkpoint. | Both use the same inputs. Neither verifies who was eligible. |
 | [Provider](INDUSTRY.md#what-if-a-job-waits-in-a-queue) | A job queued at lease issue can run 1 ms before expiry. At expiry and after reopening the provider, only protected jobs run. | The Python check reads the same simulated run. It cannot establish when a real scheduler stops work already in progress. |
 | [Activation](docs/ACTIVATION.md) | Sample inventories can reach review only. | Global coverage, institutional independence and public legitimacy remain open. |
-| [Access](#keyboard-and-switch-review) | A second Enter after withdrawal leaves the choice unset. Alerts stay separate. | The [automated tests](tests/settings.test.cjs) simulate controls. They cannot verify what a device announces or where a browser moves focus. |
+| [Access](#keyboard-and-switch-review) | Chrome moves focus to **No preference** after withdrawal. Pressing Enter again leaves alerts on and the choice unset. | Switch controls and screen reader announcements still need testing on real devices. |
 
 ## Keyboard and switch review
+
+GitHub Actions runs [the keyboard check](scripts/check-demo.cjs) in Chrome. To repeat it on Linux with Chrome and a matching ChromeDriver on your path, run `node scripts/check-demo.cjs`.
 
 Open a fresh copy of the [offline demo](demo/index.html) with your keyboard or usual switch controls. If a previous choice appears, use **Human verification → Clear demo settings** to reset the example.
 

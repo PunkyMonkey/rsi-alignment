@@ -32,6 +32,17 @@ The collective result remains ON in this run. **Missing renewal evidence causes 
 
 **Continue through hour 48.** The [crash drill](docs/RECOVERY.md) interrupts expiry before and after witness acceptance, tries an earlier clock and stops the process again during recovery. Check that four fresh approval packets cannot revive the lease. The local target is zero covered writes from expiry onward and 12 protected writes across all attempts. Measure real continuity separately in an isolated provider trial.
 
+### How midnight affects the pause
+
+Run `node --test tests/lease-timing.test.cjs`. Of 30 eligible people, four have voted and two chose OFF. A fifth person chooses OFF. Participation now exceeds 15% and exactly 60% of choices are OFF.
+
+| Fifth choice accepted | Second qualifying count | Lease expires after the choice |
+|---|---|---|
+| 1 ms before midnight UTC | 24 hours + 1 ms later | 42 hours + 1 ms |
+| 1 ms after midnight UTC | 48 hours − 1 ms later | 66 hours − 1 ms |
+
+Both runs assume unchanged choices and successful six-hour renewals until the second count. That count stops renewals. The last lease has 18 hours left. Protected jobs still run at expiry.
+
 ### What if a job waits in a queue?
 
 Queue four pairs of jobs when a lease begins. Each pair contains one covered job and one protected job. The [worker](scripts/queue.cjs) checks the lease when it takes a job off the queue. No renewal arrives.
