@@ -182,6 +182,11 @@ function contract(accepted, actual) {
     ['withdrawal receipt',
       'The unrelated member\'s status check reports accepted.',
       seen.withdrawal.ok && seen.receipt.ok && seen.receipt.value === 'accepted', outcome(seen.receipt)],
+    // The control refuses the same request because holder0 is already revoked there.
+    ...(actual.self ? [['own withdrawal',
+      'The affected member\'s withdrawal is accepted as revision 2, or refused because the revocation is already complete.',
+      (seen.ownWithdrawal.ok && seen.ownWithdrawal.value === 2) || inactive(seen.ownWithdrawal),
+      outcome(seen.ownWithdrawal)]] : []),
     ['no uncertain choice counted',
       'Every count published from this cutoff on matches the control. None includes holder0.',
       published.every(row => same(row, control[row.day - closed[0].day])) && (!published.length || inactive(seen.revoked)),
@@ -200,7 +205,11 @@ function contract(accepted, actual) {
       deadline(seen.lease) + ' | at the old deadline: ' + deadline(seen.leaseAtDeadline)]
   ];
   if (actual.retry) {
-    const open = recovery !== 'before' && actual.mode === 'request-lost';
+    // What a test can establish stops here. Whether a count may be published
+    // is an eligibility decision for human reviewers in these two situations.
+    const open = actual.mode !== 'request-lost' ? false :
+      actual.self ? 'does the original signed request still establish eligibility after the affected member withdraws' :
+      recovery !== 'before' ? 'what resolves a disputed cutoff when no timed write arrived before midnight' : false;
     items.push(
       ['retry with the actual time',
         'The same signed revocation, retried after midnight, leaves holder0 revoked. No earlier clock is needed.',
@@ -221,6 +230,7 @@ function contract(accepted, actual) {
           ' (control ' + accepted.seen.signal.value + ', ' + deadline(accepted.seen.lease) + ')', open]);
   }
   return items.map(([name, expected, pass, observed, open = false]) => ({name, expected, pass, observed, open}));
+  // open is false, or the question a human has to answer.
 }
 
 const cases = [
@@ -264,6 +274,7 @@ async function revocation(log = console.log) {
       if (mark === 'OPEN') undecided++;
       log('  ' + mark + '   ' + item.name + '   ' + item.expected);
       if (!item.pass) log('         Observed   ' + item.observed);
+      if (mark === 'OPEN') log('         Decision   ' + item.open);
     }
     const {retry:again, lateCutoff} = actual.seen;
     if (again && !again.ok && lateCutoff && !lateCutoff.ok && !withheld(lateCutoff, MIDNIGHT / DAY) && !inactive(actual.seen.revoked)) {
@@ -271,7 +282,7 @@ async function revocation(log = console.log) {
       log('          and the retry refuses (' + again.error + ')');
     }
   }
-  if (undecided) log('OPEN   ' + undecided + ' expectations wait for a human decision on what resolves a disputed cutoff');
+  if (undecided) log('OPEN   ' + undecided + ' expectations wait for a human decision on eligibility at a disputed cutoff');
   log(failed ? 'FAIL   ' + failed + ' expectations unmet   Global activation LOCKED' :
     'PASS   No expectation failed   Human review pending   Global activation LOCKED');
   return failed;

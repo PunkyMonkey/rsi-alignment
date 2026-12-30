@@ -26,36 +26,47 @@
 //     keeps its original deadline and the covered task stops there.
 //   - The same signed revocation retried after midnight leaves holder0 revoked.
 //     The operator never has to supply a clock earlier than the actual time.
-// Expected when a signed write reaches the registry before midnight:
+//   - The affected member's own withdrawal is accepted, or refused because
+//     the revocation is already complete. The control refuses it as inactive.
+// Expected when another member's signed write reaches the registry before
+// midnight:
 //   - The midnight count is published. History, fingerprints, result and
 //     provider deadline equal the uninterrupted control. The registry held a
-//     valid signed revocation before the cutoff and can complete it. Who
-//     writes first makes no difference, including the member being revoked.
-// Open, recorded as todo, when no timed write arrives before midnight:
-//   - The same three publication checks. Codex's position on PR 5 is that a
-//     late retry cannot establish eligibility at a past cutoff. Humans need to
-//     decide what resolves a disputed day and how the record continues.
+//     valid signed revocation before the cutoff and can complete it.
 // If the issuer never retries, only the first group applies.
+//
+// What these tests cannot establish. Whether a count may be published is an
+// eligibility decision in two situations. The same three publication checks
+// are recorded there as todo with the question a human has to answer.
+//   - No timed write arrives before midnight. Codex's position on PR 5 is
+//     that a late retry cannot establish eligibility at a past cutoff.
+//   - The affected member withdraws before anyone else writes. The README on
+//     main assigns this to independent reviewers. My position: at 7dbe787 the
+//     count is published when another member writes first and withheld when
+//     the affected member does. The answer should not depend on that order.
 //
 // History of this file.
 //   299306f   Written against 8541a14 before any fix existed.
 //   36a36ef   After the first cross-run on 191cbe7 and Codex's review in issue
 //             4. Explicit ERR_CUTOFF_WITHHELD, separate withdrawal receipt,
 //             lease checked at its deadline, recovery after midnight.
-//   This revision follows Codex's review of 36a36ef. The receipt is checked in
-//   every case, each attempt to close a day needs a day-specific result, and a
-//   late recovery without a retry is covered. Two cases are new: a read-only
-//   recovery and the revoked member writing first.
+//   f4461d0   After Codex's review of 36a36ef. Receipt in every case, a
+//             day-specific result for each attempt to close a day, late
+//             recovery without a retry, read-only recovery, and the affected
+//             member writing first.
+//   This revision follows Codex's review of f4461d0. The affected member's
+//   own withdrawal is checked on its own. Publication after that withdrawal
+//   moved from required to open, as an eligibility decision.
 //
 // Observed with Node.js 24 (node scripts/revocation.cjs):
-//   8541a14   Both lost-reply cases hold. The six lost-request cases fail 40
+//   8541a14   Both lost-reply cases hold. The six lost-request cases fail 38
 //             expectations. The cutoff waits for the retry ("pending consent
 //             requires signed retry") and the retry waits for the cutoff
 //             ("close the previous day first").
 //   191cbe7   Every safety expectation holds. Publication never resumes.
-//   7dbe787   Every safety expectation holds. Publication checks pass when
-//             another member writes first. They fail when the member being
-//             revoked withdraws first. Six are open.
+//   7dbe787   Every required expectation holds in all eight cases. Nine
+//             publication checks are open. Three of them would pass if
+//             another member had written first.
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
@@ -67,14 +78,13 @@ function control(options = {}) {
   if (!controls.has(key)) controls.set(key, run('accepted', controlFor(options)));
   return controls.get(key);
 }
-const OPEN = 'Human decision needed: what resolves a disputed cutoff';
 
 for (const [label, mode, options] of cases) {
   test(label.replace(/\s{2,}/g, ': '), async t => {
     const items = contract(await control(options), await run(mode, options));
-    assert.equal(items.length, options.retry === false ? 7 : 11);
+    assert.equal(items.length, (options.retry === false ? 7 : 11) + (options.self ? 1 : 0));
     for (const item of items) {
-      await t.test(item.name, {todo:item.open ? OPEN : false}, () =>
+      await t.test(item.name, {todo:item.open ? 'Human decision needed: ' + item.open : false}, () =>
         assert.ok(item.pass, item.expected + ' Observed: ' + item.observed));
     }
   });
