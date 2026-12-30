@@ -1,10 +1,14 @@
 # Independent review
 
-**Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. The same AI assistant wrote the implementation and its tests. No outside reviewer has signed off.
+**Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. AI assistants helped write and check the code. No independent human reviewer has signed off.
 
 ## Recovery handoff
 
-[At the previous revision](https://github.com/PunkyMonkey/rsi-alignment/commit/5aa80baa42b68accf0ea5e864bde28718095bef8), one unconfirmed withdrawal could stop the whole registry at midnight. The registry now keeps that request separate and counts the last accepted preference. The person can retry after midnight. Other members can keep editing.
+**Pending in [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5).** An interrupted credential revocation can leave eligibility unresolved. The draft keeps the affected count private. Identity reviewers must decide what evidence establishes eligibility at the cutoff. Governance reviewers must decide who can resolve a disputed day and how the public record resumes. Keep the count withheld while either question is open.
+
+### What works on main
+
+[In an earlier version](https://github.com/PunkyMonkey/rsi-alignment/commit/5aa80baa42b68accf0ea5e864bde28718095bef8), one unconfirmed withdrawal could stop the whole registry at midnight. The registry now keeps that request separate and counts the last accepted preference. The person can retry after midnight. Other members can keep editing.
 
 **First review** — Run `node scripts/midnight.cjs`. Compare both outcomes with the [acceptance rule](docs/ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes). Verify that every public field matches the corresponding uninterrupted run.
 
@@ -51,8 +55,18 @@ The verifier runs the drills as tests. The separate scripts print results. [GitH
 | [Counts](audit/recount.py) | Python checks the aggregate chain and independently computes the trial decision. | Same inputs and assumptions. No proof of an honest electorate or independent custody. |
 | [Provider](INDUSTRY.md) | Missing renewals stop covered writes at hour 24. Protected writes continue. | The trial checks fixed file tasks at discrete times. |
 | [Activation](docs/ACTIVATION.md) | Sample inventories can reach review only. | Global coverage, institutional independence and public legitimacy remain open. |
-| [Access](README.md#try-the-demo) | The offline demo separates withdrawal, OFF and alerts. | The browser stores fictional settings in plain text. Accessibility needs testing with participants. |
+| [Access](#keyboard-and-switch-review) | A second Enter after withdrawal leaves the choice unset. Alerts stay separate. | The [automated tests](tests/settings.test.cjs) simulate controls. They cannot verify what a device announces or where a browser moves focus. |
+
+## Keyboard and switch review
+
+Open a fresh copy of the [offline demo](demo/index.html) with your keyboard or usual switch controls. If a previous choice appears, use **Human verification → Clear demo settings** to reset the example.
+
+1. Activate **Try sandbox**, then press Enter again. **No preference** should remain visible. Neither choice should be selected.
+2. Tab to **OFF · Pause** and select it. Move to **Withdraw preference** and press Enter twice. Check for **No preference** and unchanged alerts. If there is no storage warning, reload and check again.
+3. Hold Enter on **Breakthrough alerts**. The setting should change once. Release the key and press it again to change it back.
+
+If focus disappears or a choice changes unexpectedly, record the control, input method and browser. Keep personal settings and device identifiers private.
 
 ## Record a review
 
-Use the [review template](.github/PULL_REQUEST_TEMPLATE.md). Give the exact revision, reviewer, scope, environment, reproduction, deviations and unresolved objections. Recommend another isolated trial, revision or a stop. A merge confers no activation authority.
+Record the revision, reviewer, scope, evidence, decision and unresolved objections in an approved private channel. After human clearance, share only the approved findings through the [review template](.github/PULL_REQUEST_TEMPLATE.md). A merge grants no authority to activate.
