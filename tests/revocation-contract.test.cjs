@@ -28,6 +28,7 @@
 //     The operator never has to supply a clock earlier than the actual time.
 //   - The affected member's own withdrawal is accepted, or refused because
 //     the revocation is already complete. The control refuses it as inactive.
+//     At the cutoff the member's status agrees with that response.
 // Expected when another member's signed write reaches the registry before
 // midnight:
 //   - The midnight count is published. History, fingerprints, result and
@@ -54,12 +55,15 @@
 //             day-specific result for each attempt to close a day, late
 //             recovery without a retry, read-only recovery, and the affected
 //             member writing first.
-//   This revision follows Codex's review of f4461d0. The affected member's
-//   own withdrawal is checked on its own. Publication after that withdrawal
-//   moved from required to open, as an eligibility decision.
+//   032297f   After Codex's review of f4461d0. The affected member's own
+//             withdrawal is checked on its own. Publication after that
+//             withdrawal moved from required to open, as an eligibility
+//             decision.
+//   This revision follows Codex's review of 032297f. The response to that
+//   withdrawal must agree with the member's status at the cutoff.
 //
 // Observed with Node.js 24 (node scripts/revocation.cjs):
-//   8541a14   Both lost-reply cases hold. The six lost-request cases fail 38
+//   8541a14   Both lost-reply cases hold. The six lost-request cases fail 39
 //             expectations. The cutoff waits for the retry ("pending consent
 //             requires signed retry") and the retry waits for the cutoff
 //             ("close the previous day first").
@@ -82,7 +86,7 @@ function control(options = {}) {
 for (const [label, mode, options] of cases) {
   test(label.replace(/\s{2,}/g, ': '), async t => {
     const items = contract(await control(options), await run(mode, options));
-    assert.equal(items.length, (options.retry === false ? 7 : 11) + (options.self ? 1 : 0));
+    assert.equal(items.length, (options.retry === false ? 7 : 11) + (options.self ? 2 : 0));
     for (const item of items) {
       await t.test(item.name, {todo:item.open ? 'Human decision needed: ' + item.open : false}, () =>
         assert.ok(item.pass, item.expected + ' Observed: ' + item.observed));
@@ -106,6 +110,7 @@ test('uninterrupted controls differ only in when a signed request was accepted',
   }
   // Once revoked, holder0's own withdrawal is refused and changes nothing.
   assert.match(own.ownWithdrawal.error, /inactive credential/);
+  assert.match(own.revokedAtCutoff.error, /inactive credential/);
   assert.deepEqual(own.history.value, early.history.value);
   // ON renews at the first slot after midnight. A confirmed OFF adds no time
   // and the covered task stops at the original deadline.

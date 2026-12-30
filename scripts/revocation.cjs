@@ -186,7 +186,14 @@ function contract(accepted, actual) {
     ...(actual.self ? [['own withdrawal',
       'The affected member\'s withdrawal is accepted as revision 2, or refused because the revocation is already complete.',
       (seen.ownWithdrawal.ok && seen.ownWithdrawal.value === 2) || inactive(seen.ownWithdrawal),
-      outcome(seen.ownWithdrawal)]] : []),
+      outcome(seen.ownWithdrawal)],
+    // A refusal alone does not show that the revocation finished, and an
+    // acceptance alone does not show that the withdrawal was stored.
+    ['own withdrawal matches status',
+      'At the cutoff holder0\'s status agrees with that response: revoked after a refusal, withdrawn or revoked after an acceptance.',
+      seen.ownWithdrawal.ok ? (seen.revokedAtCutoff.ok && seen.revokedAtCutoff.value === 'accepted') || inactive(seen.revokedAtCutoff) :
+        inactive(seen.ownWithdrawal) && inactive(seen.revokedAtCutoff),
+      'response ' + outcome(seen.ownWithdrawal) + ', status at the cutoff ' + outcome(seen.revokedAtCutoff)]] : []),
     ['no uncertain choice counted',
       'Every count published from this cutoff on matches the control. None includes holder0.',
       published.every(row => same(row, control[row.day - closed[0].day])) && (!published.length || inactive(seen.revoked)),
