@@ -42,19 +42,21 @@ async function check(session) {
   const tab = '\uE004', enter = '\uE006', shift = '\uE008', right = '\uE014', left = '\uE012';
   const locked = 'Locked · Demo only', neutral = 'No preference', off = 'OFF · Pause rollout';
 
+  const read = script => request(session + '/execute/sync', {
+    script: 'const get = id => document.getElementById(id); ' + script, args: []
+  });
+
   async function press(keys, focus, choice, alerts = false) {
     const down = [...keys].map(value => ({type: 'keyDown', value}));
     const up = [...keys].reverse().map(value => ({type: 'keyUp', value}));
     await request(session + '/actions', {
       actions: [{type: 'key', id: 'keyboard', actions: [...down, ...up]}]
     });
-    const state = await request(session + '/execute/sync', {
-      script: `
-        const get = id => document.getElementById(id);
-        return [document.activeElement.id, get('sw-state').textContent,
-          get('alerts').getAttribute('aria-checked'), get('alert-preview').hidden];
-      `, args: []
-    });
+    const state = await read(`
+      const active = document.activeElement;
+      return [active.id || active.closest('details')?.id, get('sw-state').textContent,
+        get('alerts').getAttribute('aria-checked'), get('alert-preview').hidden];
+    `);
     assert.deepEqual(state, [focus, choice, String(alerts), !alerts]);
   }
 
@@ -71,9 +73,29 @@ async function check(session) {
   await press(tab, 'withdraw', off);
   await press(tab, 'alerts', off);
   await press(enter, 'alerts', off, true);
+  await press(tab, 'collective', off, true);
+  await press(enter, 'collective', off, true);
+  await press(tab, 'try-lease', off, true);
+  assert.deepEqual(await read("return get('sample-counts').innerText.split('\\n')"),
+    ['Day 1 12 of 20 OFF (60%)', 'Day 2 12 of 20 OFF (60%)']);
+  await press(enter, 'tab-industry', off, true);
+  await press(tab, 'sim-advance', off, true);
+  for (const hours of [18, 12, 6, 0]) {
+    await press(enter, hours ? 'sim-advance' : 'lease-big', off, true);
+    assert.deepEqual(await read("return [get('ring-txt').textContent, get('lease-big').textContent]"),
+      [hours + 'h', hours ? 'Renewal withheld' : 'Rollout paused']);
+  }
+  await press(shift + tab, 'tab-industry', off, true);
+  await press(left, 'tab-public', off, true);
+  await press(tab, 'sw', off, true);
+  await press(tab, 'withdraw', off, true);
+  await press(tab, 'alerts', off, true);
   await press(shift + tab, 'withdraw', off, true);
   await press(enter, 'sw-state', neutral, true);
   await press(enter, 'sw-state', neutral, true);
+  await request(session + '/refresh', {});
+  assert.deepEqual(await read("return [get('sw-state').textContent, get('alerts').getAttribute('aria-checked')]"),
+    [neutral, 'true']);
 }
 
 async function main() {
@@ -87,7 +109,7 @@ async function main() {
     const session = base + '/session/' + sessionId;
     try {
       await check(session);
-      console.log('PASS   Chrome', capabilities.browserVersion, '  Keyboard navigation, withdrawal and alerts');
+      console.log('PASS   Chrome', capabilities.browserVersion, '  Keyboard navigation, lease expiry, withdrawal and reload');
     } finally {
       await request(session);
     }
