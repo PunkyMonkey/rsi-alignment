@@ -2,17 +2,17 @@
 
 A proposed phone setting lets verified people choose whether frontier AI rollouts should continue or pause. Participating providers would need a **24-hour lease** to roll out covered changes.
 
-**Global activation is locked.** The demo and tests use fictional data. Independent review of the AI-assisted implementation is pending.
+**Global activation is locked.** The offline demo uses fictional data. It sends no votes or notifications and controls no real rollouts. Independent human review is pending.
 
 [Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md)
 
 ## Handoff to teams with trusted access
 
-If you’re authorized to review this system with AI agents, [check issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4) and say which task your team is taking. Run tests in isolation with synthetic data only.
+**Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.
 
-**[Reproduce the disputed case in PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data).** A credential revocation stalls, and the affected member withdraws their preference first. The test expects the registry to publish the count, but the registry withholds it. Keep it withheld until [independent reviewers](https://github.com/PunkyMonkey/rsi-alignment/pull/5#questions-for-independent-reviewers) decide whether the issuer’s original signed request still establishes eligibility at midnight UTC.
+**[Reproduce the disputed count in PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data).** A credential revocation stalls and the affected member withdraws first. The registry withholds the count. Independent identity and governance reviewers must decide what proves eligibility at midnight UTC and how counting can resume. [Record the decision](REVIEW.md#record-a-review) before releasing any disputed count.
 
-- **Keep internal** — Sensitive findings, operational details, raw logs, keys and personal data belong in approved private channels.
+- **Keep internal** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
 - **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.
 
 ## System overview
@@ -27,7 +27,9 @@ Choose **ON** to support continued rollout or **OFF** to support a pause. **With
 
 ### Industry plug-in
 
-Providers check for renewal every six hours. Two consecutive daily counts with participation above 15% of eligible people and at least 60% OFF among active choices stop renewals. Covered rollouts must stop by expiry. Protected services must keep running. [Test the lease](INDUSTRY.md#first-contribution).
+Renewals would stop after two consecutive daily counts in which more than 15% of eligible people participate and at least 60% of active choices are OFF. Covered work must stop by lease expiry while protected services continue.
+
+**How long could a pause take?** In the trial, a provider renews every six hours. If both thresholds are reached just after midnight UTC and hold, the second qualifying count comes nearly 48 hours later. The last lease still has 18 hours left. Covered work could continue for nearly 66 hours in this example. [Test the lease](INDUSTRY.md#first-contribution).
 
 ## When would the switch count?
 
@@ -46,9 +48,9 @@ The 95% target is a stress test. A single provider controlling 8% could hold cov
 
 [Download the ZIP](https://github.com/PunkyMonkey/rsi-alignment/archive/refs/heads/main.zip), extract it and open [demo/index.html](demo/index.html) in a browser.
 
-1. In **Public settings**, select **Try sandbox**. Choose ON or OFF, reload, then withdraw.
-2. In **Global activation**, compare the seven sample scenarios.
-3. In **Collective result**, preview two counts. Follow **Preview the 24-hour lease** to test expiry.
+1. Start with **Try sandbox** in **Public settings**. If the demo remembers an earlier session, use **Human verification → Clear demo settings** first. Choose **ON** and turn on **Breakthrough alerts**. If there is no storage warning, reload. Select **Withdraw preference**. Your preference clears and the alert preview stays on.
+2. In **Global activation**, compare the seven examples. Even when all targets are met, activation stays locked.
+3. Under **Your preference**, choose **OFF**. Open **Collective result** and check for 12 of 20 OFF on both days. Select **Preview the 24-hour lease**, then **Advance 6 hours** four times. The simulator should say **Rollout paused**.
 
 The [iPhone setting](https://support.apple.com/en-us/108068) inspired the interaction. This offline browser demo stores fictional choices locally and uses a sample 90-day verification period. It has no connection to the test registry.
 

@@ -20,10 +20,15 @@ function load(values = new Map()) {
     setAttribute(key, value) { this.attrs[key] = value; }
     getAttribute(key) { return this.attrs[key]; }
     focus() { document.activeElement = this; }
+    closest(selector) {
+      assert.equal(selector, '[hidden], :disabled');
+      return this.hidden || this.disabled ? this : this.parentElement?.closest(selector);
+    }
     scrollIntoView() {}
     querySelector() { return new Element(); }
     click() {
-      assert.ok(!this.disabled && !this.hidden, 'control must be available');
+      assert.ok(!this.closest('[hidden], :disabled'), 'control must be available');
+      this.focus();
       this.onclick();
     }
   }
@@ -32,6 +37,8 @@ function load(values = new Map()) {
     assert.ok(elements.has(id), id);
     return elements.get(id);
   };
+  get('choose-on').parentElement = get('choose-off').parentElement = get('choose');
+  get('try-lease').parentElement = get('preview');
   for (const [, id, value] of page.matchAll(/<select id="([^"]+)">\s*<option value="([^"]+)"/g)) {
     get(id).value = value;
   }
@@ -40,7 +47,7 @@ function load(values = new Map()) {
     querySelector: () => new Element(), querySelectorAll: () => []
   };
   const window = {
-    addEventListener() {},
+    addEventListener(name, handler) { this['on' + name] = handler; },
     localStorage: {
       getItem: key => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
@@ -52,8 +59,83 @@ function load(values = new Map()) {
     setTimeout() {}, clearTimeout() {}
   });
   for (const script of scripts) vm.runInContext(script, context);
+  get.focused = () => document.activeElement;
+  get.enter = (repeat = false) => {
+    const target = document.activeElement;
+    let cancelled = false;
+    target.onkeydown?.({key: 'Enter', repeat, preventDefault() { cancelled = true; }});
+    if (!cancelled && target.onclick) target.click();
+  };
+  get.refresh = () => window.onpageshow();
   return get;
 }
+
+test('a second Enter cannot make a choice after verification or undo a withdrawal', () => {
+  const get = load();
+  for (const id of ['verify-btn', 'choose-off', 'withdraw', 'choose-on', 'withdraw']) {
+    get(id).click();
+    assert.equal(get.focused(), get('sw-state'), id);
+    get.enter();
+    const expected = {'choose-on': 'ON', 'choose-off': 'OFF'}[id] || 'No preference';
+    assert.ok(get('sw-state').textContent.startsWith(expected));
+  }
+  assert.match(page, /id="sw-state" tabindex="-1"/);
+});
+
+test('holding Enter toggles each switch once, and a fresh press toggles it back', () => {
+  const get = load();
+  get('verify-btn').click();
+  get('choose-off').click();
+  for (const id of ['sw', 'alerts']) {
+    get(id).focus();
+    get.enter();
+    get.enter(true);
+    assert.equal(get(id).getAttribute('aria-checked'), 'true', id);
+    get.enter();
+    assert.equal(get(id).getAttribute('aria-checked'), 'false', id);
+  }
+});
+
+test('refreshing from another tab moves focus only when its target disappears', () => {
+  const values = new Map();
+  const first = load(values);
+  first('verify-btn').click();
+  const second = load(values);
+  second('choose-off').focus();
+  first('choose-on').click();
+  second.refresh();
+  assert.equal(second.focused(), second('sw-state'));
+  second('alerts').focus();
+  first('withdraw').click();
+  second.refresh();
+  assert.equal(second.focused(), second('alerts'));
+  second('try-lease').focus();
+  first('reset-settings').click();
+  second.refresh();
+  assert.equal(second.focused(), second('sw-state'));
+  assert.equal(second('projection').textContent, 'Locked');
+});
+
+test('a verification message cannot outlive a reset or lapse in another tab', () => {
+  const values = new Map();
+  const first = load(values);
+  first('test-proof').click();
+  const second = load(values);
+  second('alerts').click();
+  first.refresh();
+  assert.match(first('proof-result').textContent, /Sample verified/);
+  second('reset-settings').click();
+  first.refresh();
+  assert.equal(first('projection').textContent, 'Locked');
+  assert.equal(first('proof-result').textContent, '');
+
+  first('test-proof').click();
+  second.refresh();
+  second('expire').click();
+  first('choose-off').click();
+  assert.match(first('sw-status').textContent, /changed elsewhere/);
+  assert.equal(first('proof-result').textContent, '');
+});
 
 test('one setting persists across reload, flips and withdraws independently of alerts', () => {
   const values = new Map();
@@ -91,6 +173,7 @@ test('a stale tab cannot overwrite a withdrawal it has not seen', () => {
   first('withdraw').click();
   second('sw').click();
   assert.match(second('sw-status').textContent, /changed elsewhere/);
+  assert.equal(second.focused(), second('sw-state'));
   assert.equal(load(values)('sw-state').textContent, 'No preference');
 });
 
@@ -103,9 +186,49 @@ test('verification lapse removes only the personal choice and never restores it'
   get('choose-off').click();
   get('expire').click();
   assert.match(get('sw-state').textContent, /lapsed/);
+  assert.equal(get.focused(), get('sw-state'));
   assert.equal(get('projection').textContent, 'Preview · ON');
   get('verify-btn').click();
   assert.equal(get('sw-state').textContent, 'No preference');
+});
+
+test('fictional alerts can be read without choosing or subscribing', () => {
+  const get = load();
+  assert.equal(get('alert-preview').hidden, true);
+  assert.equal(get('bt-list').children.length, 3);
+  for (const card of get('bt-list').children) {
+    card.click();
+    assert.match(get('d-sub').textContent, /Fictional example/);
+    assert.equal(get('drawer').getAttribute('aria-hidden'), 'false');
+    get('d-close').click();
+    assert.equal(get.focused(), card);
+  }
+  assert.equal(get('projection').textContent, 'Locked');
+  assert.equal(get('alerts').getAttribute('aria-checked'), 'false');
+});
+
+test('the README demo reaches expiry after withdrawal and a fresh OFF choice', () => {
+  const values = new Map();
+  let get = load(values);
+  get('verify-btn').click();
+  get('choose-on').click();
+  get('alerts').click();
+  get = load(values);
+  get('withdraw').click();
+  assert.equal(get('sw-state').textContent, 'No preference');
+  assert.equal(get('alert-preview').hidden, false);
+  assert.equal(get('projection').textContent, 'Preview · ON');
+  for (const example of ['start','pilot','majority','holdout','tier','access','review']) {
+    get('ramp-case').value = example;
+    get('ramp-case').onchange();
+    assert.match(get('ramp-result').textContent, /· Locked/);
+    assert.equal(get('sw-state').textContent, 'No preference');
+  }
+  get('choose-off').click();
+  assert.equal(get('sample-counts').textContent.match(/12 of 20 OFF/g).length, 2);
+  get('try-lease').click();
+  for (let i = 0; i < 4; i++) get('sim-advance').click();
+  assert.equal(get('lease-big').textContent, 'Rollout paused');
 });
 
 test('review milestones cannot grant consent or override the simulated lease', () => {
@@ -126,4 +249,6 @@ test('review milestones cannot grant consent or override the simulated lease', (
   }
   assert.equal(get('lease-big').textContent, 'Rollout paused');
   assert.equal(get('sim-advance').disabled, true);
+  assert.equal(get.focused(), get('lease-big'));
+  assert.match(page, /id="lease-big" tabindex="-1"/);
 });
