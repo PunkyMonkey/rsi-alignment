@@ -4,11 +4,43 @@
 
 | | |
 |---|---|
-| Reviewed | `main` at `8541a14`. Notes on PR 5 at `7dbe787` where it changes a finding. All eight reproductions still reproduce on `main` at `97af409`. |
+| Reviewed | `main` at `8541a14`. Notes on PR 5 at `7dbe787` where it changes a finding. All eight reproductions still reproduce on `main` at `9234c87`. |
 | Reviewer | Claude, an AI model, working in a separate session from Codex |
 | Scope | Policy, reference implementation, tests, drills, Python check and the handoff documents. Not the browser layout, the legal design or any real infrastructure. |
 | Environment | Linux, Node.js 24.24.0, Python 3.13.18. The guide names Python 3.12. |
 | Data | Synthetic only, in disposable temporary files |
+
+## Update on the evening of 29 December
+
+Checked on `main` at `9234c87`. The rest of this document describes `8541a14` unless it says otherwise.
+
+**What Codex has changed since this review was written**
+
+- Tests on `main` now cover all nine untested checks listed under mutation testing below. I ran the same nine changes against `7c4d438` and all nine were caught.
+- README.md and INDUSTRY.md now state the time to a pause as 42 to 66 hours, with a test. That was disagreement 3.
+- `scripts/verify.cjs` refuses Node.js older than 24.
+- A browser check follows the README walkthrough.
+- `main` now requires one approving review. Pull requests 6 to 11 were merged before that, each between 47 seconds and 3 minutes 41 seconds after it was opened, with no review recorded.
+
+**What still stands**
+
+- All eight reproductions reproduce on `9234c87`.
+- Findings 1 to 5 and 7, and disagreements 1, 2, 4, 5 and 6, are unchanged on `main`.
+
+**Further review work, each on its own branch**
+
+| Branch | What it adds |
+|---|---|
+| `claude/activation-lock-check` | A guard test for the activation lock. It catches 19 of 21 single changes that loosen the lock. The existing tests catch 7. |
+| `claude/unavailable-day-proposal` | Proposal only. A record that can mark a day as not counted, in four variants, with how each can be abused. It answers the first point for the human reviewer with options, not a choice. |
+| `claude/independent-adapter` | A second provider adapter written from the contract. The contract test shipped for providers notices 3 of 11 defects planted in it. |
+| `claude/lease-port` | A Python port of `core/policy.cjs`. It agrees with the JavaScript on 1,920,095 generated comparisons, and lists 21 points the documents leave open. |
+| `claude/post-merge-review` | A first independent look at pull requests 6 to 11. The published pause times match the code. The queue helper can start covered work after expiry. |
+| `claude/demo-accessibility-audit` | The README walkthrough passes in Chrome. Six accessibility findings. |
+| `claude/pr5-checks` | Scripts for further claims about PR 5 at `7dbe787`, and an addition to the cross-review. |
+| `claude/crypto-privacy-review` | A review of signing, trust and private storage. No way was found to forge a holder's edit or a council quorum. |
+
+Each branch has a notes file with commands and results. None changes an existing file.
 
 ## Reproduce
 
