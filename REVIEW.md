@@ -68,6 +68,9 @@ Open a fresh copy of the [offline demo](demo/index.html) with your keyboard or u
 1. Activate **Try sandbox**, then press Enter again. **No preference** should remain visible. Neither choice should be selected.
 2. Tab to **OFF · Pause** and select it. Move to **Withdraw preference** and press Enter twice. Check for **No preference** and unchanged alerts. If there is no storage warning, reload and check again.
 3. Hold Enter on **Breakthrough alerts**. The setting should change once. Release the key and press it again to change it back.
+4. Open **Details** on a fictional breakthrough. Tab forward and backward through the dialog. **Close** or Escape should return focus to that same card. In **Bulletin**, select **Proposed rules**. Focus should move to the expanded rules heading.
+
+If two tabs share saved settings, change the choice or alerts in one tab. The other tab should show the update. If you select **Clear demo settings** before the update appears, the demo should show the newer settings and ask you to review them. This check covers changes already saved. Simultaneous writes can still conflict.
 
 If focus disappears or a choice changes unexpectedly, record the control, input method and browser. Keep personal settings and device identifiers private.
 

@@ -47,12 +47,16 @@ async function check(session) {
     script: 'const get = id => document.getElementById(id); ' + script, args: []
   });
 
-  async function press(keys, focus, choice, alerts = false) {
+  async function send(keys) {
     const down = [...keys].map(value => ({type: 'keyDown', value}));
     const up = [...keys].reverse().map(value => ({type: 'keyUp', value}));
     await request(session + '/actions', {
       actions: [{type: 'key', id: 'keyboard', actions: [...down, ...up]}]
     });
+  }
+
+  async function press(keys, focus, choice, alerts = false) {
+    await send(keys);
     const state = await read(`
       const active = document.activeElement;
       return [active.id || active.closest('details')?.id, get('sw-state').textContent,
@@ -123,6 +127,31 @@ async function check(session) {
   await press(enter, 'sw-state', neutral, true);
   await press(enter, 'sw-state', neutral, true);
   await reload(neutral);
+
+  // A direct link has no previous click. Closing should still return to its card.
+  await request(session + '/url', {url: url + '?details=1&style=D'});
+  async function expectFocus(selector, keys) {
+    if (keys) await send(keys);
+    assert.ok(await read(`return document.activeElement.matches(${JSON.stringify(selector)})`),
+      'Expected focus on ' + selector);
+  }
+  const firstCard = '#bt-list > .bt:first-child', bulletin = '#drawer [data-style="A"]';
+  await expectFocus('#d-title');
+  assert.equal(await read(`return document.querySelector('[data-style="D"]').getAttribute('aria-pressed')`), 'true');
+  await expectFocus(firstCard, '\uE00C'); // Escape
+  await expectFocus('#d-title', enter);
+  await expectFocus('#d-close', shift + tab);
+  await expectFocus(bulletin, tab);
+  await expectFocus('#d-close', shift + tab);
+  await expectFocus(firstCard, enter);
+
+  await expectFocus('#d-title', enter);
+  await expectFocus(bulletin, tab);
+  await expectFocus(bulletin, enter);
+  await expectFocus('[data-style="B"]', tab);
+  await expectFocus('[data-style="D"]', tab);
+  await expectFocus('#d-body a[href="#official-rules"]', tab);
+  await expectFocus('#official-rules[open] > summary', enter);
 }
 
 async function main() {
@@ -136,7 +165,7 @@ async function main() {
     const session = base + '/session/' + sessionId;
     try {
       await check(session);
-      console.log('PASS   Chrome', capabilities.browserVersion, '  Keyboard walkthrough, seven locked examples, lease expiry, withdrawal and reload');
+      console.log('PASS   Chrome', capabilities.browserVersion, '  Keyboard walkthrough, seven locked examples, lease expiry, withdrawal, reload and detail links');
     } finally {
       await request(session);
     }

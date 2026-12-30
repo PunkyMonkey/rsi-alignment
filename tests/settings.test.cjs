@@ -190,6 +190,39 @@ test('a stale tab cannot overwrite a withdrawal it has not seen', () => {
   assert.equal(load(values)('sw-state').textContent, 'No preference');
 });
 
+test('clearing an older tab shows newer settings before allowing a reset', () => {
+  for (const action of ['sw', 'withdraw', 'alerts']) {
+    const values = new Map();
+    const first = load(values);
+    first('verify-btn').click();
+    first('choose-on').click();
+    const second = load(values);
+    first(action).click();
+    const saved = new Map(values);
+    second('reset-settings').click();
+    assert.equal(second.focused(), second('sw-state'));
+    second.enter();
+    assert.match(second('sw-status').textContent, /changed elsewhere/);
+    assert.equal(second('sw-state').textContent, first('sw-state').textContent);
+    assert.equal(second('alert-preview').hidden, first('alert-preview').hidden);
+    assert.deepEqual(values, saved);
+    second('reset-settings').click();
+    assert.equal(values.size, 0);
+  }
+});
+
+test('a stale alert switch never reverses the same choice in another tab', () => {
+  const values = new Map();
+  const first = load(values);
+  const second = load(values);
+  for (const enabled of [true, false]) {
+    first('alerts').click();
+    second('alerts').click();
+    assert.equal(second('alert-preview').hidden, !enabled);
+    assert.equal(load(values)('alert-preview').hidden, !enabled);
+  }
+});
+
 test('simulating a lapse in a stale tab preserves a newer choice or withdrawal', () => {
   for (const [action, expected] of [['sw', 'OFF · Pause rollout'], ['withdraw', 'No preference']]) {
     const values = new Map();
