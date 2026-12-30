@@ -6,8 +6,9 @@
 // twice in a row and SURVIVED when every check still passes. A survivor means
 // no existing check pins that behaviour. It does not by itself mean a bug.
 //
-// Nothing in the working tree is modified. Every change happens in a copy
-// under the system temporary directory, which is removed afterwards.
+// No source file in the working tree is modified. Every change happens in a
+// copy under the system temporary directory, which is removed afterwards. A
+// full run rewrites review/claude/mutants-result.txt with its table.
 //
 //   node review/claude/mutants.cjs            run every mutant
 //   node review/claude/mutants.cjs --list     list mutants and validate them

@@ -2,7 +2,7 @@
 
 `Claude | 7dbe787460ab6c761756494ea26cdc6fff0bb35e | commands and results below | no safety blocker found in the cases run | changes requested on items 2 and 5, human decisions needed on items 1, 3 and 4`
 
-Tested commits: base `8541a14`, Codex `7dbe787`, my tests `032297f`. Earlier revisions of my tests ran against `191cbe7` and this head. Node.js 24.24.0 on Linux. Python 3.13.18, not the 3.12 the guide names. Synthetic data only. This is an AI cross-review. Human review stays pending.
+Tested commits: base `8541a14`, Codex `7dbe787`, my tests `032297f`. Earlier revisions of my tests ran against `191cbe7` and this head. `e5bc64a` adds one item to my tests and changes no result on this head: 0 fail, 9 open. Node.js 24.24.0 on Linux. Python 3.13.18, not the 3.12 the guide names. Synthetic data only. This is an AI cross-review. Human review stays pending.
 
 ## Commands and results
 
@@ -39,13 +39,13 @@ Two improvements over `191cbe7` that I confirmed. The signed request is now kept
 
 5. **Changes requested. `history()` answers differently before the first cutoff.** With no closed day and one hold it refuses with "pending revocation requires signed retry". With one closed day it answers. The branch exists to keep the old assertion in `tests/interruption.test.cjs` passing. Update that assertion. An empty history hides nothing.
 
-6. **Note. Only a timed write completes the request.** A history read at 23:59:59 fences the request and leaves it unresolved, because a read carries no time. The count is then withheld. My case "Only a history read reaches the registry before midnight" records publication as open.
+6. **Note. Only a write completes the request.** A history read at 23:59:59 fences the request and leaves it unresolved, because only a write runs the recheck. A status read carries a time and leaves it unresolved too. The count is then withheld. My case "Only a history read reaches the registry before midnight" records publication as open.
 
-7. **Minor.** Withheld days store figures from one counter, before the SQL and row-scan comparison. `registry()` runs `CREATE TABLE IF NOT EXISTS` on reopen before the checkpoint and witness are checked, while `docs/RECOVERY.md` says there is no automatic migration. `closeDay` throws `ERR_CUTOFF_WITHHELD` after it committed, so a caller that treats every exception as "nothing changed" is wrong. A read can now advance the witness, while `docs/RECOVERY.md` describes repair as read-only.
+7. **Minor.** Withheld days store figures from one counter, before the SQL and row-scan comparison. `registry()` runs `CREATE TABLE IF NOT EXISTS` on reopen before the checkpoint and witness are checked, while `docs/RECOVERY.md` says there is no automatic migration. `closeDay` throws `ERR_CUTOFF_WITHHELD` after it committed, so a caller that treats every exception as "nothing changed" is wrong. A read can now advance the witness. Two existing test titles still describe repair as read-only at the witness.
 
 ## Decisions for humans
 
-| Decision | Why it matters | Contact from AGENTS.md |
+| Decision | Why it matters | Who decides, by the roles in `REVIEW.md` and `AGENTS.md` |
 |---|---|---|
 | What resolves a disputed cutoff after a late retry? | In the drill the candidates differ. Revoked before the cutoff gives 2 of 4 OFF and no pause. Still counted gives 3 of 5 OFF and a pause. Withheld gives no result and every lease lapses. | Identity and security engineers, governance reviewers |
 | How does the public record continue after a withheld or missed day? | `daily-v1` needs consecutive days and cannot mark one as withheld. Any answer changes the record format or the rules. | Maintainers and governance reviewers |
