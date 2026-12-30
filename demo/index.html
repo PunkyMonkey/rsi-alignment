@@ -1031,8 +1031,9 @@ function demoStorage(getStorage) {
   };
   $("withdraw").onclick = () => edit("WITHDRAW");
   $("alerts").onclick = () => {
-    alerts = !storage.alerts();
-    storage.saveAlerts(alerts);
+    // Toggle the state the reader saw. Another tab may already have done it.
+    alerts = !alerts;
+    if (storage.alerts() !== alerts) storage.saveAlerts(alerts);
     renderSwitch();
   };
   $("test-proof").onclick = () => {
@@ -1051,6 +1052,13 @@ function demoStorage(getStorage) {
     renderSwitch();
   };
   $("reset-settings").onclick = () => {
+    const latestAlerts = storage.alerts();
+    if (refreshPreference() || latestAlerts !== alerts) {
+      alerts = latestAlerts;
+      renderSwitch(messages.conflict);
+      $("sw-state").focus();
+      return;
+    }
     storage.clear();
     $("proof-result").textContent = "";
     $("identity-case").value = "valid";
@@ -1126,12 +1134,13 @@ function demoStorage(getStorage) {
       add(copy, "br");
       add(copy, "span", it.p, "p");
       add(button, "span", "Details ›", "more");
-      button.onclick = () => openDrawer(it);
+      button.onclick = () => openDrawer(it, button);
     }
     $("bt-count").textContent = items.length + " examples";
   }
 
   // ---------- Drawer ----------
+  const styleButtons = document.querySelectorAll(".styles button");
   function renderDetail() {
     const it = state.current;
     if (!it) return;
@@ -1162,13 +1171,13 @@ function demoStorage(getStorage) {
       field("Expected window", it.window);
       field("Gates remaining", it.gates);
     }
-    Array.prototype.forEach.call(document.querySelectorAll(".styles button"), function (btn) {
+    styleButtons.forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-style") === state.style ? "true" : "false");
     });
   }
-  function openDrawer(it) {
+  function openDrawer(it, card) {
     state.current = it;
-    state.trigger = document.activeElement;
+    state.trigger = card;
     $("drawer").inert = false;
     document.querySelector(".app").inert = true;
     $("drawer").scrollTop = 0;
@@ -1180,25 +1189,37 @@ function demoStorage(getStorage) {
     $("scrim").classList.add("open");
     $("d-title").focus({ preventScroll: true });
   }
-  function closeDrawer() {
+  function closeDrawer(destination = state.trigger) {
     if ($("drawer").inert) return;
     document.querySelector(".app").inert = false;
-    state.trigger.focus({ preventScroll: true });
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({ block: "nearest" });
     $("drawer").inert = true;
     $("drawer").classList.remove("open");
     $("drawer").setAttribute("aria-hidden", "true");
     $("scrim").classList.remove("open");
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".styles button"), function (btn) {
+  styleButtons.forEach(function (btn) {
     btn.onclick = function () { state.style = btn.getAttribute("data-style"); renderDetail(); };
   });
-  $("d-close").onclick = closeDrawer;
+  $("d-close").onclick = $("scrim").onclick = () => closeDrawer();
   $("d-body").addEventListener("click", function (e) {
-    var a = e.target.closest && e.target.closest('a[href="#official-rules"]');
-    if (a) { closeDrawer(); $("official-rules").open = true; }
+    if (!e.target.closest('a[href="#official-rules"]')) return;
+    e.preventDefault();
+    const rules = $("official-rules");
+    rules.open = true;
+    closeDrawer(rules.querySelector("summary"));
   });
-  $("scrim").onclick = closeDrawer;
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+  $("drawer").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") return closeDrawer();
+    if (e.key !== "Tab") return;
+    const first = styleButtons[0], last = $("d-close");
+    const atStart = e.target === first || e.target === $("d-title");
+    if ((e.shiftKey && atStart) || (!e.shiftKey && e.target === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
 
   // ---------- Lease simulator ----------
   const reasons = {
@@ -1287,7 +1308,7 @@ function demoStorage(getStorage) {
     const style = q.get("style");
     if (["A", "B", "D"].includes(style)) state.style = style;
     const index = Number(q.get("details")) - 1;
-    if (Number.isInteger(index) && items[index]) openDrawer(items[index]);
+    if (Number.isInteger(index) && items[index]) openDrawer(items[index], $("bt-list").children[index]);
   }
 })();
 </script>
