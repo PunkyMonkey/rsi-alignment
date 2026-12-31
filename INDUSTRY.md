@@ -100,6 +100,8 @@ Run `node scripts/verify.cjs`. Other languages can start with the [portable exam
 
 ## Share a result
 
+Have a human reviewer [clear the exact material](README.md#handoff-to-teams-with-trusted-access) before posting.
+
 [Open a public trial report](https://github.com/PunkyMonkey/rsi-alignment/issues/new?template=industry-trial.md) or submit a pull request with a minimal synthetic example. Include the commit, environment, expected and actual timeline, remaining uncertainty and human review status. The [report template](.github/ISSUE_TEMPLATE/industry-trial.md) works for failures and inconclusive results too.
 
 **Keep sensitive material private.** Never post identities, credentials, keys, provider identifiers, customer data, internal topology, private evaluations or exploit details. For a sensitive finding, use an established private disclosure channel with the affected maintainer. If no channel is available, withhold sensitive details.
