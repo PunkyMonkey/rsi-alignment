@@ -26,8 +26,13 @@ const schema = `
     openedDay INTEGER NOT NULL, resolvedDay INTEGER
   ) STRICT;
   CREATE INDEX outstanding ON held_edits(scope) WHERE resolvedDay IS NULL;
+  CREATE TABLE key_revocations (
+    id TEXT PRIMARY KEY, revokedAt INTEGER NOT NULL
+  ) STRICT;
   CREATE TRIGGER fixed_update BEFORE UPDATE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
   CREATE TRIGGER fixed_delete BEFORE DELETE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
+  CREATE TRIGGER key_revocation_update BEFORE UPDATE ON key_revocations BEGIN SELECT RAISE(ABORT,'fixed revocation'); END;
+  CREATE TRIGGER key_revocation_delete BEFORE DELETE ON key_revocations BEGIN SELECT RAISE(ABORT,'fixed revocation'); END;
 `;
 
 // An unaccepted edit has no vote. Retain its sealed bytes without applying
@@ -46,7 +51,8 @@ function registry(path, trust, secret, createAt, witness) {
     'SELECT * FROM clock ORDER BY id',
     'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
     'SELECT * FROM totals ORDER BY day',
-    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target'
+    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target',
+    'SELECT id, revokedAt FROM key_revocations ORDER BY id'
   ], witness, holdEdit);
   const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
@@ -65,6 +71,45 @@ function registry(path, trust, secret, createAt, witness) {
   db.function('readChoice', {directOnly:true}, (tag,holder,issuer,serial,validUntil,revoked,revision,sealed) =>
     box.open({tag,holder,issuer,serial,validUntil,revoked,revision,sealed}).choice);
 
+  // Key revocations live in the same checkpointed pair as member records.
+  // Load them before any roster key is trusted. Member-credential tables from
+  // other work stay separate and are not created here.
+  let busy = 0;
+  function reloadKeys() {
+    trust.replaceRevoked(db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
+  }
+  function read(action) {
+    busy++;
+    try { return state.read(outstanding => { reloadKeys(); return action(outstanding); }); }
+    finally { busy--; }
+  }
+  function write(action, guard) {
+    busy++;
+    try { return state.write(() => { reloadKeys(); return action(); }, guard); }
+    finally { busy--; }
+  }
+  const keys = {
+    load: reloadKeys,
+    persist(id) {
+      write(() => {
+        assert(token(id), 'revocation');
+        db.prepare('INSERT OR IGNORE INTO key_revocations(id, revokedAt) VALUES(?,?)')
+          .run(id, clock().seen);
+      });
+    },
+    guard() {
+      if (!busy) read(() => {});
+    }
+  };
+  try {
+    reloadKeys();
+    trust.bind(keys);
+  } catch (error) {
+    state.close();
+    box.clear();
+    throw error;
+  }
+
   function replace(row, patch, choice, lastEdit) {
     const next = {...row, ...patch, revision:row.revision + 1};
     const sealed = box.seal(next, choice, lastEdit);
@@ -76,7 +121,7 @@ function registry(path, trust, secret, createAt, witness) {
   }
 
   function change(now, apply, retry) {
-    return state.write(() => {
+    return write(() => {
       const c = clock();
       assert(natural(now) && now >= c.seen, 'clock rollback');
       assert(Math.floor(now / DAY) === c.day, 'close the previous day first');
@@ -143,7 +188,7 @@ function registry(path, trust, secret, createAt, witness) {
   // Holder-only local lookup for a specific starting revision. A status
   // request cannot authorize an edit. No choice or private identifier leaves.
   function withdrawalStatus(fields,proof,now) {
-    return state.read(outstanding => {
+    return read(outstanding => {
       const [tag, revision, from, until] = fields;
       assert(fields.length === 4 && token(tag) && natural(revision) && natural(from) &&
         natural(until) && natural(now) && from <= now && now < until &&
@@ -178,7 +223,7 @@ function registry(path, trust, secret, createAt, witness) {
   }
 
   function closeDay(now) {
-    return state.write(() => {
+    return write(() => {
       const c = clock();
       const day = c.day + 1;
       assert(natural(now) && now >= c.seen && Math.floor(now / DAY) === day, 'cutoff');
@@ -216,7 +261,7 @@ function registry(path, trust, secret, createAt, witness) {
   }
 
   return {enroll, edit, withdrawalStatus, revoke, closeDay,
-    history: () => state.read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
-    close() { state.close(); box.clear(); }};
+    history: () => read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
+    close() { trust.unbind(keys); state.close(); box.clear(); }};
 }
 module.exports = {registry};

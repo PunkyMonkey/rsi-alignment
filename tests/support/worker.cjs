@@ -56,12 +56,15 @@ if (task.kind === 'edit') {
 } else if (task.kind === 'check') {
   // Two fixed local file writes stand in for a protected and a covered task.
   fs.appendFileSync(task.path + '.protected', task.now + '\n');
+  const records = registry(task.registry, authority, Buffer.from(task.secret,'base64'),
+    undefined, connection(task.registryWitness));
   const gate = provider(task.path, task.enrollment, authority, task.initial, workerWitness());
   try {
     result = gate.check(task.now, task.packet);
     if (result.allowed) fs.appendFileSync(task.path + '.covered', task.now + '\n');
   } finally {
     gate.close();
+    records.close();
   }
 } else throw new Error('unknown test');
 process.stdout.write(JSON.stringify(result));

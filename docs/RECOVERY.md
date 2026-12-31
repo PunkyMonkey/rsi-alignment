@@ -50,7 +50,7 @@ In the [48-hour provider drill](../scripts/interruption.cjs), covered writes run
 
 ## Storage and limits
 
-The registry now requires a `held_edits` table. Use new synthetic fixtures. There is no automatic migration. The one-slot journal allows a 1 MiB patch. Held records retain sealed bytes, keyed identifiers and recovery metadata even after resolution. There is no approved retention period. Full scans and accumulated evidence limit scale.
+The registry now requires `held_edits` and `key_revocations` tables. Use new synthetic fixtures. There is no automatic migration. Key revocations are stored with the registry pair and loaded before a roster key is trusted. A backup taken before a recorded key revocation does not match the current witness. The one-slot journal allows a 1 MiB patch. Held records retain sealed bytes, keyed identifiers and recovery metadata even after resolution. There is no approved retention period. Full scans and accumulated evidence limit scale.
 
 One operator controls the host, test clock, keys and witness. The tests cover process exits. They cannot establish behavior after power loss, rollback of all storage, destruction of the journal before acceptance, clock disputes or operator compromise.
 

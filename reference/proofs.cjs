@@ -57,7 +57,10 @@ function trust(roster) {
     keys.add(key);
   }
   const revoked = new Set();
+  const stores = [];
+  const current = () => stores[stores.length - 1];
   function active(role, id, now) {
+    current()?.guard();
     const entry = entries.get(id);
     assert(entry && entry.role === role && !revoked.has(id), 'untrusted role');
     assert(natural(now) && entry.from <= now && now < entry.until, 'inactive mandate');
@@ -74,7 +77,24 @@ function trust(roster) {
     for (const proof of proofs) ids.add(check('council', kind, fields, proof, now));
     assert.equal(ids.size, proofs.length, 'duplicate signer');
   }
-  return {active, check, quorum, revoke: id => revoked.add(id)};
+  function revoke(id) {
+    current()?.persist(id);
+    revoked.add(id);
+  }
+  function replaceRevoked(ids) {
+    revoked.clear();
+    for (const id of ids) revoked.add(id);
+  }
+  function bind(store) {
+    stores.push(store);
+    store.load();
+  }
+  function unbind(store) {
+    const index = stores.lastIndexOf(store);
+    if (index >= 0) stores.splice(index, 1);
+    current()?.load();
+  }
+  return {active, check, quorum, revoke, bind, unbind, replaceRevoked};
 }
 
 module.exports = {HOUR, DAY, STEP, SUNSET, natural, token, digest, exact, keyId, decodeHolder,

@@ -139,7 +139,8 @@ test('a provider dying at expiry cannot reuse its earlier lease after restart', 
   f.records.closeDay(now);
   const path = join(f.dir,'interrupted.sqlite');
   const run = (at, options = {}) => runWorker(f.roster, {
-    kind:'check', path, enrollment:f.scope(), witness:f.witnessConfig(path), now:at, ...options
+    kind:'check', path, enrollment:f.scope(), witness:f.witnessConfig(path), now:at,
+    registry:f.file, registryWitness:f.witnessConfig(f.file), secret:f.secret.toString('base64'), ...options
   });
   const issued = await run(now, {initial, packet:f.packet(0,now)});
   assert.equal(issued.allowed, true);
@@ -164,7 +165,8 @@ test('a provider witness outage prevents covered writes while the protected task
   const path = join(f.dir,'outage.sqlite');
   const witness = f.witnessConfig(path);
   const run = (at, anchor) => runWorker(f.roster, {
-    kind:'check', path, enrollment:f.scope(), witness, now:at, initial:anchor, packet:f.packet(0,at)
+    kind:'check', path, enrollment:f.scope(), witness, now:at, initial:anchor, packet:f.packet(0,at),
+    registry:f.file, registryWitness:f.witnessConfig(f.file), secret:f.secret.toString('base64')
   });
   assert.equal((await run(now,initial)).allowed, true);
   renameSync(witness.file, witness.file+'.away');
