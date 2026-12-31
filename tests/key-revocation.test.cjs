@@ -321,8 +321,18 @@ test('a hand-made empty revocation list does not load trust', t => {
   const registryModule = require('../reference/registry.cjs');
   assert.equal(proofs.checkedRevocations, undefined);
   assert.equal(proofs.issueRevocations, undefined);
-  assert.equal(require('../reference/revocation-list.cjs').issueRevocations, undefined);
+  const lists = require('../reference/revocation-list.cjs');
+  assert.equal(lists.issueRevocations, undefined);
   const authority = trust(f.roster);
+  const standInDb = {prepare() { return {all() { return []; }}; }};
+  const standIn = {db: standInDb, read(action) { return action(); }};
+  for (const helper of Object.values(lists)) {
+    if (typeof helper !== 'function') continue;
+    for (const handle of [standIn, standInDb]) {
+      if (helper === lists.issuedRevocations) assert.equal(helper(handle), false);
+      else assert.throws(() => helper(handle), /revocations unloaded/);
+    }
+  }
   for (const helper of Object.values(proofs)) {
     if (typeof helper !== 'function') continue;
     let made;

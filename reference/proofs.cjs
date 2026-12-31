@@ -63,7 +63,8 @@ function trust(roster) {
   let store = null;
   function remember(list) {
     assert(issuedRevocations(list), 'revocations unloaded');
-    for (const id of list) {
+    for (let i = 0; i < list.length; i++) {
+      const id = list[i];
       assert(token(id), 'revocation');
       revoked.add(id);
     }
