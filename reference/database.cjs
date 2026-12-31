@@ -154,7 +154,9 @@ function openDatabase(path, create, queries, witness, holdProposal, extensions =
         continue;
       }
       if (pending?.committed) slot.clear(pending.target,prior.tip);
-      else if (pending) {
+      // A proposal that a late one overtook can never be accepted. It only
+      // keeps its clock for the next write. A read changes nothing and is served.
+      else if (pending && !(pending.superseded && !write)) {
         assert(!pending.retry || guard.retry, 'pending consent requires signed retry');
         assert(guard.observed >= pending.observed, 'clock before interrupted check');
       }

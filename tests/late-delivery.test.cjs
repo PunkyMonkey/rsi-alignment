@@ -16,6 +16,7 @@ const {join} = require('node:path');
 const {fixture, START, checkpoint} = require('./support/fixtures.cjs');
 const {registry} = require('../reference/registry.cjs');
 const {provider} = require('../reference/provider.cjs');
+const {openDatabase} = require('../reference/database.cjs');
 const {DAY, STEP, signAs} = require('../reference/proofs.cjs');
 const {journal: openJournal, version, genesis} = require('../reference/redo.cjs');
 
@@ -268,6 +269,32 @@ test('after a late check is completed, a clock earlier than the newest interrupt
     ['clock before interrupted check', 'clock before interrupted check', true, true]);
   // The first request arrives late and is completed. The clock of the newest one still binds.
   assert.deepEqual(run(true), control);
+});
+
+test('after a late completion a read is served, also when the overtaken request carried a clock, and a write with an earlier clock is still refused', t => {
+  // Neither shipped store has both a clock on its requests and a way to read,
+  // so this uses the storage layer directly with a table of its own.
+  const f = fixture();
+  t.after(f.cleanup);
+  const path = join(f.dir, 'plain.sqlite');
+  const net = link(f.witness(path));
+  const store = openDatabase(path, true, ['SELECT * FROM note ORDER BY id'], net.config);
+  t.after(() => store.close());
+  store.initialize(() => store.db.exec('CREATE TABLE note (id INTEGER PRIMARY KEY, text TEXT) STRICT'));
+  const add = (text, observed) => store.write(() => { store.db.prepare('INSERT INTO note(text) VALUES(?)').run(text); }, {observed});
+  const list = () => store.read(() => store.db.prepare('SELECT text FROM note ORDER BY id').all().map(row => row.text));
+  add('first', 100);
+  net.keepNext();
+  assert.throws(() => add('lost', 200), /no reply/);
+  net.deliverBeforeNext();
+  assert.throws(() => add('second', 300), /witness mismatch/);
+  // The read completes the late request and is served.
+  assert.deepEqual(list(), ['first', 'lost']);
+  assert.deepEqual(list(), ['first', 'lost']);
+  // The request that was overtaken had seen the clock at 300.
+  assert.throws(() => add('earlier', 250), /clock before interrupted check/);
+  add('later', 300);
+  assert.deepEqual(list(), ['first', 'lost', 'later']);
 });
 
 test('lowering the clock kept in the slot after a late completion is noticed', t => {
