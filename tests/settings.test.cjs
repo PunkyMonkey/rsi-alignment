@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const page = fs.readFileSync(path.join(__dirname, '../demo/index.html'), 'utf8');
-const scripts = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const scripts = require('./support/page.cjs').scriptsOf(page);
 
 function load(values = new Map()) {
   class Element {
