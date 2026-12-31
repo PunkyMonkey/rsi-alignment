@@ -189,14 +189,7 @@ function registry(path, trust, secret, createAt, witness) {
       // still hold valid credentials leaves eligibility uncertain, so the day
       // is not published.
       // TODO: once #29 lands on main, withhold this day through that path.
-      const requireIssuer = issuer => {
-        try { trust.active('issuer', issuer, cutoff); }
-        catch (error) {
-          if (error instanceof assert.AssertionError && error.message === 'inactive mandate')
-            assert(false, 'issuer mandate ended');
-          throw error;
-        }
-      };
+      const requireIssuer = issuer => { trust.active('issuer', issuer, cutoff); };
       // Compare SQL aggregates with a separate row scan of the same transaction.
       const sql = db.prepare(`WITH current AS (
         SELECT issuer, readChoice(tag,holder,issuer,serial,validUntil,revoked,revision,sealed) AS choice

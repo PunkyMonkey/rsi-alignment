@@ -36,9 +36,9 @@ test('a late close still counts an issuer whose mandate covered the cutoff', t =
 test('an ended issuer mandate refuses the close and leaves the eligible count unpublished', t => {
   const cutoff = START + DAY;
   const {records} = openWith(t, cutoff);
-  assert.throws(() => records.closeDay(cutoff), /issuer mandate ended/);
+  assert.throws(() => records.closeDay(cutoff), /inactive mandate/);
   assert.equal(records.history().length, 0);
-  assert.throws(() => records.closeDay(cutoff + 1000), /issuer mandate ended/);
+  assert.throws(() => records.closeDay(cutoff + 1000), /inactive mandate/);
   assert.equal(records.history().length, 0);
 });
 
