@@ -33,17 +33,13 @@ test('a late close still counts an issuer whose mandate covered the cutoff', t =
   assert.equal(row.largest, 1);
 });
 
-test('members stay out of the count after their issuer mandate has ended', t => {
+test('an ended issuer mandate refuses the close and leaves the eligible count unpublished', t => {
   const cutoff = START + DAY;
   const {records} = openWith(t, cutoff);
-  const first = records.closeDay(cutoff);
-  assert.equal(first.eligible, 5);
-  assert.equal(first.cast, 1);
-  assert.equal(first.off, 0);
-  assert.equal(first.largest, 1);
-  const second = records.closeDay(cutoff + DAY);
-  assert.equal(second.eligible, 5);
-  assert.equal(second.day, first.day + 1);
+  assert.throws(() => records.closeDay(cutoff), /issuer mandate ended/);
+  assert.equal(records.history().length, 0);
+  assert.throws(() => records.closeDay(cutoff + 1000), /issuer mandate ended/);
+  assert.equal(records.history().length, 0);
 });
 
 test('a revoked issuer still stops the daily close', t => {
