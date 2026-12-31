@@ -41,7 +41,7 @@ I planted eleven defects in the adapter, one at a time, each in a scratch copy. 
 
 | # | Defect planted in the adapter | Shipped contract test | Comparison, 12 sequences (default) | Comparison, 24 sequences |
 |---|---|---|---|---|
-| 1 | A confirmed OFF is not remembered, so a later ON would renew | passes | notices | notices |
+| 1 | A confirmed OFF is not recorded as a pause: the lease is still reported as `issued`. Permission and expiry stay the same, because the stored checkpoint still stops every renewal | passes | notices | notices |
 | 2 | A clock that runs backwards is accepted | passes | notices | notices |
 | 3 | A lease can be renewed at or after expiry | notices | notices | notices |
 | 4 | The evaluator's signature is not checked | notices | passes | passes |
@@ -55,7 +55,7 @@ I planted eleven defects in the adapter, one at a time, each in a scratch copy. 
 
 The shipped test notices 3 of 11. The comparison notices 4 of 11 on its default run and 5 of 11 with twice as many sequences: defect 5 needs the longer run. Four pass all three: 7, 8, 10 and 11. The repository's own tests cover most of these for the reference provider. They do not run against a provider's adapter. The [30 extra checks](CONTRACT-EXTRA.md) notice all 11.
 
-INDUSTRY.md already says that a passing contract test does not certify infrastructure. The table shows how far that goes: an adapter can pass while it forgets a pause.
+INDUSTRY.md already says that a passing contract test does not certify infrastructure. The table shows how far that goes: an adapter can pass while it reports a paused lease as issued (defect 1), or while it accepts a clock that runs backwards (defect 2).
 
 ## How the adapter stores its state
 
