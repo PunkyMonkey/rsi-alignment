@@ -26,6 +26,8 @@ jobs:
           git rev-parse HEAD
           node --version
           node scripts/verify.cjs
+      - name: Run the synthetic end-to-end loop
+        run: node e2e.cjs
       - name: Check keyboard focus and withdrawal in Chrome
         run: node scripts/check-demo.cjs
       - name: Print both provider timelines
