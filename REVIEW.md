@@ -4,7 +4,9 @@
 
 ## Recovery handoff
 
-**[PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5) closed without merging.** Follow the recovery work in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4). An interrupted credential revocation can leave eligibility unresolved. Identity reviewers must decide what evidence establishes eligibility at the cutoff. Governance reviewers must decide who can resolve a disputed day and how the public record resumes. Keep the count withheld while either question is open.
+**Keep disputed counts private.** Coordinate work in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4). [PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) replaces the closed [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5). It lets other members withdraw while eligibility is uncertain. Once it withholds a count, it publishes no later counts. Neither a retry nor a completed review restarts publication.
+
+Independent identity reviewers must establish what proves eligibility at midnight UTC. Governance reviewers must decide who can resolve a dispute, how members can appeal and when publication may resume. See [open decisions](https://github.com/PunkyMonkey/rsi-alignment/issues/21) and [record the review privately](#record-a-review).
 
 ### What works on main
 

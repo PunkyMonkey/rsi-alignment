@@ -26,7 +26,7 @@ These check the observers and step budget. They do not exercise the two provider
 
 ## Compare both providers
 
-Use the exact snapshots below. Commit `29d27fc` is the pre-#12 tree, not current `main`. After [#12](https://github.com/PunkyMonkey/rsi-alignment/pull/12) merged, current `main` carries the after-#12 queue. The flight comparison still labels those two queues `before-12` and `after-12`. The alternative provider remains in its author's checkout. Fetching these commits needs network access. The experiments themselves run offline.
+Use the exact snapshots below. The flight comparison labels the queues before and after [#12](https://github.com/PunkyMonkey/rsi-alignment/pull/12) as `before-12` and `after-12`. The [second provider](../review/claude/adapter/provider.cjs) is on `main`. These experiments use a pinned copy so the comparison stays reproducible. Fetching the snapshots requires network access. The experiments run offline.
 
 ```sh
 base=29d27fc8a24362202e55a318fdf0b227d5c59fb8
