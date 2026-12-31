@@ -314,8 +314,9 @@ function registry(path, trust, secret, createAt, witness) {
   }
 
   // `missed` is the number of whole UTC days the caller knows went by without
-  // a count. One wrong clock reading must not move the private clock for good,
-  // so a longer gap is recorded only when the caller states its exact length.
+  // a count. A wrong clock reading alone must not move the private clock for
+  // good, so a longer gap is recorded only when the caller states its exact
+  // length. This shows that the caller agrees with itself, nothing more.
   function closeDay(now, missed = 0) {
     const result = state.write(() => {
       const c = clock();

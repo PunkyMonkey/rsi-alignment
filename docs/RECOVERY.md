@@ -46,7 +46,7 @@ An issuer's revocation that the witness never accepted is set aside in its own p
 - **Same day.** The next accepted write on that UTC day checks the kept signature again and completes the revocation in the same witnessed step. If the affected member's own withdrawal came first, the kept request no longer matches and only the issuer can complete it.
 - **At midnight.** If the request is still unresolved, the registry does not guess. It keeps the uncontested figures and the sealed exceptions privately, publishes nothing for that day and reports `ERR_CUTOFF_WITHHELD`. Every later day is withheld as well, because the public chain cannot skip a day. A later retry by the issuer is accepted. It does not release a past count.
 - **Leases.** Without a published count nothing renews. Each lease keeps its original deadline and stops there.
-- **Missed days.** A cutoff that skips days records the range as missed, without counts. The caller must state the exact number of whole days that went by: `closeDay(now, missed)`. A call that skips days without stating them is refused with `ERR_CUTOFF_GAP` and changes nothing. One wrong clock reading cannot move the private clock.
+- **Missed days.** A cutoff that skips days records the range as missed, without counts. The caller must state the exact number of whole days that went by: `closeDay(now, missed)`. A call that skips days without stating them is refused with `ERR_CUTOFF_GAP` and changes nothing. So a wrong clock reading alone cannot move the private clock. This only checks that the caller agrees with itself: a caller that takes both the time and the number of missed days from the same wrong clock is still accepted. The number should come from a person or a second source.
 
 What this does not do:
 

@@ -1,5 +1,6 @@
-// A daily cutoff that skips days needs the caller to state how many.
-// One wrong clock reading must not move the registry's private clock for good.
+// A daily cutoff that skips days needs the caller to state how many, so that
+// a wrong clock reading alone cannot move the registry's private clock for
+// good. The check shows only that the caller agrees with itself.
 // Synthetic data only. No voting rule or lease rule is involved.
 'use strict';
 const {test} = require('node:test');
