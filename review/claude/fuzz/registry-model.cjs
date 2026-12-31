@@ -23,7 +23,7 @@ const [seed = '1', sequences = '40', steps = '60', tree = path.join(__dirname, '
 const from = name => require(path.join(tree, name));
 const {fixture, START, checkpoint} = from('tests/support/fixtures.cjs');
 const {registry} = from('reference/registry.cjs');
-const {DAY, signAs} = from('reference/proofs.cjs');
+const {DAY, signAs, trust} = from('reference/proofs.cjs');
 const {inspect} = from('reference/tally.cjs');
 // The revocation fix on codex/issuer-revocation sets an unaccepted cutoff
 // aside with one extra witness step. Main has no such step.
@@ -56,7 +56,7 @@ function sequence(rng, log) {
     if (fate.own === 'plain' && owed === 0) return operation(f.records);
     const cfg = f.witness(f.file), due = owed;
     let advances = 0;
-    const client = registry(f.file, f.authority, f.secret, undefined, {...cfg, exchange: q => {
+    const client = registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange: q => {
       if (q.next === null) return cfg.exchange(q);          // only reads the current version
       const how = advances++ < due ? fate.recovery : fate.own;
       if (how === 'request') throw new Lost();               // the witness never sees it

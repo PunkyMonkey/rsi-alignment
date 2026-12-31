@@ -46,7 +46,7 @@ function checkSignature(key, kind, fields, proof) {
 
 // Roster comes from the local operator, never from the signed request.
 // A key cannot occupy multiple seats or roles. Expired mandates cannot sign.
-function trust(roster) {
+function trust(roster, stored) {
   const entries = new Map();
   const keys = new Set();
   for (const {id, role, publicKey, from, until, human} of roster) {
@@ -57,7 +57,19 @@ function trust(roster) {
     keys.add(key);
   }
   const revoked = new Set();
+  let loaded = false;
+  let store = null;
+  function remember(ids) {
+    assert(Array.isArray(ids), 'revocations');
+    for (const id of ids) {
+      assert(token(id), 'revocation');
+      revoked.add(id);
+    }
+    loaded = true;
+  }
   function active(role, id, now) {
+    store?.guard();
+    assert(loaded, 'revocations unloaded');
     const entry = entries.get(id);
     assert(entry && entry.role === role && !revoked.has(id), 'untrusted role');
     assert(natural(now) && entry.from <= now && now < entry.until, 'inactive mandate');
@@ -74,7 +86,21 @@ function trust(roster) {
     for (const proof of proofs) ids.add(check('council', kind, fields, proof, now));
     assert.equal(ids.size, proofs.length, 'duplicate signer');
   }
-  return {active, check, quorum, revoke: id => revoked.add(id)};
+  function revoke(id) {
+    assert(store, 'no registry');
+    assert(token(id) && entries.has(id), 'unknown seat');
+    revoked.add(id);
+    store.persist(id);
+  }
+  function bind(next) {
+    assert(!store, 'registry already attached');
+    store = next;
+  }
+  function unbind(current) {
+    if (store === current) store = null;
+  }
+  if (stored !== undefined) remember(stored);
+  return {active, check, quorum, revoke, bind, unbind, remember};
 }
 
 module.exports = {HOUR, DAY, STEP, SUNSET, natural, token, digest, exact, keyId, decodeHolder,
