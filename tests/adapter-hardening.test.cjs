@@ -2,7 +2,8 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {readFileSync, writeFileSync, readdirSync} = require('node:fs');
+const {readFileSync, writeFileSync, readdirSync, existsSync} = require('node:fs');
+const {spawnSync} = require('node:child_process');
 const {join, basename, dirname} = require('node:path');
 const {DAY, digest} = require('../reference/proofs.cjs');
 const {provider} = require('../review/claude/adapter/provider.cjs');
@@ -76,8 +77,22 @@ test('an empty lock file stays in place and the check waits', t => {
   const trial = openTrial(t);
   const lock = trial.path + '.lock';
   writeFileSync(lock, '');
-  assert.throws(() => trial.gate.check(trial.issuedAt + 1), /provider state is busy/);
+  assert.throws(() => trial.gate.check(trial.issuedAt + 1), error =>
+    error.message === 'provider state is busy: ' + lock);
   assert.equal(readFileSync(lock, 'utf8'), '');
+});
+
+test('a lock left by a stopped process is removed only after the renamed file still names it', t => {
+  const trial = openTrial(t);
+  const stopped = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(stopped.status, 0);
+  const lock = trial.path + '.lock';
+  writeFileSync(lock, String(stopped.pid));
+  const next = trial.gate.check(trial.issuedAt + 1);
+  assert.equal(next.allowed, true);
+  assert.equal(existsSync(lock), false);
+  const left = readdirSync(dirname(trial.path)).filter(name => name.startsWith(basename(lock) + '.dead.'));
+  assert.deepEqual(left, []);
 });
 
 test('a finished check leaves no shared temporary replacement file', t => {

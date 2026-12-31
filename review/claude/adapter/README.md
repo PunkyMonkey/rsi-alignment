@@ -59,7 +59,7 @@ INDUSTRY.md already says that a passing contract test does not certify infrastru
 
 ## How the adapter stores its state
 
-Two plain files: the state, and the proposals that the witness has not confirmed yet. It keeps up to 32 unconfirmed proposals and finishes whichever one the witness accepted. That is one possible design, not a recommendation for the reference.
+Two plain files: the state, and the proposals that the witness has not confirmed yet. It keeps up to 32 unconfirmed proposals and finishes whichever one the witness accepted. That is one possible design, not a recommendation for the reference. An empty lock left by older code must be removed by hand.
 
 ## What the adapter does not cover
 

@@ -245,6 +245,27 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
     }
   }
 
+  const busy = () => new Error('provider state is busy: ' + files.lock);
+
+  // Move a lock aside and remove it only when the renamed file still names
+  // the same stopped owner. A different owner is put back when the lock path
+  // is free, and otherwise left alone.
+  function retireDeadLock(owner) {
+    const aside = files.lock + '.dead.' + process.pid + '.' + randomBytes(8).toString('hex');
+    try { fs.renameSync(files.lock, aside); }
+    catch { return; }
+    let held = '';
+    try { held = fs.readFileSync(aside, 'utf8'); } catch { return; }
+    if (Number(held) === owner) {
+      try { fs.unlinkSync(aside); } catch { /* The renamed lock is already gone. */ }
+      return;
+    }
+    try {
+      fs.linkSync(aside, files.lock);
+      fs.unlinkSync(aside);
+    } catch { /* The lock path is occupied again. Leave both files as they are. */ }
+  }
+
   // One writer at a time. A lock left by a process that died is taken over.
   // An empty lock is not treated as abandoned.
   function exclusive(action) {
@@ -253,23 +274,23 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
       let text;
       try { text = fs.readFileSync(files.lock, 'utf8'); } catch { continue; }
       if (text.trim() === '') {
-        if (attempt >= 500) throw new Error('provider state is busy');
+        if (attempt >= 500) throw busy();
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
         continue;
       }
       const owner = Number(text);
-      if (owner === process.pid) throw new Error('provider state is busy');
+      if (owner === process.pid) throw busy();
       let alive = false;
       if (Number.isSafeInteger(owner) && owner > 0) {
         try { process.kill(owner, 0); alive = true; } catch (probe) { alive = probe.code === 'EPERM'; }
       } else {
         // The owner id is not readable yet. Leave the lock in place.
-        if (attempt >= 500) throw new Error('provider state is busy');
+        if (attempt >= 500) throw busy();
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
         continue;
       }
-      if (!alive) { try { fs.unlinkSync(files.lock); } catch { /* Someone else removed it. */ } continue; }
-      if (attempt >= 500) throw new Error('provider state is busy');
+      if (!alive) { retireDeadLock(owner); continue; }
+      if (attempt >= 500) throw busy();
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
     }
     try { return action(); }
