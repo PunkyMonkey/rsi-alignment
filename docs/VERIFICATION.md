@@ -1,6 +1,6 @@
 # Verification and lease decisions
 
-[Overview](../README.md#system-overview) · [Architecture](ARCHITECTURE_SPEC.md) · [Activation tests](ACTIVATION.md) · [Tests](../tests/protocol.test.cjs)
+[Overview](../README.md#start-here) · [Architecture](ARCHITECTURE_SPEC.md) · [Activation tests](ACTIVATION.md) · [Tests](../tests/protocol.test.cjs)
 
 **Scope.** The offline demo uses fictional inputs. It has no live identity service, signature verifier, shared registry or provider connection. Anyone can modify browser data. A local setting cannot authorize a deployment.
 

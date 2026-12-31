@@ -2,7 +2,7 @@
 
 **Open proposal.** The [offline demo](../demo/index.html) uses sample data. This specification describes an intended system. All thresholds, institutions and enforcement arrangements remain proposals.
 
-[System overview](../README.md#system-overview) · [Proposed founding clause](../README.md#proposed-founding-clause) · [Activation and engineering gaps](ACTIVATION.md) · [Open questions](OPEN_QUESTIONS_FOR_SOCIETY.md)
+[System overview](../README.md#start-here) · [Proposed founding clause](../README.md#proposed-founding-clause) · [Activation and engineering gaps](ACTIVATION.md) · [Open questions](OPEN_QUESTIONS_FOR_SOCIETY.md)
 
 ## Overview
 
