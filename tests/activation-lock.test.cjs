@@ -20,8 +20,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const count = (text, needle) => text.split(needle).length - 1;
 const policy = require('../core/policy.cjs');
-const page = read('demo/index.html');
-const scripts = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const {openPage: openDemo, page, scripts} = require('./support/page.cjs');
 const main = scripts.at(-1); // the page's own script, after the shared model
 const [, model] = page.match(/<script id="protocol-model">([\s\S]*?)<\/script>/);
 const {protocol, examples} = vm.runInNewContext(model + '\n;({protocol,examples})');
@@ -35,66 +34,12 @@ const TEMPTING = ['approved', 'approval', 'publicApproval', 'validated', 'activa
 const everything = Object.fromEntries(['seed', 'pilot', 'jurisdictions', ...TEMPTING].map(k => [k, true]));
 const perfect = day => ({day, independent:true, overall:100, highest:100, allRoutes:true, worldwide:100, weakest:100});
 
-// A stand-in for the browser, just enough to run the page's own script.
-// It knows nothing about the lock. `search` is the part of the address after
-// the question mark and `stored` is what the browser already keeps for the page.
-function openPage({search = '', stored = []} = {}) {
-  const values = new Map(stored);
-  class Element {
-    constructor(tag) { this.tag = tag; this.attrs = {}; this.children = []; this.dataset = {}; this.style = {}; }
-    classList = {add() {}, remove() {}, toggle() {}, contains: () => false};
-    set textContent(value) { this.children = value === '' ? [] : [String(value)]; }
-    get textContent() { return this.children.map(node => node.textContent ?? node).join(''); }
-    addEventListener(name, handler) { this['on' + name] = handler; }
-    append(...nodes) { this.children.push(...nodes); }
-    appendChild(node) { this.append(node); }
-    replaceChildren(...nodes) { this.children = nodes; }
-    setAttribute(key, value) { this.attrs[key] = String(value); }
-    getAttribute(key) { return this.attrs[key] ?? null; }
-    removeAttribute(key) { delete this.attrs[key]; }
-    focus() { document.activeElement = this; }
-    closest() { return this.hidden || this.disabled ? this : null; }
-    scrollIntoView() {}
-    querySelector() {}
-    querySelectorAll() { return []; }
-  }
-  const elements = new Map([...page.matchAll(/\bid="([^"]+)"/g)].map(m => [m[1], new Element()]));
-  const $ = id => {
-    assert(elements.has(id), 'the page has no element called ' + id);
-    return elements.get(id);
-  };
-  const options = new Map([...page.matchAll(/<select id="([^"]+)">([\s\S]*?)<\/select>/g)]
-    .map(m => [m[1], [...m[2].matchAll(/<option value="([^"]+)"/g)].map(o => o[1])]));
-  for (const [id, list] of options) $(id).value = list[0];
-  const styles = [...page.matchAll(/<button data-style="([^"]+)"/g)].map(([, style]) => {
-    const button = new Element();
-    button.setAttribute('data-style', style);
-    return button;
-  });
-  const document = {addEventListener() {}, getElementById: $, createElement: tag => new Element(tag),
-    querySelector: () => new Element(), querySelectorAll: selector => selector === '.styles button' ? styles : []};
-  const window = {addEventListener(name, handler) { this['on' + name] = handler; },
-    localStorage: {getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)),
-      removeItem: key => values.delete(key)}};
-  const context = vm.createContext({document, window, location: {search}, URLSearchParams,
-    setTimeout() {}, clearTimeout() {}});
-  for (const script of scripts) vm.runInContext(script, context);
-  const controls = [...elements.keys()].filter(id =>
-    ['onclick', 'onchange', 'oninput', 'ontoggle'].some(h => typeof $(id)[h] === 'function'));
-  // Use a control the way a visitor could. A hidden or disabled one cannot be used.
-  function use(id, value) {
-    const element = $(id);
-    if (element.hidden || element.disabled) return false;
-    if (value !== undefined) element.value = value;
-    for (const h of ['onclick', 'onchange', 'oninput', 'ontoggle']) {
-      if (typeof element[h] !== 'function') continue;
-      // A handler may need more of a browser than this stand-in has. What
-      // counts is what the page shows afterwards, so an error here is ignored.
-      try { element[h].call(element, {target: element, key: 'Enter', preventDefault() {}}); } catch {}
-    }
-    window.onpageshow?.(); // the page draws itself again, as it does when a tab returns
-    return true;
-  }
+// The page runs in a small stand-in for the browser. See tests/support/page.cjs.
+// `search` is the part of the address after the question mark and `stored` is
+// what the browser already keeps for the page.
+function openPage(options) {
+  const visit = openDemo(options);
+  const {$} = visit;
   // What a visitor sees of the gate.
   const shown = () => ({
     setting: $('sw-state').textContent, projection: $('projection').textContent,
@@ -106,7 +51,7 @@ function openPage({search = '', stored = []} = {}) {
     return /^Locked\b/.test(view.setting) && /^Locked\b/.test(view.projection) && view.notice &&
       !view.preview && !view.choices && !view.lease && view.counts === '';
   };
-  return {$, values, controls, options, use, shown, isLocked};
+  return {...visit, shown, isLocked};
 }
 // The two buttons that open the local sandbox today.
 const SANDBOX_BUTTONS = ['test-proof', 'verify-btn'];

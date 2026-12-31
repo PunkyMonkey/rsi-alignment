@@ -1267,7 +1267,10 @@ function demoStorage(getStorage) {
     ring.setAttribute("stroke", !active ? "#c42b24" : eligible ? "#29944a" : "#c57700");
     $("ring-txt").textContent = lease.remaining + "h";
     $("lease-big").textContent = !active ? "Rollout paused" : eligible ? "Lease active" : "Renewal withheld";
-    const hoursLeft = lease.remaining + (lease.remaining === 1 ? " hour left. " : " hours left. ");
+    // A healthy lease has 24 hours left after every check. Name the check as
+    // well, so the announced status changes each time the clock advances.
+    const hoursLeft = (lease.hours ? "Hour " + lease.hours + ". " : "") +
+      lease.remaining + (lease.remaining === 1 ? " hour left. " : " hours left. ");
     $("lease-sub").textContent = !active ? "Lease expired. Reset to start a separate example." :
       lease.remaining === 6 ? hoursLeft + "The lease expires at the next check. It cannot renew at expiry." :
       eligible ? hoursLeft + "Renewal requires fresh evidence every 6 hours." : hoursLeft + reasons[check] + ".";
