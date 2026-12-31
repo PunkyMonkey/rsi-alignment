@@ -4,13 +4,19 @@
 
 ## For reviewers
 
-Review a pinned commit. This guide was prepared against `main` at `caaa6462deb02a2022b682ab724229ad28cac1fe`. The pin is updated after each reviewed merge.
+Review the commit tagged `review-1` (the merge of this PR). Each later review round gets a new tag.
 
 Read the core files: `core/policy.cjs`, `reference/`, `protocol.cjs`, `e2e.cjs` and `tests/`.
+
+The notes in `review/claude/` are historical. `review/claude/adapter/` is live code: a second provider adapter, and it is in scope.
+
+[PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) and [PR #46](https://github.com/PunkyMonkey/rsi-alignment/pull/46) are outside this review. The known limits are listed in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 Specification Parts 1 and 3 describe the intended public view and founding coalition. They are vision and are not built.
 
 The `experiments/` folder tests old pinned snapshots. It does not test current `main`.
+
+`drill/slurm/` is an optional drill. It needs a disposable root VM.
 
 Use Node.js 24 and Python 3.12 or newer (CI uses 3.14). The demo check needs ChromeDriver.
 
