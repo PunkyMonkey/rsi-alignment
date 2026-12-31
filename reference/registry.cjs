@@ -51,6 +51,10 @@ const schema = `
   CREATE TRIGGER fixed_delete BEFORE DELETE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
 `;
 
+// Held revocations retried in one write. The limit keeps the write's patch far
+// below the journal's size limit, so a member's own request cannot fail on it.
+const RETRIES = 32;
+
 function registry(path, trust, secret, createAt, witness) {
   const box = privateState(secret);
   const credentialScope = row => box.retryId('revoke',[row.tag,row.serial]);
@@ -243,20 +247,24 @@ function registry(path, trust, secret, createAt, witness) {
     replace(row, {revoked:1}, null);
   }
 
-  // Give the signed request another chance in the next authenticated write.
-  // The witness accepts both changes or neither. Never apply a held patch,
-  // retry a changed credential or infer yesterday's eligibility from a retry.
+  // Give each signed request another chance in the next authenticated write.
+  // The witness accepts every change of that write or none. Never apply a held
+  // patch, retry a changed credential or infer yesterday's eligibility from a retry.
   function retryBeforeCutoff(day,now) {
-    const candidates = db.prepare(`SELECT h.scope, p.tag, p.signature FROM held_revocations h
+    // Read the whole list first. Accepting one request changes the tables it comes from.
+    const candidates = db.prepare(`SELECT h.scope, p.tag, p.revision, p.signature FROM held_revocations h
       JOIN revocation_proofs p USING(target)
       JOIN members m ON m.tag=p.tag AND m.revision=p.revision
       WHERE h.resolvedDay IS NULL AND h.openedDay=? AND h.observed<=?
         AND m.revoked=0 AND m.validUntil>?
-      ORDER BY h.generation`).iterate(day,now,now);
-    // Retry at most one verified request per write. An unavailable issuer
-    // must not prevent other issuers from reaching the witness.
+      ORDER BY h.generation LIMIT ?`).all(day,now,now,RETRIES);
+    // Retry every verified request, so one quiet write before midnight is
+    // enough. An unavailable issuer must not prevent other issuers from
+    // reaching the witness.
     for (const pending of candidates) {
       const row = find(pending.tag);
+      // An earlier request in this list may have revoked the same credential.
+      if (!row || row.revoked || row.revision !== pending.revision) continue;
       assert.equal(credentialScope(row),pending.scope,'revocation scope mismatch');
       const proof = {id:row.issuer,signature:pending.signature};
       try { trust.check('issuer','revoke',[row.tag,row.serial],proof,now); }
@@ -264,7 +272,7 @@ function registry(path, trust, secret, createAt, witness) {
         if (!(error instanceof assert.AssertionError)) throw error;
         continue;
       }
-      return acceptRevocation(row,pending.scope);
+      acceptRevocation(row,pending.scope);
     }
   }
 
@@ -337,7 +345,7 @@ function registry(path, trust, secret, createAt, witness) {
       const cutoff = day * DAY;
       const pending = new Set(db.prepare('SELECT scope FROM held_revocations WHERE resolvedDay IS NULL')
         .all().map(r => r.scope));
-      const uncertain = [];
+      const uncertain = [], apart = [];
       const seen = new Map();
       const issuers = new Map();
       const tally = {eligible: 0, cast: 0, off: 0, largest: 0};
@@ -349,6 +357,7 @@ function registry(path, trust, secret, createAt, witness) {
         if (!issuers.get(row.issuer) || pending.has(scope)) {
           // Preserve the sealed revision without copying tags or holder keys.
           uncertain.push({scope,revision:row.revision,sealed:Buffer.from(row.sealed).toString('hex')});
+          apart.push(row.tag);
           continue;
         }
         const n = (seen.get(row.issuer) ?? 0) + 1;
@@ -358,6 +367,18 @@ function registry(path, trust, secret, createAt, witness) {
         if (choice !== null) tally.cast++;
         if (choice === 'OFF') tally.off++;
       }
+      // Compare SQL aggregates with a separate row scan of the same transaction.
+      // The members set apart above are left out of both, so the figures kept
+      // for a withheld day are checked the same way as a published count.
+      const sql = db.prepare(`WITH current AS (
+        SELECT issuer, readChoice(tag,holder,issuer,serial,validUntil,revoked,revision,sealed) AS choice
+        FROM members WHERE revoked=0 AND validUntil>? AND tag NOT IN (SELECT value FROM json_each(?))
+      ), groups AS (
+        SELECT issuer, COUNT(*) n, COUNT(choice) votes, SUM(CASE WHEN choice='OFF' THEN 1 ELSE 0 END) pauses
+        FROM current GROUP BY issuer)
+        SELECT COALESCE(SUM(n),0) eligible, COALESCE(SUM(votes),0) cast,
+        COALESCE(SUM(pauses),0) off, COALESCE(MAX(n),0) largest FROM groups`).get(cutoff,JSON.stringify(apart));
+      assert.deepEqual(tally, {...sql}, 'counter disagreement');
       // An issuer signs a tag and serial, not an effective date. A later
       // retry cannot resolve a past cutoff. Keep the uncontested figures
       // and sealed exceptions private until independent review can bridge
@@ -368,16 +389,6 @@ function registry(path, trust, secret, createAt, witness) {
         db.prepare('UPDATE clock SET seen=?, day=?').run(now,day);
         return {gap:gap ?? firstGap()};
       }
-      // Compare SQL aggregates with a separate row scan of the same transaction.
-      const sql = db.prepare(`WITH current AS (
-        SELECT issuer, readChoice(tag,holder,issuer,serial,validUntil,revoked,revision,sealed) AS choice
-        FROM members WHERE revoked=0 AND validUntil>?
-      ), groups AS (
-        SELECT issuer, COUNT(*) n, COUNT(choice) votes, SUM(CASE WHEN choice='OFF' THEN 1 ELSE 0 END) pauses
-        FROM current GROUP BY issuer)
-        SELECT COALESCE(SUM(n),0) eligible, COALESCE(SUM(votes),0) cast,
-        COALESCE(SUM(pauses),0) off, COALESCE(MAX(n),0) largest FROM groups`).get(cutoff);
-      assert.deepEqual(tally, {...sql}, 'counter disagreement');
       const row = {day, ...tally, previous: c.tip};
       row.tip = fingerprint(row);
       db.prepare('INSERT INTO totals VALUES(?,?,?,?,?,?,?)')
