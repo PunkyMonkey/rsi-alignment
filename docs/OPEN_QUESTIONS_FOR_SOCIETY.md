@@ -1,6 +1,6 @@
 # Open Questions for Society - Swarm Guide
 
-Start with the [system overview](../README.md#system-overview), [founding clause](../README.md#proposed-founding-clause) and [architecture](ARCHITECTURE_SPEC.md). The [engineering and cybersecurity checklist](ACTIVATION.md#engineering-and-cybersecurity-blockers) describes what the offline demo leaves unsolved and the evidence a real implementation needs.
+Start with the [system overview](../README.md#start-here), [founding clause](../README.md#proposed-founding-clause) and [architecture](ARCHITECTURE_SPEC.md). The [engineering and cybersecurity checklist](ACTIVATION.md#engineering-and-cybersecurity-blockers) describes what the offline demo leaves unsolved and the evidence a real implementation needs.
 
 See the [human review guide](../REVIEW.md) for runnable evidence, unresolved trust assumptions and review priorities. A local check can narrow a question without resolving it worldwide.
 

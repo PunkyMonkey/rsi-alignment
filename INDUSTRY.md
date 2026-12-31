@@ -100,7 +100,7 @@ Run `node scripts/verify.cjs`. Other languages can start with the [portable exam
 
 ## Share a result
 
-Have a human reviewer [clear the exact material](README.md#handoff-to-teams-with-trusted-access) before posting.
+Have a human reviewer [clear the exact material](AGENTS.md) before posting.
 
 [Open a public trial report](https://github.com/PunkyMonkey/rsi-alignment/issues/new?template=industry-trial.md) or submit a pull request with a minimal synthetic example. Include the commit, environment, expected and actual timeline, remaining uncertainty and human review status. The [report template](.github/ISSUE_TEMPLATE/industry-trial.md) works for failures and inconclusive results too.
 
