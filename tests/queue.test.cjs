@@ -101,6 +101,43 @@ test('a protected failure cannot hide a provider error', () => {
   assert.deepEqual(ran, [0, 1, 2]);
 });
 
+test('a clock that steps back within a pair cannot start covered work', () => {
+  const starts = [];
+  const readings = [5, 4];
+  assert.throws(() => dispatch([{
+    protected() {},
+    covered() { starts.push('ran'); }
+  }], () => ({allowed: true, expires: 10}), () => readings.shift()), /invalid start time/);
+  assert.deepEqual(starts, []);
+});
+
+test('a lease deadline that is not a whole number cannot start covered work', () => {
+  const starts = [];
+  assert.throws(() => dispatch([{
+    protected() {},
+    covered() { starts.push('ran'); }
+  }], () => ({allowed: true, expires: 10.5}), () => 1), /invalid lease deadline/);
+  assert.deepEqual(starts, []);
+});
+
+test('an invalid first clock reading cannot start covered work', () => {
+  const starts = [];
+  assert.throws(() => dispatch([{
+    protected() {},
+    covered() { starts.push('ran'); }
+  }], () => ({allowed: true, expires: 10}), () => -1), /invalid dispatch time/);
+  assert.deepEqual(starts, []);
+});
+
+test('the default clock refuses covered work once the deadline has passed', () => {
+  const starts = [];
+  dispatch([{
+    protected() {},
+    covered() { starts.push('ran'); }
+  }], () => ({allowed: true, expires: 1}));
+  assert.deepEqual(starts, []);
+});
+
 test('only explicit permission with time remaining starts a covered job', () => {
   const starts = [], protectedJobs = [];
   const permissions = [false, 'true', true];
