@@ -46,7 +46,7 @@ function checkSignature(key, kind, fields, proof) {
 
 // Roster comes from the local operator, never from the signed request.
 // A key cannot occupy multiple seats or roles. Expired mandates cannot sign.
-const {issuedRevocations} = require('./revocation-list.cjs');
+const {issuedRevocations, issuedIdentity} = require('./revocation-list.cjs');
 
 function trust(roster) {
   const entries = new Map();
@@ -63,6 +63,11 @@ function trust(roster) {
   let store = null;
   function remember(list) {
     assert(issuedRevocations(list), 'revocations unloaded');
+    const identity = issuedIdentity(list);
+    if (store) {
+      assert(store.identity && store.identity.stream === identity.stream &&
+        store.identity.publicKey === identity.publicKey, 'revocations unloaded');
+    }
     for (let i = 0; i < list.length; i++) {
       const id = list[i];
       assert(token(id), 'revocation');

@@ -101,6 +101,7 @@ function registry(path, trust, secret, createAt, witness) {
     finally { busy--; }
   }
   const keys = {
+    identity: Object.freeze({stream: witness.stream, publicKey: witness.publicKey}),
     load: reloadKeys,
     persist(id) {
       write(() => {

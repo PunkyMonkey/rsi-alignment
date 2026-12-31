@@ -376,6 +376,69 @@ test('a provider check loads key revocations without the registry storage key', 
   assert.throws(() => f.authority.revoke('not-a-seat'), /unknown seat/);
 });
 
+test('a handle whose db getter switches after the first read is refused', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  f.records.close();
+  other.records.close();
+  const {openDatabase} = require('../reference/database.cjs');
+  const lists = require('../reference/revocation-list.cjs');
+  const queries = [
+    'SELECT * FROM clock ORDER BY id',
+    'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
+    'SELECT * FROM totals ORDER BY day',
+    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target',
+    'SELECT id, revokedAt FROM key_revocations ORDER BY id'
+  ];
+  const state = openDatabase(f.file, false, queries, f.witness(f.file));
+  const switched = openDatabase(other.file, false, queries, other.witness(other.file));
+  t.after(() => { state.close(); switched.close(); });
+  state.read(() => {});
+  switched.read(() => {});
+  let reads = 0;
+  const handle = {
+    read: action => state.read(action),
+    get db() {
+      reads += 1;
+      return reads === 1 ? state.db : switched.db;
+    }
+  };
+  assert.throws(() => lists.revocationsFromState(handle), /revocations unloaded/);
+});
+
+test('a confirmed database with a replaced prepare is refused', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  f.records.close();
+  const {openDatabase} = require('../reference/database.cjs');
+  const lists = require('../reference/revocation-list.cjs');
+  const queries = [
+    'SELECT * FROM clock ORDER BY id',
+    'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
+    'SELECT * FROM totals ORDER BY day',
+    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target',
+    'SELECT id, revokedAt FROM key_revocations ORDER BY id'
+  ];
+  const state = openDatabase(f.file, false, queries, f.witness(f.file));
+  t.after(() => state.close());
+  state.read(() => {});
+  const db = state.db;
+  db.prepare = () => ({all() { return []; }});
+  assert.throws(() => lists.revocationsFromOpenDb(db), /revocations unloaded/);
+});
+
+test('a list from a different clean registry is refused', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  const list = loadKeyRevocations(other.file, other.witness(other.file));
+  assert.throws(() => f.authority.remember(list), /revocations unloaded/);
+  assert.equal(f.authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
+});
+
 test('a restart after reopen still refuses a key revoked before the close', t => {
   const f = fixture();
   t.after(f.cleanup);
