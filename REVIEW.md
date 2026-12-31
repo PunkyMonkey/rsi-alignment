@@ -4,7 +4,7 @@
 
 ## For reviewers
 
-Review a pinned commit. This guide was prepared against `main` at `caaa6462deb02a2022b682ab724229ad28cac1fe`. Update that pin when a release is cut.
+Review a pinned commit. This guide was prepared against `main` at `caaa6462deb02a2022b682ab724229ad28cac1fe`. The pin is updated after each reviewed merge.
 
 Read the core files: `core/policy.cjs`, `reference/`, `protocol.cjs`, `e2e.cjs` and `tests/`.
 
@@ -12,11 +12,12 @@ Specification Parts 1 and 3 describe the intended public view and founding coali
 
 The `experiments/` folder tests old pinned snapshots. It does not test current `main`.
 
-Use Node.js 24 and Python 3.14, matching CI. The demo check needs ChromeDriver.
+Use Node.js 24 and Python 3.12 or newer (CI uses 3.14). The demo check needs ChromeDriver.
 
 There is no `npm test` script. Run:
 
 ```sh
+git rev-parse HEAD
 node scripts/verify.cjs
 node e2e.cjs
 node drill/expiry/run.cjs
@@ -61,20 +62,7 @@ The local status check cannot prove the time of acceptance to an independent par
 
 ## Reproduce the local run
 
-Use Node.js 24 and Python 3.12 in a clean checkout without secrets. No package installation is needed.
-
-```sh
-git rev-parse HEAD
-node scripts/verify.cjs
-node scripts/midnight.cjs
-node scripts/rehearse.cjs
-node scripts/queue.cjs --json | python3 -B audit/check_queue.py
-python3 -B audit/test_queue.py
-node scripts/recovery.cjs
-node scripts/interruption.cjs
-python3 -B audit/recount.py --example
-python3 -B audit/test_recount.py
-```
+Use the commands in [For reviewers](#for-reviewers). Use Node.js 24 and Python 3.12 or newer (CI uses 3.14) in a clean checkout without secrets. No package installation is needed.
 
 The verifier runs the drills as tests. The separate scripts print results. [GitHub Actions](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml) runs both suites on pushes to main and pull requests.
 

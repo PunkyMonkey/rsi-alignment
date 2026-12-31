@@ -33,7 +33,7 @@ In the [examples](core/vectors.json), daily rows use integer UTC day numbers. Th
 
 ## Before a pull request
 
-Use Node.js 24 and Python 3.12. No third-party packages are required.
+Use Node.js 24 and Python 3.12 or newer (CI uses 3.14). No third-party packages are required.
 
 ```sh
 node scripts/verify.cjs

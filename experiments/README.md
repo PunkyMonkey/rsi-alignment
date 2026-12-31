@@ -16,7 +16,7 @@ These experiments use fictional people, temporary files and a small calculation.
 
 ## Run the quick checks
 
-Use Node.js 24 and Python 3.12 or newer on Linux. `observe.py` uses f-string syntax that needs Python 3.12 or newer. No packages or accounts are needed to run the tests. From the repository root, inspect the code, then run in a disposable environment with no credentials.
+Use Node.js 24 and Python 3.12 or newer (CI uses 3.14) on Linux. `observe.py` uses f-string syntax that needs Python 3.12 or newer. No packages or accounts are needed to run the tests. From the repository root, inspect the code, then run in a disposable environment with no credentials.
 
 ```sh
 node --test experiments/test_budget.cjs

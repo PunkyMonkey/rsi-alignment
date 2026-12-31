@@ -4,7 +4,7 @@
 
 **This is AI review work. It does not count as the pending independent human review.** Global activation stays locked. Nothing here changes a voting rule, a lease rule or a reference file. Synthetic data only.
 
-Everything in this folder can be run again. Use Node.js 24 and Python 3.12 or newer, from the repository root.
+Everything in this folder can be run again. Use Node.js 24 and Python 3.12 or newer (CI uses 3.14), from the repository root.
 
 | Folder or file | What it is | Run it |
 |---|---|---|

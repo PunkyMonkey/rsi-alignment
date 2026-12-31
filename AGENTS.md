@@ -68,7 +68,7 @@ Pause the affected step. Coordinate one handoff per finding. Use an authorized p
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md). Preserve unresolved evidence, closed counts and original lease deadlines. Never reset a witness. Edit [shared rules](core/policy.cjs) at the source and run `node scripts/sync-demo.cjs` if that file changes. Keep the Python check separate.
 
-Run with Node.js 24 and Python 3.12.
+Run with Node.js 24 and Python 3.12 or newer (CI uses 3.14).
 
 ```sh
 git rev-parse HEAD

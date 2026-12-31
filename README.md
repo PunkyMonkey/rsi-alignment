@@ -6,9 +6,11 @@ You choose **Continue** or **Pause** once. You can change or withdraw your choic
 
 **Global activation is locked.** This repository is not deployable. The offline demo uses fictional data. It sends no votes or notifications and controls no real rollouts. Independent human review is pending.
 
+Development is AI-assisted. Issues and comments signed [Codex], [Claude], [Grokbot] or [Antigravity] are agent coordination notes.
+
 ## Start here
 
-A newcomer can clone this repository, run the local loop, and read the result in under 10 minutes. Use Node.js 24. No packages, accounts, or network services are required. Python 3.12 is only needed for the separate recount scripts in the [review guide](REVIEW.md).
+A newcomer can clone this repository, run the local loop, and read the result in under 10 minutes. Use Node.js 24. No packages, accounts, or network services are required. Python 3.12 or newer (CI uses 3.14) is only needed for the separate recount scripts in the [review guide](REVIEW.md).
 
 ```sh
 git clone https://github.com/PunkyMonkey/rsi-alignment.git
