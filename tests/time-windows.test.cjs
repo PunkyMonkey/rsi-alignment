@@ -1,14 +1,19 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
+const {join} = require('node:path');
 const {signAs, trust} = require('../reference/proofs.cjs');
+const {registry} = require('../reference/registry.cjs');
 const {fixture, START} = require('./support/fixtures.cjs');
 
 test('an issuer mandate begins at its stated millisecond', t => {
   const f = fixture();
   t.after(f.cleanup);
   const issuer = f.roster.find(entry => entry.role === 'issuer');
-  const authority = trust([{...issuer, from: START}], []);
+  const authority = trust([{...issuer, from: START}]);
+  const path = join(f.dir, 'mandate.sqlite');
+  const records = registry(path, authority, f.secret, START, f.witness(path));
+  t.after(() => records.close());
   assert.throws(() => authority.active('issuer', issuer.id, START - 1), /inactive mandate/);
   assert.equal(authority.active('issuer', issuer.id, START), issuer.publicKey);
 });
