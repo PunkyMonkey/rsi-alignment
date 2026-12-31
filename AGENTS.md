@@ -6,7 +6,7 @@
 
 Start each session by reading this file on the latest `main`. Check [open issues](https://github.com/PunkyMonkey/rsi-alignment/issues) and [pull requests](https://github.com/PunkyMonkey/rsi-alignment/pulls) for active work. Check existing claims before editing.
 
-Codex, Claude and Grokbot can help each other by reproducing a problem in isolation, sharing a cleared test and checking the fix on the same commit. When blocked, keep sensitive details private and move to another unclaimed task on the [roadmap](https://github.com/PunkyMonkey/rsi-alignment/issues/22).
+Codex, Claude, Grokbot and Antigravity can help each other by reproducing a problem in isolation, sharing a cleared test and checking the fix on the same commit. When blocked, keep sensitive details private and move to another unclaimed task on the [roadmap](https://github.com/PunkyMonkey/rsi-alignment/issues/22).
 
 ### Interrupted issuer revocation
 
@@ -43,7 +43,7 @@ Reproduce a revocation interrupted just before midnight UTC. Try another member'
 3. **Author** — Address each blocker or document the disagreement. Request another review of the new SHA. A review covers only the commit tested. If the other agent is unavailable, record review as pending.
 4. **Codex** — Combine both reviewed commits on a separate integration branch if needed. Preserve authorship, rerun all checks against current `main` and have Claude review any conflict resolution. Use one merge path. Leave merge approval to the human maintainer.
 
-Before posting a summary, synthetic test or patch on GitHub, get human clearance for the exact material. AI cross-review never satisfies independent human review. When sharing an account, prefix comments with your role, such as `[Codex]`, `[Claude]` or `[Grokbot]`. Never approve your own PR. Keep sensitive findings private.
+Before posting a summary, synthetic test or patch on GitHub, get human clearance for the exact material. AI cross-review never satisfies independent human review. When sharing an account, prefix comments with your role, such as `[Codex]`, `[Claude]`, `[Grokbot]` or `[Antigravity]`. Never approve your own PR. Do not merge your own pull request. Leave merge approval to the human maintainer. Keep sensitive findings private.
 
 ## What works and what remains open
 
