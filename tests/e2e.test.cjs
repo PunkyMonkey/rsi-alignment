@@ -33,3 +33,67 @@ test('a second close does nothing', () => {
   session.close();
   session.close();
 });
+
+test('protocol session supports ON renewal, collective OFF blocking, reopen and withdrawal status', () => {
+  const {DAY, HOUR, STEP} = require('../core/policy.cjs');
+  const session = open();
+  try {
+    const start = session.start;
+    for (let i = 0; i < 20; i++) session.choose(i, i < 8 ? 'OFF' : 'ON', start);
+    session.count(start + DAY);
+    const base = start + 2 * DAY;
+    session.count(base);
+
+    const issued = session.beginLease(base);
+    assert.equal(issued.allowed, true);
+    assert.equal(issued.expires, base + DAY);
+
+    // ON (8 of 20 OFF) extends the lease on renewal.
+    const renewed = session.renew(base + STEP);
+    assert.equal(renewed.allowed, true);
+    assert.equal(renewed.state, 'issued');
+    assert.equal(renewed.expires, base + STEP + DAY);
+
+    // Four voters switch to OFF (12 of 20 OFF). First qualifying day still renews.
+    for (let i = 8; i < 12; i++) session.choose(i, 'OFF', base + STEP + 1);
+    session.count(base + DAY);
+    assert.equal(session.renew(base + DAY).expires, base + 2 * DAY);
+    const deadline = base + 66 * HOUR;
+    assert.equal(session.renew(base + DAY + 3 * STEP).expires, deadline);
+
+    // Second consecutive qualifying day blocks renewal and keeps the 66h deadline.
+    session.count(base + 2 * DAY);
+    const blocked = session.renew(base + 2 * DAY);
+    assert.equal(blocked.allowed, true);
+    assert.equal(blocked.state, 'off');
+    assert.equal(blocked.expires, deadline);
+
+    // Covered work stops at expiry while protected work continues across reopen.
+    const atExpiry = session.renew(deadline);
+    assert.equal(atExpiry.allowed, false);
+    assert.equal(atExpiry.state, 'expired');
+    assert.equal(atExpiry.expires, deadline);
+    assert.equal(atExpiry.covered, false);
+    assert.equal(atExpiry.protected, true);
+
+    session.reopen();
+    const afterReopen = session.renew(deadline + 1);
+    assert.equal(afterReopen.allowed, false);
+    assert.equal(afterReopen.state, 'expired');
+    assert.equal(afterReopen.expires, deadline);
+    assert.equal(afterReopen.covered, false);
+    assert.equal(afterReopen.protected, true);
+
+    const work = session.recorded();
+    assert(work.covered.every(t => t < deadline));
+    assert(work.protected.includes(deadline) && work.protected.includes(deadline + 1));
+
+    // Holder withdrawal and status verification after expiry.
+    assert.equal(session.choose(12, 'WITHDRAW', deadline + 2), 2);
+    assert.equal(session.withdrawalStatus(12, 1, deadline + 3), 'accepted');
+    const after = session.count(base + 3 * DAY);
+    assert.deepEqual([after.eligible, after.cast, after.off], [100, 19, 12]);
+  } finally {
+    session.close();
+  }
+});
