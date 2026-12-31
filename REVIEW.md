@@ -10,7 +10,7 @@ Read the core files: `core/policy.cjs`, `reference/`, `protocol.cjs`, `e2e.cjs` 
 
 The notes in `review/claude/` are historical. `review/claude/adapter/` is live code: a second provider adapter, and it is in scope.
 
-[PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) and [PR #46](https://github.com/PunkyMonkey/rsi-alignment/pull/46) are outside this review. The known limits are listed in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+The recovery changes from [PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) and [PR #46](https://github.com/PunkyMonkey/rsi-alignment/pull/46) are merged into `main` via [PR #67](https://github.com/PunkyMonkey/rsi-alignment/pull/67). The known limits are listed in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/RECOVERY.md](docs/RECOVERY.md).
 
 Specification Parts 1 and 3 describe the intended public view and founding coalition. They are vision and are not built.
 
@@ -53,7 +53,7 @@ Independent identity reviewers must establish what proves eligibility at midnigh
 | Who | Decision or evidence needed |
 |---|---|
 | Distributed systems engineer | Reproduce both sides of the cutoff with independent clocks. Delay the original request while the registry isolates it. Verify which version won and that the other cannot apply later. |
-| Identity and security engineers | Interrupt an issuer revocation. Eligibility can become uncertain, so the registry still stops. Demonstrate a safe way to resume before changing this behavior. |
+| Identity and security engineers | Run [the revocation drill](scripts/revocation.cjs). Check that other members can withdraw while eligibility is disputed. Define who may resolve a withheld day and what evidence would allow publication to resume. |
 | Privacy engineer and counsel | Review who can access the stored patches, how long evidence must be kept, and how to limit linkage or coercion. Define a deletion process that preserves unresolved evidence. |
 | Participant advocate and counsel | Decide how someone can dispute a missing withdrawal, who handles it, what evidence is sufficient and how to get a remedy without a smartphone. |
 | Provider reliability engineer | Repeat the [48-hour drill](docs/RECOVERY.md) with separate storage and clocks. Measure continuity between checks and confirm no restart after expiry. |

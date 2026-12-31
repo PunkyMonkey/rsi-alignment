@@ -45,7 +45,7 @@ A local checkpoint detects mismatched files. A separately retained [witness](../
 |---|---|
 | Client, checkpoint and fresh signed witness agree | Continue after checking any pending restrictions. Discard a completed patch only if it matches this version. |
 | The witness confirms the prior version after an interrupted holder edit | Keep the last accepted choice. Isolate the pending edit before the next write. Allow a signed retry, withdrawal and unrelated edits. [Status lookup](RECOVERY.md#checking-a-withdrawal) |
-| An issuer revocation remains unconfirmed | Stop the registry until a valid retry or independent review resolves eligibility. |
+| An issuer revocation remains unconfirmed | Keep the request private and allow unrelated withdrawals. If eligibility remains uncertain at midnight, [withhold that day and later counts](RECOVERY.md#interrupted-issuer-revocation) for independent review. A late retry cannot release a past count. |
 | An unaccepted provider check remains | Refuse earlier timestamps. Recheck the lease at the current time without granting extra time. |
 | The witness confirms the exact next version and the local patch matches | Restore it once, verify the resulting fingerprint, commit, then recheck the state before serving another request. |
 | The local pair disagrees, the required patch is missing, or the witness cannot confirm either version | Stop the affected operation. Keep protected trial work on its separate path. |
