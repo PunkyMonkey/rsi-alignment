@@ -4,7 +4,7 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {openPage, page} = require('./support/page.cjs');
+const {openPage, page, scriptsOf} = require('./support/page.cjs');
 
 // The text inside the status region of the lease example.
 const status = visit => visit.$('lease-big').textContent + ' | ' + visit.$('lease-sub').textContent;
@@ -61,4 +61,14 @@ test('turning alerts on or off keeps the withdrawal confirmation on screen', () 
     assert.equal(visit.$('sw-status').textContent, confirmation);
   }
   assert.equal(visit.$('sw-state').textContent, 'No preference');
+});
+
+test('the script reader follows what browsers accept, and the page still yields its two scripts', () => {
+  assert.deepEqual(scriptsOf('<SCRIPT type="x">a</SCRIPT ><script>b</script\n><p>c</p>'), ['a', 'b']);
+  assert.deepEqual(scriptsOf('<scripting>no</scripting><script>yes</script>'), ['yes']);
+  assert.deepEqual(scriptsOf('<script>x = "</scripting>";</script>'), ['x = "</scripting>";']);
+  assert.deepEqual(scriptsOf('<p>none</p><script>never closed'), []);
+  const scripts = scriptsOf(page);
+  assert.equal(scripts.length, 2);
+  assert.match(scripts[0], /assessRamp/);
 });
