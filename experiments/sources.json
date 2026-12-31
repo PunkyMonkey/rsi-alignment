@@ -1,6 +1,6 @@
 {
   "core/policy.cjs": "46ce15e6eca2a609573fe68409109294bef41d26932ebf193591d61ae5563d84",
-  "demo/index.html": "b6f4acd94f6b9c3b969fce3c266b7b5b1465fec225d2bb239ad11799f61a6796",
+  "demo/index.html": "33cfe2d6dc483670a8bcbf905a0e780cb383c6267e4930af19e7f8aabd53ab28",
   "reference/coverage.cjs": "c17a1db9f3274a1ab0f7575b263cba18e8b870176a6485c9e8f1e4c5ba4b6de8",
   "reference/database.cjs": "b62156409e3f963cb7ddb8a79254a65572180767c9f655701da43e2132582836",
   "reference/private-state.cjs": "56a3feecec6d12b5737607021f1679d8c4e359005b5be00955ad6f7ff33b1412",
