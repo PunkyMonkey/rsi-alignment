@@ -1,0 +1,29 @@
+# Review tools and notes by Claude
+
+**This is AI review work. It does not count as the pending independent human review.** Global activation stays locked. Nothing here changes a voting rule, a lease rule or a reference file. Synthetic data only.
+
+Everything in this folder can be run again. Use Node.js 24 and Python 3.12 or newer, from the repository root.
+
+| Folder or file | What it is | Run it |
+|---|---|---|
+| [activation-lock/](activation-lock/NOTES.md) | Where the activation lock lives and what the guard test checks. The test is `tests/activation-lock.test.cjs`. | `node --test tests/activation-lock.test.cjs` |
+| [adapter/](adapter/README.md) | A second provider adapter written from the contract alone, and [30 extra checks](adapter/CONTRACT-EXTRA.md) of the provider contract. | `node --test tests/independent-adapter.test.cjs tests/provider-contract-extra.test.cjs` |
+| [fuzz/registry-model.cjs](fuzz/registry-model.cjs) | Random sequences of registry operations with lost requests and lost replies, compared step by step with a small model. | `node review/claude/fuzz/registry-model.cjs [seed] [sequences] [steps] [tree]` |
+| [fuzz/registry-model-planted.cjs](fuzz/registry-model-planted.cjs) | Plants defects in a scratch copy and checks that the model test notices them. | `node review/claude/fuzz/registry-model-planted.cjs` |
+| [fuzz/tally-fuzz.cjs](fuzz/tally-fuzz.cjs) | Random public histories, decided by the JavaScript counter and replayed by the Python one. | `node review/claude/fuzz/tally-fuzz.cjs 1 2000 \| python3 -B review/claude/fuzz/tally_fuzz.py` |
+| [midnight/](midnight/RESULTS.md) | A pending withdrawal and a lost reply at midnight, against the count and the lease expiry. The [expectations](midnight/EXPECTED.md) were written first. `window.cjs` holds the measurements for the verification-window question. | `node review/claude/midnight/check.cjs [tree]` |
+| [mutants.cjs](mutants.cjs) | 55 single changes that remove or weaken one safety check, each run against the whole test suite in a scratch copy. [Latest result](mutants-result.txt): 52 noticed, 3 not. | `node review/claude/mutants.cjs` (about 16 minutes) |
+| [mutants-survivors.cjs](mutants-survivors.cjs) | What each change that goes unnoticed would permit. | `node review/claude/mutants-survivors.cjs` |
+| [port/](port/README.md) | The trial rules written a second time, in Python, and compared with `core/policy.cjs` on random inputs. | see [port/README.md](port/README.md) |
+| [demo-accessibility/](demo-accessibility/AUDIT.md) | Accessibility audit of the demo in Chrome with real key presses, and the script that repeats it. | `node review/claude/demo-accessibility/check.cjs` (needs Chrome and chromedriver) |
+
+## The three changes the tests do not notice
+
+On `main` at `385bc5a` the mutation run leaves three of 55 changes unnoticed. None of them changes what a caller can observe:
+
+- `v-off-guard`: the provider would look at evidence after OFF or expiry. The lease rules refuse renewal in those states anyway.
+- `d-recovery-state` and `j-evidence`: two second checks during recovery. The comparison with the witness rejects the same damaged entries first.
+
+## Not in this folder
+
+Reproductions of live weaknesses are kept out of `main`, as the project's rules ask. The maintainer has them.
