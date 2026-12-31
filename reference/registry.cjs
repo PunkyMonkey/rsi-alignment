@@ -183,21 +183,39 @@ function registry(path, trust, secret, createAt, witness) {
       const day = c.day + 1;
       assert(natural(now) && now >= c.seen && Math.floor(now / DAY) === day, 'cutoff');
       const cutoff = day * DAY;
+      // Issuer mandate and key activity are judged at the day's cutoff, not at
+      // the later wall clock. A mandate that has ended leaves that issuer's
+      // members out of the count so the day can still close. A revoked or
+      // unknown issuer still stops the close. The 20% cap is unchanged.
+      const counted = issuer => {
+        try { trust.active('issuer', issuer, cutoff); return true; }
+        catch (error) {
+          if (error instanceof assert.AssertionError && error.message === 'inactive mandate') return false;
+          throw error;
+        }
+      };
       // Compare SQL aggregates with a separate row scan of the same transaction.
-      const sql = db.prepare(`WITH current AS (
+      const groups = db.prepare(`WITH current AS (
         SELECT issuer, readChoice(tag,holder,issuer,serial,validUntil,revoked,revision,sealed) AS choice
         FROM members WHERE revoked=0 AND validUntil>?
-      ), groups AS (
+      ), grouped AS (
         SELECT issuer, COUNT(*) n, COUNT(choice) votes, SUM(CASE WHEN choice='OFF' THEN 1 ELSE 0 END) pauses
         FROM current GROUP BY issuer)
-        SELECT COALESCE(SUM(n),0) eligible, COALESCE(SUM(votes),0) cast,
-        COALESCE(SUM(pauses),0) off, COALESCE(MAX(n),0) largest FROM groups`).get(cutoff);
+        SELECT issuer, n, votes, pauses FROM grouped`).all(cutoff);
+      const sql = {eligible: 0, cast: 0, off: 0, largest: 0};
+      for (const group of groups) {
+        if (!counted(group.issuer)) continue;
+        sql.eligible += Number(group.n);
+        sql.cast += Number(group.votes);
+        sql.off += Number(group.pauses);
+        sql.largest = Math.max(sql.largest, Number(group.n));
+      }
       const seen = new Map();
       const tally = {eligible: 0, cast: 0, off: 0, largest: 0};
       for (const row of db.prepare('SELECT * FROM members').iterate()) {
         const {choice} = box.open(row);
         if (row.revoked || row.validUntil <= cutoff) continue;
-        trust.active('issuer', row.issuer, now);
+        if (!counted(row.issuer)) continue;
         const n = (seen.get(row.issuer) ?? 0) + 1;
         seen.set(row.issuer, n);
         tally.largest = Math.max(tally.largest, n);
@@ -205,7 +223,7 @@ function registry(path, trust, secret, createAt, witness) {
         if (choice !== null) tally.cast++;
         if (choice === 'OFF') tally.off++;
       }
-      assert.deepEqual(tally, {...sql}, 'counter disagreement');
+      assert.deepEqual(tally, sql, 'counter disagreement');
       const row = {day, ...tally, previous: c.tip};
       row.tip = fingerprint(row);
       db.prepare('INSERT INTO totals VALUES(?,?,?,?,?,?,?)')
