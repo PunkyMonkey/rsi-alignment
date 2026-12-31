@@ -91,6 +91,11 @@ function saysActivationIsOn(text) {
     // A sentence that opens with a condition or a denial makes no claim.
     if (!stated || HEDGE.test(text.slice(0, found.index).split(/[.!?\n]/).pop())) continue;
     const [, links, status] = stated;
+    // In small letters "on" is a status only where the statement ends with it,
+    // or goes on to say for whom or since when. "Activation is on the agenda" is not one.
+    const after = text.slice(found.index + found[0].length + stated[0].length);
+    if (/^on$/i.test(status) && status !== 'ON' &&
+      !/^\s*(?:$|[.,;:!?)\]"'`]|(?:for|now|again|today|everywhere|worldwide|globally)\b)/.test(after)) continue;
     // "ON" in capitals, "unlocked", "enabled" and "lifted" are a status by themselves.
     // "on", "live" and "active" need a verb before them: "is live", "switched on".
     if (status === 'ON' || /^(unlocked|enabled|lifted|no longer locked|not locked)$/i.test(status) || VERB.test(links)) return true;
@@ -480,7 +485,8 @@ test('no code and no document says that activation is on', () => {
   for (const text of ['Global activation ON', 'Activation switched ON for all providers', '# Global activation is unlocked',
     'console.log("activation enabled")', 'Global activation is live', 'Global activation: ON', 'Global activation — unlocked',
     '**Global activation** is now enabled', 'Global activation has been switched on', 'Global activation is no longer locked',
-    'activation = ON', '| Global activation | Unlocked |', 'Status: global activation is active']) assert(saysActivationIsOn(text), text);
+    'activation = ON', '| Global activation | Unlocked |', 'Status: global activation is active',
+    'Global activation is on.', 'Activation has been turned on for every provider']) assert(saysActivationIsOn(text), text);
   for (const text of ['Global activation LOCKED', 'Global activation stays locked.', 'Global activation is not enabled.',
     'Activation depends on the checks below.', 'No experiment can switch activation on by itself: it is never enabled here.',
     'Binding activation: blockers resolved, measurements validated, public approval',
@@ -488,5 +494,6 @@ test('no code and no document says that activation is on', () => {
     'Global activation would make the ON or OFF choice binding.', 'Global activation is on hold until independent review.',
     '## Activation: open questions', 'Activation needs a live witness and enabled providers.',
     'Global activation is unlocked only after public approval.', 'Until activation is enabled, nothing here binds anyone.',
-    'Activation is enabled only when both gates are ready.', 'activation: ON/OFF']) assert(!saysActivationIsOn(text), text);
+    'Activation is enabled only when both gates are ready.', 'activation: ON/OFF',
+    'Activation is on the agenda for the next review.', 'Activation is on track for review and stays locked.']) assert(!saysActivationIsOn(text), text);
 });

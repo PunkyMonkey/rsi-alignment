@@ -144,6 +144,8 @@ Edit 6 fails a different test, "standalone demo carries the exact founding claus
 - An activation path whose names and printed text avoid every word the guard looks for, in code the stand-in never runs.
 - A value that opens something and is put together while the code runs, so that it appears nowhere in the code as text.
 - A statement that activation is on which is worded so that other words stand between "activation" and the status, or which opens with a condition.
+- A headline that states a status without the word "activation", such as "The switch is live".
+- A condition that depends on the date, the time of day or chance. The stand-in runs the page once, now. Running it with a clock far in the future was suggested in review and is not done yet.
 - A change of meaning outside the repository. If someone treats `review` as permission, no test here can see it.
 - Anything in a provider's own adapter or infrastructure.
 - A change that edits the guard in the same commit. That is why a person should review every change to this file.
