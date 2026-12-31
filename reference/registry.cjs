@@ -257,7 +257,7 @@ function registry(path, trust, secret, createAt, witness) {
       // A revoked key still stops the close. An ended mandate with members who
       // still hold valid credentials leaves eligibility uncertain, so the day
       // is not published.
-      // TODO: once #29 lands on main, withhold this day through that path.
+      // Issue #4 tracks withholding this day when eligibility is uncertain.
       const requireIssuer = issuer => { trust.active('issuer', issuer, cutoff); };
       // Compare SQL aggregates with a separate row scan of the same transaction.
       const sql = db.prepare(`WITH current AS (

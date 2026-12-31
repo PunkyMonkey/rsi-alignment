@@ -12,14 +12,14 @@ This document summarizes what the local protocol layer protects today, what the 
 | **Revoked keys across restart** | Key revocations persist in the witnessed database pair and must load through a witness-confirmed read before role checks succeed (`reference/revocation-list.cjs`). | `tests/key-revocation.test.cjs` |
 | **Crash & stale-backup defense** | Local state commits with a digest-only witness (`reference/database.cjs`, `reference/witness.cjs`). Stale backups and rolled-back stores are refused against a current witness. | `scripts/recovery.cjs`, `scripts/interruption.cjs`, `scripts/midnight.cjs` |
 | **Aggregate tally checks** | Daily totals are compared between SQL aggregates and a full row scan (`reference/registry.cjs`); an independent Python checker replays the decision from published totals (`audit/recount.py`). | `tests/public-totals.test.cjs`, `audit/test_recount.py` |
-| **Fail-closed lease expiry** | Missing, invalid, or `OFF` renewal packets never add lease time. Two independent provider implementations check 6-hour slots against the original 24-hour expiry (`reference/provider.cjs`, `review/claude/adapter/provider.cjs`). | `tests/provider.test.cjs`, `tests/independent-adapter.test.cjs`, `scripts/queue.cjs` |
+| **Fail-closed lease expiry** | Missing, invalid, or `OFF` renewal packets never add lease time. A second implementation written separately from the provider contract checks 6-hour slots against the original 24-hour expiry (`reference/provider.cjs`, `review/claude/adapter/provider.cjs`). | `tests/provider.test.cjs`, `tests/independent-adapter.test.cjs`, `scripts/queue.cjs` |
 | **Activation lock** | Global activation stays locked in code, docs, drills, and the offline demo (`demo/index.html`). | `tests/activation-lock.test.cjs` |
 
 ## 2. Trusted parties and assumptions (prototype only)
 
 Everything below is **assumed, not enforced**, in the local synthetic prototype:
 
-- **Single host and operator:** One machine holds the registry database, storage encryption key (`reference/private-state.cjs`), witness key, role roster, and provider state. A local operator who controls both the files and witness configuration is explicitly out of scope here (see [docs/RECOVERY.md](RECOVERY.md)).
+- **Single host and operator:** One machine holds the registry database, storage encryption key, witness key, role roster, and provider state. A local operator who controls both the files and witness configuration is explicitly out of scope here (see [docs/RECOVERY.md](RECOVERY.md)).
 - **Caller-supplied clock:** The prototype trusts time supplied by its caller. A real deployment would need an independent, trusted time source.
 - **Synthetic identities:** `reference/proofs.cjs` checks synthetic key uniqueness within one roster. It does not prevent one person from enrolling across multiple issuers or prove real-world personhood.
 - **Offline demo isolation:** `demo/index.html` stores fictional choices in browser storage only, makes no network calls, and is not connected to the test registry.

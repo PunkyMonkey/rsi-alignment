@@ -33,7 +33,7 @@ node drill/slurm/drill.cjs --job-user drilluser --restart-cmd "sh drill/slurm/ri
 sh drill/slurm/rig.sh down
 ```
 
-Read [rig.sh](rig.sh) first. It writes `/etc/slurm/slurm.conf` and starts the daemons by hand. It refuses to replace a configuration it did not write. Each scenario takes about three minutes. It needs Node.js 24 and Python 3.12, like the rest of the repository, and nothing from npm or PyPI.
+Read [rig.sh](rig.sh) first. It writes `/etc/slurm/slurm.conf` and starts the daemons by hand. It refuses to replace a configuration it did not write. Each scenario takes about three minutes. It needs Node.js 24 and Python 3.12 or newer (CI uses 3.14), like the rest of the repository, and nothing from npm or PyPI.
 
 On an isolated cluster of your own, skip `rig.sh`. You need a covered partition on its own nodes that is `DOWN` in `slurm.conf`, a protected partition on other nodes, an unprivileged job user, a directory both partitions can write to, and administrator rights. Name them with `--covered-partition`, `--covered-nodes`, `--protected-partition` and `--work`. The options are listed at the top of [drill.cjs](drill.cjs).
 

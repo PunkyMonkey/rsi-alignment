@@ -1,5 +1,7 @@
 # From a setting to a running job
 
+These experiments are historical snapshots. They do not test current `main`.
+
 What happens when someone withdraws just before midnight? What stops a training job that is still running when permission expires?
 
 These experiments use fictional people, temporary files and a small calculation. No demo preference leaves the browser. No real scheduler, vote or rollout is connected. Global activation stays locked.
@@ -14,7 +16,7 @@ These experiments use fictional people, temporary files and a small calculation.
 
 ## Run the quick checks
 
-Use Node.js 24 and Python 3.12 or newer on Linux. `observe.py` uses f-string syntax that needs Python 3.12 or newer. No packages or accounts are needed to run the tests. From the repository root, inspect the code, then run in a disposable environment with no credentials.
+Use Node.js 24 and Python 3.12 or newer (CI uses 3.14) on Linux. `observe.py` uses f-string syntax that needs Python 3.12 or newer. No packages or accounts are needed to run the tests. From the repository root, inspect the code, then run in a disposable environment with no credentials.
 
 ```sh
 node --test experiments/test_budget.cjs

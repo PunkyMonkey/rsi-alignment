@@ -2,6 +2,42 @@
 
 **Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. AI assistants helped write and check the code. No independent human reviewer has signed off.
 
+## For reviewers
+
+Review the commit tagged `review-1` (the merge of this PR). Each later review round gets a new tag.
+
+Read the core files: `core/policy.cjs`, `reference/`, `protocol.cjs`, `e2e.cjs` and `tests/`.
+
+The notes in `review/claude/` are historical. `review/claude/adapter/` is live code: a second provider adapter, and it is in scope.
+
+[PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) and [PR #46](https://github.com/PunkyMonkey/rsi-alignment/pull/46) are outside this review. The known limits are listed in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+Specification Parts 1 and 3 describe the intended public view and founding coalition. They are vision and are not built.
+
+The `experiments/` folder tests old pinned snapshots. It does not test current `main`.
+
+`drill/slurm/` is an optional drill. It needs a disposable root VM.
+
+Use Node.js 24 and Python 3.12 or newer (CI uses 3.14). The demo check needs ChromeDriver.
+
+There is no `npm test` script. Run:
+
+```sh
+git rev-parse HEAD
+node scripts/verify.cjs
+node e2e.cjs
+node drill/expiry/run.cjs
+node scripts/rehearse.cjs
+node scripts/recovery.cjs
+node scripts/interruption.cjs
+node scripts/midnight.cjs
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
+python3 -B audit/test_queue.py
+python3 -B audit/recount.py --example
+python3 -B audit/test_recount.py
+node scripts/check-demo.cjs
+```
+
 ## Recovery handoff
 
 **Keep disputed counts private.** Coordinate work in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4). [PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) replaces the closed [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5). It lets other members withdraw while eligibility is uncertain. Once it withholds a count, it publishes no later counts. Neither a retry nor a completed review restarts publication.
@@ -32,20 +68,7 @@ The local status check cannot prove the time of acceptance to an independent par
 
 ## Reproduce the local run
 
-Use Node.js 24 and Python 3.12 in a clean checkout without secrets. No package installation is needed.
-
-```sh
-git rev-parse HEAD
-node scripts/verify.cjs
-node scripts/midnight.cjs
-node scripts/rehearse.cjs
-node scripts/queue.cjs --json | python3 -B audit/check_queue.py
-python3 -B audit/test_queue.py
-node scripts/recovery.cjs
-node scripts/interruption.cjs
-python3 -B audit/recount.py --example
-python3 -B audit/test_recount.py
-```
+Use the commands in [For reviewers](#for-reviewers). Use Node.js 24 and Python 3.12 or newer (CI uses 3.14) in a clean checkout without secrets. No package installation is needed.
 
 The verifier runs the drills as tests. The separate scripts print results. [GitHub Actions](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml) runs both suites on pushes to main and pull requests.
 
@@ -78,4 +101,4 @@ If focus disappears or a choice changes unexpectedly, record the control, input 
 
 ## Record a review
 
-Record the revision, reviewer, scope, evidence, decision and unresolved objections in an approved private channel. After human clearance, share only the approved findings through the [review template](.github/PULL_REQUEST_TEMPLATE.md). A merge grants no authority to activate.
+Report privately via GitHub Private Vulnerability Reporting (Security tab, then 'Report a vulnerability'). After human clearance, share only the approved findings through the [review template](.github/PULL_REQUEST_TEMPLATE.md). A merge grants no authority to activate.
