@@ -7,6 +7,12 @@ const assert = require('node:assert/strict');
 const {connect, WitnessMismatch} = require('./witness.cjs');
 const {genesis, version, journal, holdEvidence, isEdit} = require('./redo.cjs');
 
+const confirmed = new WeakSet();
+
+function confirmedOpen(handle) {
+  return confirmed.has(handle);
+}
+
 // Synthetic, single-host storage. The local pair commits together. The redo
 // slot must survive a rollback of that pair. The witness holds only digests.
 function openDatabase(path, create, queries, witness, holdEdit) {
@@ -33,7 +39,14 @@ function openDatabase(path, create, queries, witness, holdEdit) {
     db.close();
     throw error;
   }
+  let handle;
+  function markConfirmed() {
+    confirmed.add(db);
+    if (handle) confirmed.add(handle);
+  }
   function close() {
+    confirmed.delete(db);
+    if (handle) confirmed.delete(handle);
     try { db.close(); } finally { slot.close(); }
   }
 
@@ -62,6 +75,7 @@ function openDatabase(path, create, queries, witness, holdEdit) {
       pin(first);
       confirm(null,first.tip);
       db.exec('COMMIT');
+      markConfirmed();
     } catch (error) {
       close();
       throw error;
@@ -124,6 +138,7 @@ function openDatabase(path, create, queries, witness, holdEdit) {
         else throw new WitnessMismatch();
         continue;
       }
+      markConfirmed();
       if (edit) {
         if (!write) return {prior, outstanding:pending.retry};
         try { hold(prior,pending,true); }
@@ -172,6 +187,7 @@ function openDatabase(path, create, queries, witness, holdEdit) {
       throw error;
     }
   }
-  return {db, close, initialize, write: (f,guard) => transaction(f,true,guard), read: f => transaction(f,false)};
+  handle = {db, close, initialize, write: (f,guard) => transaction(f,true,guard), read: f => transaction(f,false)};
+  return handle;
 }
-module.exports = {openDatabase};
+module.exports = {openDatabase, confirmedOpen};

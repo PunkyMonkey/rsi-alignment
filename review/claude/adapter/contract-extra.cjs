@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const {generateKeyPairSync} = require('node:crypto');
 const {join} = require('node:path');
 const {DAY, STEP, signAs, trust} = require('../../../reference/proofs.cjs');
+const {loadKeyRevocations} = require('../../../reference/registry.cjs');
 const {GENESIS, fingerprint} = require('../../../reference/tally.cjs');
 const {leaseFields} = require('../../../reference/provider.cjs');
 const {fixture, START, checkpoint} = require('../../../tests/support/fixtures.cjs');
@@ -59,7 +60,8 @@ function createWorld() {
     const evaluator = {id:'evalextra', role:'evaluator', ...generateKeyPairSync('ed25519'),
       from:0, until:Date.UTC(2050, 0, 1), human:false};
     const {privateKey, ...publicEntry} = evaluator;
-    const authority = trust([...f.roster, publicEntry], []);
+    const authority = trust([...f.roster, publicEntry]);
+    authority.remember(loadKeyRevocations(f.file, f.witness(f.file)));
     const signers = {lab:f.labs[0], provider:f.providers[0], evaluator, auditor:f.auditors[0]};
     const real = now => records.slice(0, dayAt(now));
 
