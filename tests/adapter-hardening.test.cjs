@@ -1,0 +1,97 @@
+// Neutral checks for the independent file adapter. Synthetic data only.
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync, writeFileSync, readdirSync} = require('node:fs');
+const {join, basename, dirname} = require('node:path');
+const {DAY, digest} = require('../reference/proofs.cjs');
+const {provider} = require('../review/claude/adapter/provider.cjs');
+const {fixture, START, checkpoint} = require('./support/fixtures.cjs');
+
+const FORMAT = 'independent-file-adapter-v1';
+const tipOf = (stream, publicKey, generation, lease) => digest([FORMAT, stream, publicKey, generation,
+  lease.scope, lease.day, lease.tip, lease.seen, lease.expires, lease.lastSlot, lease.phase]);
+
+function openTrial(t) {
+  const f = fixture();
+  t.after(f.cleanup);
+  f.populate();
+  const initial = checkpoint(f.records.closeDay(START + DAY));
+  const issuedAt = START + 2 * DAY;
+  f.records.closeDay(issuedAt);
+  const path = join(f.dir, 'adapter-hardening.state');
+  const witness = f.witness(path);
+  let holdAdvance = false;
+  const connect = {
+    ...witness,
+    exchange(request) {
+      if (holdAdvance && request.next !== null) throw new Error('trial witness offline');
+      return witness.exchange(request);
+    }
+  };
+  const gate = provider(path, f.scope(), f.authority, initial, connect);
+  t.after(() => gate.close());
+  const issued = gate.check(issuedAt, f.packet(0, issuedAt));
+  assert.equal(issued.allowed, true);
+  return {f, path, witness, gate, issued, issuedAt,
+    hold() { holdAdvance = true; },
+    release() { holdAdvance = false; }};
+}
+
+test('the latest observed time remains after an earlier proposal is accepted', t => {
+  const trial = openTrial(t);
+  const early = trial.issued.expires - 10;
+  const late = trial.issued.expires;
+  trial.hold();
+  assert.throws(() => trial.gate.check(early), /offline/);
+  assert.throws(() => trial.gate.check(late), /offline/);
+  const intent = JSON.parse(readFileSync(trial.path + '.intent', 'utf8'));
+  const proposals = Array.isArray(intent) ? intent : intent.proposals;
+  assert.equal(proposals.length, 2);
+  assert.equal(proposals[1].observed, late);
+
+  const state = JSON.parse(readFileSync(trial.path, 'utf8'));
+  const config = trial.f.witnessConfig(trial.path);
+  trial.witness.exchange({
+    publicKey: config.publicKey, stream: config.stream, nonce: 'b'.repeat(64),
+    generation: state.generation,
+    tip: tipOf(config.stream, config.publicKey, state.generation, state.lease),
+    next: tipOf(config.stream, config.publicKey, proposals[0].generation, proposals[0].lease)
+  });
+  trial.release();
+  trial.gate.close();
+
+  const gate = provider(trial.path, trial.f.scope(), trial.f.authority, undefined, trial.witness);
+  t.after(() => gate.close());
+  assert.throws(() => gate.check(early + 5), /clock before interrupted check/);
+  const kept = JSON.parse(readFileSync(trial.path + '.intent', 'utf8'));
+  assert.equal(kept.observed, late);
+  const expired = gate.check(late);
+  assert.equal(expired.allowed, false);
+  assert.equal(expired.state, 'expired');
+  assert.equal(gate.check(early + 5).allowed, false);
+});
+
+test('an empty lock file stays in place and the check waits', t => {
+  const trial = openTrial(t);
+  const lock = trial.path + '.lock';
+  writeFileSync(lock, '');
+  assert.throws(() => trial.gate.check(trial.issuedAt + 1), /provider state is busy/);
+  assert.equal(readFileSync(lock, 'utf8'), '');
+});
+
+test('a finished check leaves no shared temporary replacement file', t => {
+  const trial = openTrial(t);
+  const stateTmp = trial.path + '.tmp';
+  const intentTmp = trial.path + '.intent.tmp';
+  writeFileSync(stateTmp, 'keep-state');
+  writeFileSync(intentTmp, 'keep-intent');
+  const next = trial.gate.check(trial.issuedAt + 1);
+  assert.equal(next.allowed, true);
+  assert.equal(readFileSync(stateTmp, 'utf8'), 'keep-state');
+  assert.equal(readFileSync(intentTmp, 'utf8'), 'keep-intent');
+  const left = readdirSync(dirname(trial.path)).filter(name =>
+    name.startsWith(basename(trial.path)) && name.endsWith('.tmp') &&
+    name !== basename(stateTmp) && name !== basename(intentTmp));
+  assert.deepEqual(left, []);
+});
