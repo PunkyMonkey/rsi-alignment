@@ -14,7 +14,7 @@ const tree = path.resolve(process.argv[2] ?? path.join(__dirname, '../../..'));
 const from = name => require(path.join(tree, name));
 const {fixture, START} = from('tests/support/fixtures.cjs');
 const {registry} = from('reference/registry.cjs');
-const {DAY} = from('reference/proofs.cjs');
+const {DAY, trust} = from('reference/proofs.cjs');
 const M = START + 2 * DAY; // the midnight under test
 
 function world() {
@@ -26,7 +26,7 @@ function world() {
 // A registry client whose requests to the witness can be lost.
 function client(f, fate) {
   const cfg = f.witness(f.file);
-  return registry(f.file, f.authority, f.secret, undefined, {...cfg, exchange(request) {
+  return registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange(request) {
     const how = fate(request);
     if (how === 'offline') throw new Error('witness offline');
     if (how === 'request' && request.next) throw new Error('request lost');

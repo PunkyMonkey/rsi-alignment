@@ -22,7 +22,7 @@ const from = name => require(path.join(tree, name));
 const {fixture, START, checkpoint} = from('tests/support/fixtures.cjs');
 const {runWorker} = from('tests/support/run-worker.cjs');
 const {registry} = from('reference/registry.cjs');
-const {DAY, STEP} = from('reference/proofs.cjs');
+const {DAY, STEP, trust} = from('reference/proofs.cjs');
 const {decision} = from('reference/tally.cjs');
 const providers = {reference: from('reference/provider.cjs').provider};
 // The independent adapter is compared only beside the code it was written against.
@@ -80,7 +80,7 @@ async function world(kase, variant, how) {
           .then(() => 'worker finished', error => 'process exit ' + error.exitCode);
       } else {
         const cfg = f.witness(f.file);
-        const client = registry(f.file, f.authority, f.secret, undefined, {...cfg, exchange: q => {
+        const client = registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange: q => {
           if (q.next === null) return cfg.exchange(q);
           if (!accepted) throw new Lost('request lost');
           cfg.exchange(q);

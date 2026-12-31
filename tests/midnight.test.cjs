@@ -5,7 +5,7 @@ const {DatabaseSync} = require('node:sqlite');
 const {fixture,START} = require('./support/fixtures.cjs');
 const {registry} = require('../reference/registry.cjs');
 const {runWorker} = require('./support/run-worker.cjs');
-const {DAY,signAs} = require('../reference/proofs.cjs');
+const {DAY,signAs,trust} = require('../reference/proofs.cjs');
 const {midnight} = require('../scripts/midnight.cjs');
 
 function setup(t,n=3) {
@@ -19,7 +19,7 @@ function setup(t,n=3) {
 }
 function withExchange(f,intercept,run) {
   const cfg = f.witness(f.file);
-  const r = registry(f.file,f.authority,f.secret,undefined,{
+  const r = registry(f.file,trust(f.roster),f.secret,undefined,{
     ...cfg, exchange:q => intercept(q,cfg.exchange)
   });
   try { return run(r); } finally { r.close(); }

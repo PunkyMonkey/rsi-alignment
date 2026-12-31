@@ -46,6 +46,13 @@ function fixture() {
   const file = join(dir,'registry.sqlite');
   const secret = randomBytes(32);
   const records = registry(file, authority, secret, START, witness(file));
+  let closed = false;
+  const closeRecords = records.close.bind(records);
+  records.close = () => {
+    if (closed) return;
+    closeRecords();
+    closed = true;
+  };
 
   function credential(i, issuer = issuers[i % issuers.length], serial = 1, now = START, until = now + 90*DAY) {
     const holder = holders[i];

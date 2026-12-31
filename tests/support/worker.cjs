@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const {createPublicKey} = require('node:crypto');
 const {trust} = require('../../reference/proofs.cjs');
-const {registry} = require('../../reference/registry.cjs');
+const {registry, loadKeyRevocations} = require('../../reference/registry.cjs');
 const {connection} = require('./witness.cjs');
 const {provider} = require('../../reference/provider.cjs');
 
@@ -56,6 +56,7 @@ if (task.kind === 'edit') {
 } else if (task.kind === 'check') {
   // Two fixed local file writes stand in for a protected and a covered task.
   fs.appendFileSync(task.path + '.protected', task.now + '\n');
+  authority.remember(loadKeyRevocations(task.registry, connection(task.registryWitness)));
   const gate = provider(task.path, task.enrollment, authority, task.initial, workerWitness());
   try {
     result = gate.check(task.now, task.packet);
