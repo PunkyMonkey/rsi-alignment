@@ -4,7 +4,7 @@
 
 ## Recovery handoff
 
-**Pending in [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5).** An interrupted credential revocation can leave eligibility unresolved. The draft keeps the affected count private. Identity reviewers must decide what evidence establishes eligibility at the cutoff. Governance reviewers must decide who can resolve a disputed day and how the public record resumes. Keep the count withheld while either question is open.
+**[PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5) closed without merging.** Follow the recovery work in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4). An interrupted credential revocation can leave eligibility unresolved. Identity reviewers must decide what evidence establishes eligibility at the cutoff. Governance reviewers must decide who can resolve a disputed day and how the public record resumes. Keep the count withheld while either question is open.
 
 ### What works on main
 
