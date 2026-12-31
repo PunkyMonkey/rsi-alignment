@@ -86,3 +86,21 @@ test('the figures kept for a withheld day leave out exactly the members in doubt
   assert.equal(JSON.parse(kept.uncertain).length, 1);
   assert.equal(trial.rows('SELECT COUNT(*) n FROM totals')[0].n, 1, 'nothing was published for the withheld day');
 });
+
+test('held revocations that cannot be verified never crowd out the ones behind them', t => {
+  // More than 32 revocations by three issuers get no reply, then one by a
+  // fourth issuer. The three are no longer trusted when the quiet write comes.
+  const now = START + DAY + 1000;
+  const trial = open(t);
+  const issuers = trial.f.issuers.length;
+  const blocked = Array.from({length: trial.f.holders.length}, (_, i) => i).filter(i => i % issuers < 3 && i >= 24);
+  assert(blocked.length > 32, 'the case needs more held requests than one write completes');
+  blocked.forEach((i, k) => trial.interrupt(i, now + k));
+  trial.interrupt(33, now + 500);
+  assert.equal(trial.held(), blocked.length + 1);
+  for (const k of [0, 1, 2]) trial.f.authority.revoke(trial.f.issuers[k].id);
+  trial.r.edit(...trial.f.edit(41, 0, 'ON', now + 5000));
+  assert.equal(trial.rows('SELECT revoked FROM members WHERE tag=?', trial.f.holders[33].id)[0].revoked, 1,
+    'the revocation behind the ones that cannot be verified went through');
+  assert.equal(trial.held(), blocked.length);
+});

@@ -51,7 +51,7 @@ const schema = `
   CREATE TRIGGER fixed_delete BEFORE DELETE ON totals BEGIN SELECT RAISE(ABORT,'closed count'); END;
 `;
 
-// Held revocations retried in one write. The limit keeps the write's patch far
+// Held revocations completed in one write. The limit keeps the write's patch far
 // below the journal's size limit, so a member's own request cannot fail on it.
 const RETRIES = 32;
 
@@ -257,7 +257,8 @@ function registry(path, trust, secret, createAt, witness) {
       JOIN members m ON m.tag=p.tag AND m.revision=p.revision
       WHERE h.resolvedDay IS NULL AND h.openedDay=? AND h.observed<=?
         AND m.revoked=0 AND m.validUntil>?
-      ORDER BY h.generation LIMIT ?`).all(day,now,now,RETRIES);
+      ORDER BY h.generation`).all(day,now,now);
+    let completed = 0;
     // Retry every verified request, so one quiet write before midnight is
     // enough. An unavailable issuer must not prevent other issuers from
     // reaching the witness.
@@ -273,6 +274,9 @@ function registry(path, trust, secret, createAt, witness) {
         continue;
       }
       acceptRevocation(row,pending.scope);
+      // The limit counts the ones completed, so requests that cannot be
+      // verified now never crowd out the ones behind them.
+      if (++completed >= RETRIES) break;
     }
   }
 
