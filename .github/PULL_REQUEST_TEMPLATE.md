@@ -15,6 +15,6 @@ What behavior changes? Which open problem does this address? Include the exact c
 
 ## Human review
 
-Name the human reviewer and scope, or write **pending**. Record any AI assistance, assumptions, untested paths, risks, objections and evidence still required. A passing test run cannot substitute for independent review.
+Get human clearance for the exact material before posting. State the scope and status of independent review, or write **pending**. Keep reviewer identities and sensitive evidence private. In the cleared summary, describe AI assistance, assumptions, untested paths, risks, objections and missing evidence. A passing test run cannot substitute for independent review.
 
 Keep private findings, credentials, registry data and provider secrets out of this public discussion.
