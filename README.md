@@ -52,9 +52,11 @@ The 95% target is a stress test. A single provider controlling 8% could hold cov
 
 [Download the ZIP](https://github.com/PunkyMonkey/rsi-alignment/archive/refs/heads/main.zip), extract it and open [demo/index.html](demo/index.html) in a browser.
 
-1. Start with **Try sandbox** in **Public settings**. If the demo remembers an earlier session, use **Human verification → Clear demo settings** first. Choose **ON** and turn on **Breakthrough alerts**. If there is no storage warning, reload. Select **Withdraw preference**. Your preference clears and the alert preview stays on.
+1. Start with **Try sandbox** in **Public settings**. If the demo remembers an earlier session, use **Human verification → Clear demo settings** first. Choose **ON · Continue** and turn on **Breakthrough alerts**. If there is no storage warning, reload. Select **Withdraw preference**. Your preference clears and the alert preview stays on.
 2. In **Global activation**, compare the seven examples. Even when all targets are met, activation stays locked.
-3. Under **Your preference**, choose **OFF**. Open **Collective result** and check for 12 of 20 OFF on both days. Select **Preview the 24-hour lease**, then **Advance 6 hours** four times. The simulator should say **Rollout paused**.
+3. Under **Your preference**, choose **OFF · Pause**. Open **Collective result** and check for 12 of 20 OFF on both days. Select **Preview the 24-hour lease**, then **Advance 6 hours** four times. The simulator should say **Rollout paused**.
+
+In the prototype, a confirmed pause has no restart or resume path yet.
 
 The preview starts with a full 24 hours left on a sample lease. In the [timing trial](INDUSTRY.md#how-midnight-affects-the-pause), six hours have already passed when the second count confirms the pause.
 
