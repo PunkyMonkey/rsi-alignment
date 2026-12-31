@@ -4,7 +4,9 @@
 
 ## Recovery handoff
 
-**Built, with decisions pending.** An interrupted credential revocation can leave eligibility unresolved. The registry [keeps the affected count private](docs/RECOVERY.md#interrupted-issuer-revocation) and lets other members withdraw. Identity reviewers must decide what evidence establishes eligibility at the cutoff. Governance reviewers must decide who can resolve a disputed day and how the public record resumes. Keep the count withheld while either question is open.
+**Keep disputed counts private.** Coordinate work in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4). [PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) replaces the closed [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5). It lets other members withdraw while eligibility is uncertain. Once it withholds a count, it publishes no later counts. Neither a retry nor a completed review restarts publication.
+
+Independent identity reviewers must establish what proves eligibility at midnight UTC. Governance reviewers must decide who can resolve a dispute, how members can appeal and when publication may resume. See [open decisions](https://github.com/PunkyMonkey/rsi-alignment/issues/21) and [record the review privately](#record-a-review).
 
 ### What works on main
 
@@ -15,7 +17,7 @@
 | Who | Decision or evidence needed |
 |---|---|
 | Distributed systems engineer | Reproduce both sides of the cutoff with independent clocks. Delay the original request while the registry isolates it. Verify which version won and that the other cannot apply later. |
-| Identity and security engineers | Interrupt an issuer revocation. Eligibility can become uncertain, so the count is withheld and no later count is published. Demonstrate a safe way to resume before changing this behavior. |
+| Identity and security engineers | Interrupt an issuer revocation. Eligibility can become uncertain, so the registry still stops. Demonstrate a safe way to resume before changing this behavior. |
 | Privacy engineer and counsel | Review who can access the stored patches, how long evidence must be kept, and how to limit linkage or coercion. Define a deletion process that preserves unresolved evidence. |
 | Participant advocate and counsel | Decide how someone can dispute a missing withdrawal, who handles it, what evidence is sufficient and how to get a remedy without a smartphone. |
 | Provider reliability engineer | Repeat the [48-hour drill](docs/RECOVERY.md) with separate storage and clocks. Measure continuity between checks and confirm no restart after expiry. |
