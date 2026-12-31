@@ -39,7 +39,7 @@ if (process.argv[2] === '--probe') {
       const council = team('council',12), labs = team('lab',2), providers = team('provider',2);
       const evaluator = key('eval','evaluator'), auditor = key('auditor0','auditor');
       const {loadKeyRevocations} = from('reference/registry.cjs');
-      const authority = trust([...council, ...labs, ...providers, evaluator, auditor].map(({privateKey, ...e}) => e));
+      const authority = trust([...council, ...labs, ...providers, evaluator, auditor].map(({privateKey, ...e}) => e), f.witnessConfig(f.file));
       authority.remember(loadKeyRevocations(f.file, f.witness(f.file)));
       const now = START + 2 * DAY, today = now / DAY;
       const one = record(today - 1, 0, 20, GENESIS), two = record(today, 0, 20, one.tip);
@@ -78,7 +78,7 @@ if (process.argv[2] === '--probe') {
       const f = fixture();
       try {
         const {loadKeyRevocations} = from('reference/registry.cjs');
-        const mandate = trust([{...entry, from:START + DAY}]);
+        const mandate = trust([{...entry, from:START + DAY}], f.witnessConfig(f.file));
         mandate.remember(loadKeyRevocations(f.file, f.witness(f.file)));
         mandate.check('issuer', 'revoke', ['holder0',1], signAs(issuer, 'revoke', ['holder0',1]), START);
       } finally { f.cleanup(); }

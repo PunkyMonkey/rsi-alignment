@@ -15,7 +15,7 @@ test('an old primary from before withdrawal cannot replace current registry stat
   t.after(f.cleanup);
   const path = join(f.dir,'isolated.sqlite');
   const old = path + '.old';
-  const open = at => registry(path, trust(f.roster), f.secret, at, f.witness(path));
+  const open = at => registry(path, trust(f.roster, f.witnessConfig(path)), f.secret, at, f.witness(path));
   let r = open(START);
   r.enroll(...f.credential(0));
   r.edit(...f.edit(0,0,'ON'));

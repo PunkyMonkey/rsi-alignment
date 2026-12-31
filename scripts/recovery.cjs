@@ -15,7 +15,7 @@ function copyPair(from, to) {
 
 function withdrawalTrial(f, log) {
   const path = join(f.dir,'consent.sqlite');
-  const open = at => registry(path, trust(f.roster), f.secret, at, f.witness(path, true));
+  const open = at => registry(path, trust(f.roster, f.witnessConfig(path)), f.secret, at, f.witness(path, true));
   let r = open(START);
   try {
     r.enroll(...f.credential(0));

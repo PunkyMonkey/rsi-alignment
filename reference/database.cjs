@@ -8,9 +8,19 @@ const {connect, WitnessMismatch} = require('./witness.cjs');
 const {genesis, version, journal, holdEvidence, isEdit} = require('./redo.cjs');
 
 const confirmed = new WeakSet();
+const captured = new WeakMap();
+const REVOCATION_QUERY = 'SELECT id FROM key_revocations ORDER BY id';
 
 function confirmedOpen(handle) {
   return confirmed.has(handle);
+}
+
+function capturedRevocations(target) {
+  const open = captured.get(target);
+  assert(open && confirmed.has(target), 'revocations unloaded');
+  assert(open.connection.prepare === open.prepare, 'revocations unloaded');
+  const rows = open.prepare.call(open.connection, open.query).all();
+  return {ids: rows.map(row => row.id), identity: open.identity};
 }
 
 // Synthetic, single-host storage. The local pair commits together. The redo
@@ -25,6 +35,9 @@ function openDatabase(path, create, queries, witness, holdEdit) {
     else assert(statSync(name).isFile(), 'missing state');
   }
   const db = new DatabaseSync(path);
+  const connection = db;
+  const prepare = db.prepare;
+  const identity = Object.freeze({stream, publicKey});
   let slot;
   try {
     db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY;');
@@ -46,7 +59,11 @@ function openDatabase(path, create, queries, witness, holdEdit) {
   }
   function close() {
     confirmed.delete(db);
-    if (handle) confirmed.delete(handle);
+    captured.delete(db);
+    if (handle) {
+      confirmed.delete(handle);
+      captured.delete(handle);
+    }
     try { db.close(); } finally { slot.close(); }
   }
 
@@ -188,6 +205,9 @@ function openDatabase(path, create, queries, witness, holdEdit) {
     }
   }
   handle = {db, close, initialize, write: (f,guard) => transaction(f,true,guard), read: f => transaction(f,false)};
+  const open = {connection, prepare, query: REVOCATION_QUERY, identity};
+  captured.set(db, open);
+  captured.set(handle, open);
   return handle;
 }
-module.exports = {openDatabase, confirmedOpen};
+module.exports = {openDatabase, confirmedOpen, capturedRevocations};
