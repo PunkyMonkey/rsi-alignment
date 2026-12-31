@@ -16,10 +16,16 @@ const page = fs.readFileSync(path.join(__dirname, '../../demo/index.html'), 'utf
 // pattern that expects one exact spelling would skip such a script.
 function scriptsOf(html) {
   const lower = html.toLowerCase(), found = [];
+  // The tag name has to end where it is found. "<scripting>" is another element.
+  const tag = (name, from) => {
+    for (let at = lower.indexOf(name, from); at >= 0; at = lower.indexOf(name, at + 1))
+      if (/[\s>/]/.test(lower[at + name.length] ?? '')) return at;
+    return -1;
+  };
   for (let at = 0; ;) {
-    const open = lower.indexOf('<script', at);
+    const open = tag('<script', at);
     const start = open < 0 ? -1 : lower.indexOf('>', open);
-    const end = start < 0 ? -1 : lower.indexOf('</script', start);
+    const end = start < 0 ? -1 : tag('</script', start);
     if (end < 0) break;
     found.push(html.slice(start + 1, end));
     const close = lower.indexOf('>', end);
