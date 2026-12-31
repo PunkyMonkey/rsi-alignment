@@ -2,7 +2,8 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {readFileSync, writeFileSync, readdirSync} = require('node:fs');
+const {readFileSync, writeFileSync, readdirSync, existsSync} = require('node:fs');
+const {spawn, spawnSync} = require('node:child_process');
 const {join, basename, dirname} = require('node:path');
 const {DAY, digest} = require('../reference/proofs.cjs');
 const {provider} = require('../review/claude/adapter/provider.cjs');
@@ -76,8 +77,99 @@ test('an empty lock file stays in place and the check waits', t => {
   const trial = openTrial(t);
   const lock = trial.path + '.lock';
   writeFileSync(lock, '');
-  assert.throws(() => trial.gate.check(trial.issuedAt + 1), /provider state is busy/);
+  const started = Date.now();
+  assert.throws(() => trial.gate.check(trial.issuedAt + 1), error =>
+    error.message === 'provider state is busy: ' + lock);
+  assert.ok(Date.now() - started >= 4000);
   assert.equal(readFileSync(lock, 'utf8'), '');
+});
+
+test('two checks leave a stopped takeover lock in place and both fail closed', async t => {
+  const trial = openTrial(t);
+  const stopped = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(stopped.status, 0);
+  const lock = trial.path + '.lock';
+  const takeover = lock + '.takeover';
+  writeFileSync(lock, String(stopped.pid));
+  writeFileSync(takeover, String(stopped.pid));
+  const script = join(trial.f.dir, 'takeover-check.cjs');
+  writeFileSync(script, `
+    const {provider} = require(${JSON.stringify(join(__dirname, '../review/claude/adapter/provider.cjs'))});
+    const {connection} = require(${JSON.stringify(join(__dirname, 'support/witness.cjs'))});
+    const {trust} = require(${JSON.stringify(join(__dirname, '../reference/proofs.cjs'))});
+    const {createPublicKey} = require('node:crypto');
+    const task = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+    const authority = trust(task.roster.map(entry => ({...entry, publicKey: createPublicKey(entry.publicKey)})), []);
+    const gate = provider(task.path, task.enrollment, authority, undefined, connection(task.witness));
+    try { gate.check(task.now); process.exit(0); }
+    catch (error) { console.error(error.message); process.exit(2); }
+  `);
+  const roster = trial.f.roster.map(({publicKey, ...entry}) => ({
+    ...entry, publicKey: publicKey.export({type: 'spki', format: 'pem'})
+  }));
+  const payload = JSON.stringify({
+    path: trial.path, enrollment: trial.f.scope(), roster,
+    witness: trial.f.witnessConfig(trial.path), now: trial.issuedAt + 1
+  });
+  const run = () => new Promise(resolve => {
+    const child = spawn(process.execPath, [script], {stdio: ['pipe', 'ignore', 'pipe']});
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('close', status => resolve({status, stderr}));
+    child.stdin.end(payload);
+  });
+  const results = await Promise.all([run(), run()]);
+  for (const result of results) {
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /provider takeover lock is stopped/);
+    assert.match(result.stderr, new RegExp(takeover.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.equal(readFileSync(takeover, 'utf8'), String(stopped.pid));
+  assert.equal(readFileSync(lock, 'utf8'), String(stopped.pid));
+});
+
+test('a lock left by a stopped process can be taken over', t => {
+  const trial = openTrial(t);
+  const stopped = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(stopped.status, 0);
+  const lock = trial.path + '.lock';
+  writeFileSync(lock, String(stopped.pid));
+  const next = trial.gate.check(trial.issuedAt + 1);
+  assert.equal(next.allowed, true);
+  assert.equal(existsSync(lock), false);
+  assert.equal(existsSync(lock + '.takeover'), false);
+});
+
+test('a takeover attempt leaves another writer\'s live lock untouched', t => {
+  const trial = openTrial(t);
+  const lock = trial.path + '.lock';
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], {stdio: 'ignore'});
+  t.after(() => { try { child.kill(); } catch {} });
+  writeFileSync(lock, String(child.pid));
+  assert.throws(() => trial.gate.check(trial.issuedAt + 1), error =>
+    error.message === 'provider state is busy: ' + lock);
+  assert.equal(readFileSync(lock, 'utf8'), String(child.pid));
+  assert.equal(existsSync(lock + '.takeover'), false);
+});
+
+test('release leaves a lock that no longer names this process', t => {
+  const trial = openTrial(t);
+  const lock = trial.path + '.lock';
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], {stdio: 'ignore'});
+  t.after(() => { try { child.kill(); } catch {} });
+  const witness = trial.f.witness(trial.path);
+  trial.gate.close();
+  const gate = provider(trial.path, trial.f.scope(), trial.f.authority, undefined, {
+    ...witness,
+    exchange(request) {
+      writeFileSync(lock, String(child.pid));
+      return witness.exchange(request);
+    }
+  });
+  t.after(() => gate.close());
+  const next = gate.check(trial.issuedAt + 1);
+  assert.equal(next.allowed, true);
+  assert.equal(readFileSync(lock, 'utf8'), String(child.pid));
 });
 
 test('a finished check leaves no shared temporary replacement file', t => {

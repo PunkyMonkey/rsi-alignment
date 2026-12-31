@@ -2,7 +2,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {DatabaseSync} = require('node:sqlite');
-const {DAY, signAs, keyId} = require('../reference/proofs.cjs');
+const {DAY, signAs, keyId, trust} = require('../reference/proofs.cjs');
 const {registry} = require('../reference/registry.cjs');
 const {inspect, decision, fingerprint} = require('../reference/tally.cjs');
 const {fixture, START, checkpoint} = require('./support/fixtures.cjs');
@@ -79,7 +79,7 @@ test('two writers race for one revision, one succeeds and retries do not restore
   assert.equal(f.records.edit(...requests[results.findIndex(r => r.revision === 1)]), 1);
   const withdrawal = f.edit(0, 1, 'WITHDRAW');
   assert.equal(f.records.edit(...withdrawal), 2);
-  const recovered = registry(f.file, f.authority, f.secret, undefined, f.witness(f.file));
+  const recovered = registry(f.file, trust(f.roster), f.secret, undefined, f.witness(f.file));
   try {
     assert.equal(recovered.edit(...withdrawal), 2);
     for (const request of requests) assert.throws(() => recovered.edit(...request), /stale/);

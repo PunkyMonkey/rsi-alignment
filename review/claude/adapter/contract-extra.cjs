@@ -59,7 +59,7 @@ function createWorld() {
     const evaluator = {id:'evalextra', role:'evaluator', ...generateKeyPairSync('ed25519'),
       from:0, until:Date.UTC(2050, 0, 1), human:false};
     const {privateKey, ...publicEntry} = evaluator;
-    const authority = trust([...f.roster, publicEntry]);
+    const authority = trust([...f.roster, publicEntry], []);
     const signers = {lab:f.labs[0], provider:f.providers[0], evaluator, auditor:f.auditors[0]};
     const real = now => records.slice(0, dayAt(now));
 

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {copyFileSync, unlinkSync} = require('node:fs');
 const {join} = require('node:path');
 const {DatabaseSync} = require('node:sqlite');
-const {DAY, STEP} = require('../reference/proofs.cjs');
+const {DAY, STEP, trust} = require('../reference/proofs.cjs');
 const {registry} = require('../reference/registry.cjs');
 const {privateState} = require('../reference/private-state.cjs');
 const {provider} = require('../reference/provider.cjs');
@@ -15,7 +15,7 @@ test('an old primary from before withdrawal cannot replace current registry stat
   t.after(f.cleanup);
   const path = join(f.dir,'isolated.sqlite');
   const old = path + '.old';
-  const open = at => registry(path, f.authority, f.secret, at, f.witness(path));
+  const open = at => registry(path, trust(f.roster), f.secret, at, f.witness(path));
   let r = open(START);
   r.enroll(...f.credential(0));
   r.edit(...f.edit(0,0,'ON'));

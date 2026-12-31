@@ -3,11 +3,25 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
+const {createServer} = require('node:net');
 const {join} = require('node:path');
 const {createInterface} = require('node:readline');
 const {pathToFileURL} = require('node:url');
 
-async function start(driver) {
+// Ask the system for a free local port. Some ChromeDriver builds started with
+// --port=0 report "port 0" instead of the port they bound.
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const {port} = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function start(driver, port) {
   let timer;
   try {
     return await new Promise((resolve, reject) => {
@@ -16,8 +30,7 @@ async function start(driver) {
       driver.once('exit', code => reject(new Error('ChromeDriver exited with ' + code)));
       for (const input of [driver.stdout, driver.stderr]) {
         createInterface({input}).on('line', line => {
-          const ready = line.match(/started successfully on port (\d+)/i);
-          if (ready) resolve('http://127.0.0.1:' + ready[1]);
+          if (/started successfully on port/i.test(line)) resolve('http://127.0.0.1:' + port);
         });
       }
     });
@@ -155,9 +168,15 @@ async function check(session) {
 }
 
 async function main() {
-  const driver = spawn('chromedriver', ['--port=0']);
+  // Chrome's sandbox does not start for root, and this check never switches it
+  // off: the page must be shown with the protections a visitor's browser has.
+  if (process.getuid?.() === 0) {
+    throw new Error('Run this check as a user other than root. Chrome keeps its sandbox on, and the sandbox does not start for root.');
+  }
+  const port = await freePort();
+  const driver = spawn('chromedriver', ['--port=' + port]);
   try {
-    const base = await start(driver);
+    const base = await start(driver, port);
     const args = ['--headless', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND'];
     const {sessionId, capabilities} = await request(base + '/session', {
       capabilities: {alwaysMatch: {browserName: 'chrome', 'goog:chromeOptions': {args}}}
