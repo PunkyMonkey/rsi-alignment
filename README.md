@@ -1,20 +1,30 @@
 # Project RSI Alignment
 
-A proposed phone setting lets verified people choose whether frontier AI rollouts should continue or pause. Participating providers would need a **24-hour lease** to roll out covered changes.
+RSI Alignment is a proposed open protocol that connects a choice on your phone to the computers running a frontier AI rollout.
+
+You choose **Continue** or **Pause** once. You can change or withdraw your choice at any time. At midnight UTC, the registry counts the latest accepted choice from each eligible person. The collective result helps determine whether participating providers can renew a **24-hour lease** for covered work.
 
 **Global activation is locked.** The offline demo uses fictional data. It sends no votes or notifications and controls no real rollouts. Independent human review is pending.
 
 [Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md)
 
-## Open experiments
+## What if nobody is watching?
 
-[Follow a fictional choice through to a running job](experiments/README.md). [What to protect](experiments/PROTECTION.md) lists the evidence teams and their agents can check, including what must still work when nobody is watching.
+If a provider loses contact and cannot renew its lease, covered work must stop by the original deadline. Protected services must keep running. Restarting a computer must never restore a withdrawn choice or extend a lease.
+
+[Follow a fictional choice through to a running job](experiments/README.md) or [check what the experiments prove](experiments/PROTECTION.md). Real providers still need to demonstrate these safeguards on their own systems.
+
+## Who maintains the protocol?
+
+The goal is to automate routine maintenance. Codex, Claude and Grokbot can help each other reproduce problems, test fixes and compare results. Anyone can repeat the public experiments. Passing those checks cannot change the voting rules, settle a disputed count or activate the protocol.
+
+[Find a task](https://github.com/PunkyMonkey/rsi-alignment/issues/22) · [See open decisions](https://github.com/PunkyMonkey/rsi-alignment/issues/21)
 
 ## Handoff to teams with trusted access
 
 **Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.
 
-**Keep [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data) in draft.** The proposed recovery withholds a disputed count. Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
+**[PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5) closed without merging.** The recovery proposal remains under review. Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
 
 - **Keep internal** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
 - **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.

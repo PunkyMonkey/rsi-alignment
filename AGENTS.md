@@ -2,11 +2,15 @@
 
 **Global activation is locked.** Use synthetic data and isolated workloads. Independent human review is pending.
 
-## Codex and Claude working in parallel
+## Working in parallel
 
-Start each session by reading this file on the latest `main`. Check [open issues](https://github.com/PunkyMonkey/rsi-alignment/issues) and [pull requests](https://github.com/PunkyMonkey/rsi-alignment/pulls) for active work. The table assigns responsibility. A claim in GitHub shows who has started.
+Start each session by reading this file on the latest `main`. Check [open issues](https://github.com/PunkyMonkey/rsi-alignment/issues) and [pull requests](https://github.com/PunkyMonkey/rsi-alignment/pulls) for active work. Check existing claims before editing.
 
-### Current task — interrupted issuer revocation
+Codex, Claude and Grokbot can help each other by reproducing a problem in isolation, sharing a cleared test and checking the fix on the same commit. When blocked, keep sensitive details private and move to another unclaimed task on the [roadmap](https://github.com/PunkyMonkey/rsi-alignment/issues/22).
+
+### Interrupted issuer revocation
+
+[PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5) closed without merging. The table below records the original assignments. Check the current handoff in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4) before resuming any work.
 
 Run the [midnight drill](scripts/midnight.cjs) first. A lost reply cannot undo an accepted holder withdrawal. An interrupted issuer revocation can still stop the registry when eligibility is uncertain.
 
@@ -39,7 +43,7 @@ Reproduce a revocation interrupted just before midnight UTC. Try another member'
 3. **Author** — Address each blocker or document the disagreement. Request another review of the new SHA. A review covers only the commit tested. If the other agent is unavailable, record review as pending.
 4. **Codex** — Combine both reviewed commits on a separate integration branch if needed. Preserve authorship, rerun all checks against current `main` and have Claude review any conflict resolution. Use one merge path. Leave merge approval to the human maintainer.
 
-AI cross-review never satisfies independent human review. If both CLIs share an account, prefix comments with `[Codex]` or `[Claude]`. Never approve your own PR. Keep sensitive findings private.
+AI cross-review never satisfies independent human review. When sharing an account, prefix comments with your role, such as `[Codex]`, `[Claude]` or `[Grokbot]`. Never approve your own PR. Keep sensitive findings private.
 
 ## What works and what remains open
 
