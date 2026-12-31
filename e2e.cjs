@@ -25,15 +25,29 @@ function run(log = console.log) {
     assert.equal(issued.expires, base + DAY);
     log('Lease   covered work allowed until T+24h');
 
+    let lastStep = -1;
+    let lastCovered = true;
+    let lastProtected = false;
     for (let step = 0; step <= 4; step++) {
       const now = base + STEP * step;
       const result = step === 0 ? issued : session.check(now);
       assert.equal(result.protected, true);
       assert.equal(result.covered, step < 4);
       assert.equal(result.expires, base + DAY);
+      lastStep = step;
+      lastCovered = result.covered;
+      lastProtected = result.protected;
       log('T+' + String(step * STEP / HOUR).padStart(2, '0') + 'h   ' +
-        (result.covered ? 'covered ran' : 'covered stopped') + '   protected ran');
+        (result.covered ? 'covered ran' : 'covered stopped') + '   ' +
+        (result.protected ? 'protected ran' : 'protected missing'));
     }
+    assert.equal(lastStep, 4);
+    assert.equal(lastCovered, false);
+    assert.equal(lastProtected, true);
+    const ticks = Array.from({length: 5}, (_, i) => base + STEP * i);
+    const work = session.recorded();
+    assert.deepEqual(work.protected, ticks);
+    assert.deepEqual(work.covered, ticks.slice(0, 4));
 
     session.count(start + 3 * DAY);
     const revision = session.choose(8, 'WITHDRAW', start + 3 * DAY);
