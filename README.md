@@ -46,6 +46,8 @@ What each line means:
 
 `node scripts/verify.cjs` runs the test suite. A successful run ends with `pass` equal to the test count and `fail 0`.
 
+Independent reviewers should start with [For reviewers](REVIEW.md#for-reviewers).
+
 This project does not deploy a service, host a live vote, or activate the protocol. Global activation stays locked.
 
 [Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md) · [Project wiki](https://github.com/PunkyMonkey/rsi-alignment/wiki)

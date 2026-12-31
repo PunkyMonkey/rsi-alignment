@@ -1,5 +1,7 @@
 # From a setting to a running job
 
+These experiments are historical snapshots. They do not test current `main`.
+
 What happens when someone withdraws just before midnight? What stops a training job that is still running when permission expires?
 
 These experiments use fictional people, temporary files and a small calculation. No demo preference leaves the browser. No real scheduler, vote or rollout is connected. Global activation stays locked.

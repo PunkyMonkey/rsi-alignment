@@ -2,6 +2,35 @@
 
 **Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. AI assistants helped write and check the code. No independent human reviewer has signed off.
 
+## For reviewers
+
+Review a pinned commit. This guide was prepared against `main` at `caaa6462deb02a2022b682ab724229ad28cac1fe`. Update that pin when a release is cut.
+
+Read the core files: `core/policy.cjs`, `reference/`, `protocol.cjs`, `e2e.cjs` and `tests/`.
+
+Specification Parts 1 and 3 describe the intended public view and founding coalition. They are vision and are not built.
+
+The `experiments/` folder tests old pinned snapshots. It does not test current `main`.
+
+Use Node.js 24 and Python 3.14, matching CI. The demo check needs ChromeDriver.
+
+There is no `npm test` script. Run:
+
+```sh
+node scripts/verify.cjs
+node e2e.cjs
+node drill/expiry/run.cjs
+node scripts/rehearse.cjs
+node scripts/recovery.cjs
+node scripts/interruption.cjs
+node scripts/midnight.cjs
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
+python3 -B audit/test_queue.py
+python3 -B audit/recount.py --example
+python3 -B audit/test_recount.py
+node scripts/check-demo.cjs
+```
+
 ## Recovery handoff
 
 **Keep disputed counts private.** Coordinate work in [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4). [PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) replaces the closed [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5). It lets other members withdraw while eligibility is uncertain. Once it withholds a count, it publishes no later counts. Neither a retry nor a completed review restarts publication.
@@ -78,4 +107,4 @@ If focus disappears or a choice changes unexpectedly, record the control, input 
 
 ## Record a review
 
-Record the revision, reviewer, scope, evidence, decision and unresolved objections in an approved private channel. After human clearance, share only the approved findings through the [review template](.github/PULL_REQUEST_TEMPLATE.md). A merge grants no authority to activate.
+Report privately via GitHub Private Vulnerability Reporting (Security tab, then 'Report a vulnerability'). After human clearance, share only the approved findings through the [review template](.github/PULL_REQUEST_TEMPLATE.md). A merge grants no authority to activate.
