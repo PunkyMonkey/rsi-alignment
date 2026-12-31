@@ -249,6 +249,37 @@ function sequence(seed, steps, log) {
   return compared;
 }
 
+test('an interrupted check whose clock was behind the lease still fixes the clock, as in the reference', () => {
+  // The random comparison below finds this only when it runs longer than its
+  // default length, so the case is written out here.
+  const {f, anchor, on} = world();
+  const now = START + 3 * DAY + 5000;
+  const [expected, actual] = [['reference', reference], ['adapter', adapter]].map(([name, open]) => {
+    const path = join(f.dir, name + '-behind.state');
+    const base = f.witness(path);
+    let lose = false;
+    const gate = open(path, f.scope(), f.authority, anchor, {...base, exchange(request) {
+      if (request.next !== null && lose) { lose = false; throw new Error('request lost'); }
+      return base.exchange(request);
+    }});
+    try {
+      const steps = [outcome(() => gate.check(now, f.packet(0, now, on(now))))];
+      lose = true;
+      // One millisecond behind the committed lease, and the witness never hears of it.
+      steps.push(outcome(() => gate.check(now - 1, f.packet(0, now - 1, on(now - 1)))));
+      // An hour earlier still: refused, and nothing is recorded.
+      steps.push(outcome(() => gate.check(now - 1 - 3600000)));
+      steps.push(outcome(() => gate.check(now - 1)));
+      steps.push(outcome(() => gate.check(now + 1)));
+      return steps;
+    } finally { gate.close(); }
+  });
+  assert.equal(expected[0].allowed, true);
+  assert.deepEqual(expected[1], {threw: 'request lost'});
+  assert.deepEqual(expected[2], {threw: 'clock before interrupted check'});
+  assert.deepEqual(actual, expected);
+});
+
 test('the adapter and the reference agree on every step of random lease histories', t => {
   const sequences = Number(process.env.RSI_ADAPTER_SEQUENCES ?? 12);
   const first = Number(process.env.RSI_ADAPTER_SEED ?? 20270101);

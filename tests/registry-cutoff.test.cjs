@@ -13,8 +13,8 @@ function openWith(t, untilFor) {
   const roster = f.roster.map(entry => entry.role === 'issuer' && entry.id === f.issuers[0].id
     ? {...entry, until: untilFor}
     : entry);
-  const authority = trust(roster);
   const path = join(f.dir, 'cutoff-registry.sqlite');
+  const authority = trust(roster, f.witnessConfig(path));
   const records = registry(path, authority, f.secret, START, f.witness(path));
   t.after(() => records.close());
   for (let i = 0; i < 6; i++) records.enroll(...f.credential(i, f.issuers[i]));

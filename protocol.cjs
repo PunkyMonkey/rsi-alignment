@@ -57,8 +57,8 @@ function open(start = START) {
     const holders = team('holder', 100);
     const roster = [...issuers, ...council, ...labs, ...providers, ...auditors, evaluator]
       .map(({privateKey, ...entry}) => entry);
-    const authority = trust(roster);
     const file = join(dir, 'registry.sqlite');
+    const authority = trust(roster, witness(file));
     secret = randomBytes(32);
     records = registry(file, authority, secret, start, witness(file));
     const revisions = new Array(holders.length).fill(null);
@@ -131,7 +131,7 @@ function open(start = START) {
     function beginLease(now) {
       const rows = history();
       anchor = {day: rows[0].day, tip: rows[0].tip};
-      const gateTrust = trust(roster);
+      const gateTrust = trust(roster, witness(file));
       gateTrust.remember(loadKeyRevocations(file, witness(file)));
       gate = provider(gatePath, enrollment, gateTrust, anchor, witness(gatePath));
       return observe(now, gate.check(now, packet(now)));

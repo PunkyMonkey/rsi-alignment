@@ -223,6 +223,10 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
       store(observed, intent.proposals);
     }
     // An unaccepted check still fixes the clock. It grants nothing else.
+    // This holds for every proposal the witness may still accept, also one
+    // whose own clock was behind the committed lease. The reference does the same.
+    for (const entry of pending) assert(now >= entry.observed, 'clock before interrupted check');
+    // The latest observed time covers checks that are no longer candidates.
     // A time already recorded in the committed lease is left to the lease
     // rules, which treat a backward clock as a fault.
     if (observed > base.lease.seen) assert(now >= observed, 'clock before interrupted check');

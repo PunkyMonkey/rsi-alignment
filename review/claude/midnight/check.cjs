@@ -80,7 +80,7 @@ async function world(kase, variant, how) {
           .then(() => 'worker finished', error => 'process exit ' + error.exitCode);
       } else {
         const cfg = f.witness(f.file);
-        const client = registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange: q => {
+        const client = registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, {...cfg, exchange: q => {
           if (q.next === null) return cfg.exchange(q);
           if (!accepted) throw new Lost('request lost');
           cfg.exchange(q);
