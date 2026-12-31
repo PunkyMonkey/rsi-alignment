@@ -291,6 +291,22 @@ test('an unverified registry pair does not load revocations into trust', t => {
     assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /witness mismatch|checkpoint/);
     assert.throws(() => records.history(), /witness mismatch|checkpoint/);
   } finally { records.close(); }
+  assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /revocations unloaded/);
+});
+
+test('opening and closing an unverified backup leaves trust unloaded', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  f.records.close();
+  copyPair(f.file, f.file + '.before');
+  const authority = trust(f.roster);
+  const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  records.close();
+  copyPair(f.file + '.before', f.file);
+  const stale = trust(f.roster);
+  const opened = registry(f.file, stale, f.secret, undefined, f.witness(f.file));
+  opened.close();
+  assert.throws(() => stale.active('issuer', f.issuers[0].id, START), /revocations unloaded/);
 });
 
 test('a provider check loads key revocations without the registry storage key', t => {
