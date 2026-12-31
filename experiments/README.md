@@ -14,7 +14,7 @@ These experiments use fictional people, temporary files and a small calculation.
 
 ## Run the quick checks
 
-Use Node.js 24 and Python 3.12 on Linux. No packages or accounts are needed to run the tests. From the repository root, inspect the code, then run in a disposable environment with no credentials.
+Use Node.js 24 and Python 3.12 or newer on Linux. `observe.py` uses f-string syntax that needs Python 3.12 or newer. No packages or accounts are needed to run the tests. From the repository root, inspect the code, then run in a disposable environment with no credentials.
 
 ```sh
 node --test experiments/test_budget.cjs
@@ -26,7 +26,7 @@ These check the observers and step budget. They do not exercise the two provider
 
 ## Compare both providers
 
-Use the exact public snapshots below. The alternative provider remains in its author's checkout. The queue comparison uses [#12](https://github.com/PunkyMonkey/rsi-alignment/pull/12). Fetching these commits needs network access. The experiments themselves run offline.
+Use the exact snapshots below. Commit `29d27fc` is the pre-#12 tree, not current `main`. After [#12](https://github.com/PunkyMonkey/rsi-alignment/pull/12) merged, current `main` carries the after-#12 queue. The flight comparison still labels those two queues `before-12` and `after-12`. The alternative provider remains in its author's checkout. Fetching these commits needs network access. The experiments themselves run offline.
 
 ```sh
 base=29d27fc8a24362202e55a318fdf0b227d5c59fb8
@@ -46,6 +46,14 @@ Read the [source list](sources.json) and [alternative provider](https://github.c
 python3 -I -B experiments/observe.py "$lab/base" --claude "$provider"
 python3 -I -B experiments/flight.py "$lab/base" --pr12 "$lab/queue" --claude "$provider"
 python3 -I -B experiments/timed.py "$lab/base" --claude "$provider"
+```
+
+On Linux, the same three commands can run with networking disabled:
+
+```sh
+unshare -rn python3 -I -B experiments/observe.py "$lab/base" --claude "$provider"
+unshare -rn python3 -I -B experiments/flight.py "$lab/base" --pr12 "$lab/queue" --claude "$provider"
+unshare -rn python3 -I -B experiments/timed.py "$lab/base" --claude "$provider"
 ```
 
 A nonzero exit means the comparison is incomplete or failed. Omitting the second provider from the first command deliberately exits 2. Inspect changes before updating any digest. When finished, remove only the temporary worktrees created above.
