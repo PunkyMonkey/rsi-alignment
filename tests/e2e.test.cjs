@@ -113,7 +113,8 @@ test('protocol session refuses invalid calls, missing-day renewal, backward cloc
 
     // withdrawalStatus validation and before any withdrawal.
     assert.throws(() => session.withdrawalStatus(999, 0, base), /unknown person/);
-    assert.throws(() => session.withdrawalStatus(12, -1, base), /status window/);
+    assert.throws(() => session.withdrawalStatus(12, -1, base), /field/);
+    assert.equal(session.withdrawalStatus(12, 99, base), 'unknown');
     assert.equal(session.withdrawalStatus(12, 1, base), 'unknown');
 
     // Missing-day renew matches check() by failing safe without adding lease time.
