@@ -8,7 +8,8 @@ const {connection} = require('./witness.cjs');
 const {provider} = require('../../reference/provider.cjs');
 
 const task = JSON.parse(fs.readFileSync(0, 'utf8'));
-const authority = trust(task.roster.map(r => ({...r, publicKey: createPublicKey(r.publicKey)})));
+const pin = task.registryWitness || task.witness;
+const authority = trust(task.roster.map(r => ({...r, publicKey: createPublicKey(r.publicKey)})), pin);
 // Fault injection is confined to this disposable child. Stop at the real
 // SQLite boundary without adding a debug switch to the storage implementation.
 if (task.interrupt === 'duringRepair' || task.interrupt === 'afterCommit') {

@@ -46,9 +46,11 @@ function checkSignature(key, kind, fields, proof) {
 
 // Roster comes from the local operator, never from the signed request.
 // A key cannot occupy multiple seats or roles. Expired mandates cannot sign.
-const {issuedRevocations} = require('./revocation-list.cjs');
+const {issuedRevocations, issuedIdentity} = require('./revocation-list.cjs');
 
-function trust(roster) {
+function trust(roster, pin) {
+  assert(pin && typeof pin.stream === 'string' && typeof pin.publicKey === 'string', 'registry identity');
+  const pinned = Object.freeze({stream: pin.stream, publicKey: pin.publicKey});
   const entries = new Map();
   const keys = new Set();
   for (const {id, role, publicKey, from, until, human} of roster) {
@@ -63,6 +65,9 @@ function trust(roster) {
   let store = null;
   function remember(list) {
     assert(issuedRevocations(list), 'revocations unloaded');
+    const identity = issuedIdentity(list);
+    assert(identity.stream === pinned.stream && identity.publicKey === pinned.publicKey,
+      'revocations unloaded');
     for (let i = 0; i < list.length; i++) {
       const id = list[i];
       assert(token(id), 'revocation');
@@ -97,6 +102,11 @@ function trust(roster) {
   }
   function bind(next) {
     assert(!store, 'registry already attached');
+    const registries = require('./registry.cjs');
+    assert(registries.issuedRegistry(next), 'revocations unloaded');
+    const identity = registries.issuedIdentity(next);
+    assert(identity && identity.stream === pinned.stream &&
+      identity.publicKey === pinned.publicKey, 'revocations unloaded');
     store = next;
   }
   function unbind(current) {

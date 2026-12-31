@@ -79,7 +79,7 @@ test('two writers race for one revision, one succeeds and retries do not restore
   assert.equal(f.records.edit(...requests[results.findIndex(r => r.revision === 1)]), 1);
   const withdrawal = f.edit(0, 1, 'WITHDRAW');
   assert.equal(f.records.edit(...withdrawal), 2);
-  const recovered = registry(f.file, trust(f.roster), f.secret, undefined, f.witness(f.file));
+  const recovered = registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, f.witness(f.file));
   try {
     assert.equal(recovered.edit(...withdrawal), 2);
     for (const request of requests) assert.throws(() => recovered.edit(...request), /stale/);

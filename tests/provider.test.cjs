@@ -57,7 +57,7 @@ test('only the enrolled lab and provider can approve their lease', t => {
 
 test('one key cannot occupy two seats, and revoked or expired mandates cannot approve', t => {
   const f = setup(t);
-  assert.throws(() => trust([...f.roster, {...f.roster[0],id:'alias'}]), /duplicate/);
+  assert.throws(() => trust([...f.roster, {...f.roster[0],id:'alias'}], f.witnessConfig(f.file)), /duplicate/);
   const approvals = f.council.slice(0,8).map(signer => signAs(signer,'check',[12]));
   f.authority.quorum('check',[12],approvals,SUNSET-1);
   assert.throws(() => f.authority.quorum('check',[12],approvals,SUNSET), /mandate/);

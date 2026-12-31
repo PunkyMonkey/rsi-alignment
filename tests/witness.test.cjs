@@ -30,9 +30,8 @@ test('a witness cannot be omitted, substituted, silently recreated or reset', t 
   assert.throws(() => provision(file), /EEXIST/);
   const otherKey = provision(join(f.dir,'other-key.sqlite'));
   for (const patch of [{stream:digest('other')}, {publicKey:otherKey}]) {
-    const r = registry(f.file, trust(f.roster), f.secret, undefined, {...original,...patch});
-    try { assert.throws(() => r.history(), /wrong witness binding/); }
-    finally { r.close(); }
+    assert.throws(() => registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined,
+      {...original,...patch}), /revocations unloaded/);
   }
   const replacement = join(f.dir,'replacement.sqlite');
   assert.throws(() => registry(replacement,f.authority,f.secret,START,original), /already initialized/);
@@ -41,6 +40,21 @@ test('a witness cannot be omitted, substituted, silently recreated or reset', t 
   assert.equal(existsSync(file), false);
   renameSync(file + '.unavailable', file);
   assert.deepEqual(f.records.history(), []);
+});
+
+test('a substituted witness is refused when the stored pair is checked', t => {
+  const f = setup(t);
+  const original = f.witness(f.file);
+  const otherKey = provision(join(f.dir, 'binding-key.sqlite'));
+  f.records.close();
+  for (const patch of [{stream: digest('other')}, {publicKey: otherKey}]) {
+    const substituted = {...original, ...patch};
+    const authority = trust(f.roster, substituted);
+    const opened = registry(f.file, authority, f.secret, undefined, substituted);
+    try {
+      assert.throws(() => opened.history(), /wrong witness binding/);
+    } finally { opened.close(); }
+  }
 });
 
 test('a captured response cannot confirm another read, action or state stream', t => {
@@ -83,7 +97,7 @@ test('interruption before the witness writes allows retry without partial consen
   const f = setup(t);
   f.records.enroll(...f.credential(0));
   const cfg = f.witness(f.file);
-  const r = registry(f.file,trust(f.roster),f.secret,undefined,{...cfg, exchange: request => {
+  const r = registry(f.file,trust(f.roster, f.witnessConfig(f.file)),f.secret,undefined,{...cfg, exchange: request => {
     if (request.next !== null) throw new Error('offline');
     return cfg.exchange(request);
   }});
@@ -99,7 +113,7 @@ test('a lost reply recovers the witnessed withdrawal once and rejects the older 
   f.records.enroll(...f.credential(0));
   f.records.edit(...f.edit(0,0,'OFF'));
   const cfg = f.witness(f.file);
-  const r = registry(f.file,trust(f.roster),f.secret,undefined,{...cfg, exchange: request => {
+  const r = registry(f.file,trust(f.roster, f.witnessConfig(f.file)),f.secret,undefined,{...cfg, exchange: request => {
     const response = cfg.exchange(request);
     if (request.next !== null) throw new Error('lost reply');
     return response;
@@ -107,7 +121,7 @@ test('a lost reply recovers the witnessed withdrawal once and rejects the older 
   try { assert.throws(() => r.edit(...f.edit(0,1,'WITHDRAW')), /lost reply/); }
   finally { r.close(); }
   assert.deepEqual(f.records.history(), []);
-  const reopened = registry(f.file,trust(f.roster),f.secret,undefined,cfg);
+  const reopened = registry(f.file,trust(f.roster, f.witnessConfig(f.file)),f.secret,undefined,cfg);
   try {
     assert.equal(reopened.edit(...f.edit(0,1,'WITHDRAW')), 2);
     assert.throws(() => reopened.edit(...f.edit(0,0,'OFF')), /stale revision/);
@@ -123,7 +137,7 @@ test('an editor process dying between commits cannot release the earlier OFF cou
     kind:'edit', path:f.file, secret:f.secret.toString('base64'), witness:f.witnessConfig(f.file),
     request:f.edit(0,1,'WITHDRAW',START+1), interrupt:'afterWitness'
   }), {exitCode:73});
-  const recovered = registry(f.file,trust(f.roster),f.secret,undefined,f.witness(f.file));
+  const recovered = registry(f.file,trust(f.roster, f.witnessConfig(f.file)),f.secret,undefined,f.witness(f.file));
   try {
     const result = recovered.closeDay(START+DAY);
     assert.deepEqual([result.eligible,result.cast,result.off], [1,0,0]);
@@ -182,7 +196,7 @@ test('an invalid witness reply cannot replace a committed client state', t => {
   const f = setup(t);
   const cfg = f.witness(f.file);
   const other = f.witness('independent');
-  const r = registry(f.file, trust(f.roster), f.secret, undefined, {
+  const r = registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, {
     ...cfg, exchange: req => other.exchange(req)
   });
   try {
@@ -195,7 +209,7 @@ test('an invalid witness reply cannot replace a committed client state', t => {
 test('a denied witness write leaves no local change and no fabricated success', t => {
   const f = setup(t);
   const cfg = f.witness(f.file);
-  const r = registry(f.file, trust(f.roster), f.secret, undefined, {
+  const r = registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, {
     ...cfg, exchange: req => req.next === null ? cfg.exchange(req) : {id:'witness',signature:'bad'}
   });
   try { assert.throws(() => r.enroll(...f.credential(0)), /signature/); }

@@ -19,7 +19,7 @@ function setup(t,n=3) {
 }
 function withExchange(f,intercept,run) {
   const cfg = f.witness(f.file);
-  const r = registry(f.file,trust(f.roster),f.secret,undefined,{
+  const r = registry(f.file,trust(f.roster, f.witnessConfig(f.file)),f.secret,undefined,{
     ...cfg, exchange:q => intercept(q,cfg.exchange)
   });
   try { return run(r); } finally { r.close(); }

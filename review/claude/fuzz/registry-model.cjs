@@ -56,7 +56,7 @@ function sequence(rng, log) {
     if (fate.own === 'plain' && owed === 0) return operation(f.records);
     const cfg = f.witness(f.file), due = owed;
     let advances = 0;
-    const client = registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange: q => {
+    const client = registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, {...cfg, exchange: q => {
       if (q.next === null) return cfg.exchange(q);          // only reads the current version
       const how = advances++ < due ? fate.recovery : fate.own;
       if (how === 'request') throw new Lost();               // the witness never sees it
