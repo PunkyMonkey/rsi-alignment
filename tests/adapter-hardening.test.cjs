@@ -99,7 +99,7 @@ test('two checks leave a stopped takeover lock in place and both fail closed', a
     const {trust} = require(${JSON.stringify(join(__dirname, '../reference/proofs.cjs'))});
     const {createPublicKey} = require('node:crypto');
     const task = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-    const authority = trust(task.roster.map(entry => ({...entry, publicKey: createPublicKey(entry.publicKey)})));
+    const authority = trust(task.roster.map(entry => ({...entry, publicKey: createPublicKey(entry.publicKey)})), []);
     const gate = provider(task.path, task.enrollment, authority, undefined, connection(task.witness));
     try { gate.check(task.now); process.exit(0); }
     catch (error) { console.error(error.message); process.exit(2); }

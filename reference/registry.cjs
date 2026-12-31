@@ -72,11 +72,11 @@ function registry(path, trust, secret, createAt, witness) {
     box.open({tag,holder,issuer,serial,validUntil,revoked,revision,sealed}).choice);
 
   // Key revocations live in the same checkpointed pair as member records.
-  // Load them before any roster key is trusted. Member-credential tables from
+  // The registry loads them when it attaches. Member-credential tables from
   // other work stay separate and are not created here.
   let busy = 0;
   function reloadKeys() {
-    trust.replaceRevoked(db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
+    trust.remember(db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
   }
   function read(action) {
     busy++;
@@ -98,7 +98,7 @@ function registry(path, trust, secret, createAt, witness) {
       });
     },
     guard() {
-      if (!busy) read(() => {});
+      if (!busy && !db.isTransaction) read(() => {});
     }
   };
   try {

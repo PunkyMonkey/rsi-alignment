@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
 const {copyFileSync} = require('node:fs');
-const {DAY, STEP} = require('../reference/proofs.cjs');
+const {DAY, STEP, trust} = require('../reference/proofs.cjs');
 const {registry} = require('../reference/registry.cjs');
 const {provider} = require('../reference/provider.cjs');
 const {fixture, START, checkpoint} = require('../tests/support/fixtures.cjs');
@@ -15,7 +15,7 @@ function copyPair(from, to) {
 
 function withdrawalTrial(f, log) {
   const path = join(f.dir,'consent.sqlite');
-  const open = at => registry(path, f.authority, f.secret, at, f.witness(path, true));
+  const open = at => registry(path, trust(f.roster), f.secret, at, f.witness(path, true));
   let r = open(START);
   try {
     r.enroll(...f.credential(0));

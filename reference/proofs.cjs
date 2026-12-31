@@ -46,7 +46,7 @@ function checkSignature(key, kind, fields, proof) {
 
 // Roster comes from the local operator, never from the signed request.
 // A key cannot occupy multiple seats or roles. Expired mandates cannot sign.
-function trust(roster) {
+function trust(roster, stored) {
   const entries = new Map();
   const keys = new Set();
   for (const {id, role, publicKey, from, until, human} of roster) {
@@ -57,10 +57,19 @@ function trust(roster) {
     keys.add(key);
   }
   const revoked = new Set();
-  const stores = [];
-  const current = () => stores[stores.length - 1];
+  let loaded = false;
+  let store = null;
+  function remember(ids) {
+    assert(Array.isArray(ids), 'revocations');
+    for (const id of ids) {
+      assert(token(id), 'revocation');
+      revoked.add(id);
+    }
+    loaded = true;
+  }
   function active(role, id, now) {
-    current()?.guard();
+    assert(loaded, 'revocations unloaded');
+    store?.guard();
     const entry = entries.get(id);
     assert(entry && entry.role === role && !revoked.has(id), 'untrusted role');
     assert(natural(now) && entry.from <= now && now < entry.until, 'inactive mandate');
@@ -78,23 +87,22 @@ function trust(roster) {
     assert.equal(ids.size, proofs.length, 'duplicate signer');
   }
   function revoke(id) {
-    current()?.persist(id);
+    assert(store, 'no registry');
+    assert(token(id), 'revocation');
     revoked.add(id);
+    store.persist(id);
   }
-  function replaceRevoked(ids) {
-    revoked.clear();
-    for (const id of ids) revoked.add(id);
+  function bind(next) {
+    assert(!store, 'registry already attached');
+    next.load();
+    store = next;
+    loaded = true;
   }
-  function bind(store) {
-    stores.push(store);
-    store.load();
+  function unbind(current) {
+    if (store === current) store = null;
   }
-  function unbind(store) {
-    const index = stores.lastIndexOf(store);
-    if (index >= 0) stores.splice(index, 1);
-    current()?.load();
-  }
-  return {active, check, quorum, revoke, bind, unbind, replaceRevoked};
+  if (stored !== undefined) remember(stored);
+  return {active, check, quorum, revoke, bind, unbind, remember};
 }
 
 module.exports = {HOUR, DAY, STEP, SUNSET, natural, token, digest, exact, keyId, decodeHolder,

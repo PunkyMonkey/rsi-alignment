@@ -7,7 +7,7 @@ const {fixture, START, checkpoint} = require('./support/fixtures.cjs');
 const {registry} = require('../reference/registry.cjs');
 const {provider} = require('../reference/provider.cjs');
 const {connect, provision} = require('../reference/witness.cjs');
-const {DAY, STEP, digest} = require('../reference/proofs.cjs');
+const {DAY, STEP, digest, trust} = require('../reference/proofs.cjs');
 const {runWorker} = require('./support/run-worker.cjs');
 const {recovery} = require('../scripts/recovery.cjs');
 
@@ -30,7 +30,7 @@ test('a witness cannot be omitted, substituted, silently recreated or reset', t 
   assert.throws(() => provision(file), /EEXIST/);
   const otherKey = provision(join(f.dir,'other-key.sqlite'));
   for (const patch of [{stream:digest('other')}, {publicKey:otherKey}]) {
-    const r = registry(f.file, f.authority, f.secret, undefined, {...original,...patch});
+    const r = registry(f.file, trust(f.roster), f.secret, undefined, {...original,...patch});
     try { assert.throws(() => r.history(), /wrong witness binding/); }
     finally { r.close(); }
   }
@@ -83,7 +83,7 @@ test('interruption before the witness writes allows retry without partial consen
   const f = setup(t);
   f.records.enroll(...f.credential(0));
   const cfg = f.witness(f.file);
-  const r = registry(f.file,f.authority,f.secret,undefined,{...cfg, exchange: request => {
+  const r = registry(f.file,trust(f.roster),f.secret,undefined,{...cfg, exchange: request => {
     if (request.next !== null) throw new Error('offline');
     return cfg.exchange(request);
   }});
@@ -99,7 +99,7 @@ test('a lost reply recovers the witnessed withdrawal once and rejects the older 
   f.records.enroll(...f.credential(0));
   f.records.edit(...f.edit(0,0,'OFF'));
   const cfg = f.witness(f.file);
-  const r = registry(f.file,f.authority,f.secret,undefined,{...cfg, exchange: request => {
+  const r = registry(f.file,trust(f.roster),f.secret,undefined,{...cfg, exchange: request => {
     const response = cfg.exchange(request);
     if (request.next !== null) throw new Error('lost reply');
     return response;
@@ -107,7 +107,7 @@ test('a lost reply recovers the witnessed withdrawal once and rejects the older 
   try { assert.throws(() => r.edit(...f.edit(0,1,'WITHDRAW')), /lost reply/); }
   finally { r.close(); }
   assert.deepEqual(f.records.history(), []);
-  const reopened = registry(f.file,f.authority,f.secret,undefined,cfg);
+  const reopened = registry(f.file,trust(f.roster),f.secret,undefined,cfg);
   try {
     assert.equal(reopened.edit(...f.edit(0,1,'WITHDRAW')), 2);
     assert.throws(() => reopened.edit(...f.edit(0,0,'OFF')), /stale revision/);
@@ -123,7 +123,7 @@ test('an editor process dying between commits cannot release the earlier OFF cou
     kind:'edit', path:f.file, secret:f.secret.toString('base64'), witness:f.witnessConfig(f.file),
     request:f.edit(0,1,'WITHDRAW',START+1), interrupt:'afterWitness'
   }), {exitCode:73});
-  const recovered = registry(f.file,f.authority,f.secret,undefined,f.witness(f.file));
+  const recovered = registry(f.file,trust(f.roster),f.secret,undefined,f.witness(f.file));
   try {
     const result = recovered.closeDay(START+DAY);
     assert.deepEqual([result.eligible,result.cast,result.off], [1,0,0]);
@@ -182,7 +182,7 @@ test('an invalid witness reply cannot replace a committed client state', t => {
   const f = setup(t);
   const cfg = f.witness(f.file);
   const other = f.witness('independent');
-  const r = registry(f.file, f.authority, f.secret, undefined, {
+  const r = registry(f.file, trust(f.roster), f.secret, undefined, {
     ...cfg, exchange: req => other.exchange(req)
   });
   try {
@@ -195,7 +195,7 @@ test('an invalid witness reply cannot replace a committed client state', t => {
 test('a denied witness write leaves no local change and no fabricated success', t => {
   const f = setup(t);
   const cfg = f.witness(f.file);
-  const r = registry(f.file, f.authority, f.secret, undefined, {
+  const r = registry(f.file, trust(f.roster), f.secret, undefined, {
     ...cfg, exchange: req => req.next === null ? cfg.exchange(req) : {id:'witness',signature:'bad'}
   });
   try { assert.throws(() => r.enroll(...f.credential(0)), /signature/); }
