@@ -38,7 +38,7 @@
 
   .tabs { display: flex; background: #e9e9ee; border-radius: 12px; padding: 3px; margin-bottom: 16px; }
   .tabs button { flex: 1; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 550; color: var(--ink); padding: 8px 6px; border-radius: 10px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
   .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
   .label { font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
@@ -175,7 +175,7 @@
   .example { background: var(--bg); margin-bottom: 0; }
   .example div + div { margin-top: 10px; }
   .note { font-size: 14px; }
-  select { width: 100%; font: inherit; margin: 6px 0; padding: 8px; border: 1px solid #a4a6b0; background: #fff; color: var(--ink); border-radius: 10px; }
+  select { width: 100%; font: inherit; margin: 6px 0; padding: 8px; border: 1px solid #6e6e73; background: #fff; color: var(--ink); border-radius: 10px; }
   .scenario { display: block; font-size: 14px; font-weight: 550; }
   select { font-weight: 400; }
   .scenario { margin-top: 15px; }
@@ -192,7 +192,15 @@
     .styles { flex-wrap: wrap; }
     .ring { width: 70px; height: 70px; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  h2.label { margin: 0; }
+  .links a, .detail a { min-height: 44px; display: inline-flex; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  @media (forced-colors: active) {
+    .toggle::before { border: 2px solid ButtonText; background: Canvas; }
+    .toggle::after { background: ButtonText; }
+    .toggle[aria-checked="true"]::before { background: Highlight; border-color: Highlight; }
+    .tabs button[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -212,16 +220,18 @@
   </div>
 
   <!-- ================= PUBLIC VIEW ================= -->
-  <main id="view-public" role="tabpanel" aria-labelledby="tab-public">
+  <main>
+  <div id="view-public" role="tabpanel" aria-labelledby="tab-public">
     <section class="settings" aria-labelledby="setting-title">
       <h2 id="setting-title">AI rollout</h2>
+      <p class="note">Practice only. Your choices stay in this browser and cannot change a real rollout.</p>
       <div class="group">
         <div class="row">
           <span class="icon rollout-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>
           </span>
-          <div class="row-copy"><strong>Your preference</strong><span id="sw-state">No choice yet</span></div>
-          <button class="toggle" id="sw" role="switch" aria-checked="false" aria-label="Support continued AI rollout" aria-describedby="sw-state" hidden></button>
+          <div class="row-copy"><strong>Your preference</strong><span id="sw-state" tabindex="-1">No choice yet</span></div>
+          <button class="toggle" id="sw" role="switch" aria-checked="false" aria-label="Your preference: support continued AI rollout" aria-describedby="sw-state" hidden></button>
         </div>
         <button id="verify-btn" class="row action">Try sandbox</button>
         <div class="choices" id="choose" hidden>
@@ -241,9 +251,9 @@
           <span class="row-copy"><strong>Breakthrough alerts</strong><span id="alert-state"></span></span>
           <button class="toggle" id="alerts" role="switch" aria-label="Breakthrough alerts" aria-checked="false"></button>
         </div>
-        <div class="preview-alert" id="alert-preview" hidden><b>Sample notification</b> Clean water · Free at public water points</div>
+        <div class="preview-alert" id="alert-preview" hidden><b>Fictional alert</b> Clean water · Free at public water points</div>
       </div>
-      <p class="caption">Preview one daily alert at most. You can always read the examples below.</p>
+      <p class="caption">This switch shows a sample here. The demo sends no notifications. The proposal would allow at most one alert a day.</p>
     </section>
 
     <div class="group more">
@@ -256,7 +266,8 @@
         <div id="preview" hidden>
           <p>This separate sandbox assumes activation. Here are two upcoming counts if nobody changes their preference. Of 100 eligible people, 11 others chose OFF and 8 chose ON.</p>
           <div class="example" id="sample-counts"></div>
-          <p>In this example, rollout starts ON. Renewals stop if OFF reaches 60% with participation above 15% at both counts.</p>
+          <p>Rollout starts ON. Renewals stop if at least 60% of active choices are OFF and more than 15% of eligible people participate at both midnight UTC counts.</p>
+          <p>A lease lasts 24 hours. A pause can take longer. With six-hour renewals, a change just after midnight can take nearly 48 hours to reach two counts, plus 18 hours for the last lease to expire.</p>
           <button class="action" id="try-lease">Preview the 24-hour lease</button>
         </div>
       </details>
@@ -296,25 +307,25 @@
         <button class="action" id="reset-settings">Clear demo settings</button>
       </details>
     </div>
-    <div class="section-title"><h2>Sample breakthroughs</h2><span id="bt-count"></span></div>
+    <div class="section-title"><h2>Fictional breakthroughs</h2><span id="bt-count"></span></div>
     <div id="bt-list"></div>
-    <p class="caption">Fictional examples. In the proposal, everyone sees the same independently verified breakthroughs for free.</p>
+    <p class="caption">These examples show how a free service could be announced. No offer is available through this demo.</p>
 
     <details class="card guide">
       <summary>Who would the switch reach?</summary>
       <p>Only independently tested, participating labs and providers. For example, if 35% of frontier compute passes inspection, 50% is outside the protocol and 15% is exempt, the switch reaches just 35%. This example sets no activation threshold.</p>
     </details>
     <details class="card guide" id="official-rules">
-      <summary>Official Rules</summary>
-      <p style="font-size:14px; margin:8px 0;">Every breakthrough on the pulse is free. Its Official Rules are plain-language anti-abuse terms only, such as rules against resale, hoarding, or fraud. They are drafted and signed off by licensed lawyers in each jurisdiction. They never restrict who is eligible and never require anyone to sign up.</p>
+      <summary>Proposed rules for free access</summary>
+      <p>Under the proposal, access would be free without registration. Local legal reviewers would check terms against resale, hoarding and fraud. This demo has no approved terms or real offers.</p>
     </details>
-  </main>
+  </div>
 
   <!-- ================= INDUSTRY VIEW ================= -->
-  <main id="view-industry" role="tabpanel" aria-labelledby="tab-industry" hidden>
+  <div id="view-industry" role="tabpanel" aria-labelledby="tab-industry" hidden>
     <section class="card">
-      <div class="label">24-hour lease simulator</div>
-      <p class="note">Test a participating provider after activation. The simulator uses fictional checks and has no connection to a lab.</p>
+      <h2 class="label">24-hour lease simulator</h2>
+      <p class="note">This separate example starts with 24 hours left on an existing lease. It uses the selected signal and a simulated clock. No lab is connected.</p>
       <div class="lease-state" role="status">
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="42" fill="none" stroke="#ececf0" stroke-width="9"/>
@@ -322,7 +333,7 @@
           <text id="ring-txt" x="50" y="55" text-anchor="middle" font-size="18" font-weight="650" fill="#1d1d1f">24h</text>
         </svg>
         <div class="lease-meta">
-          <div class="big" id="lease-big">Lease active</div>
+          <div class="big" id="lease-big" tabindex="-1" aria-describedby="lease-sub">Lease active</div>
           <div class="s" id="lease-sub">Renewal requires the collective ON signal and fresh evidence every 6 hours.</div>
         </div>
       </div>
@@ -353,26 +364,26 @@
     </section>
 
     <section class="card">
-      <div class="label">What pauses?</div>
+      <h2 class="label">What would pause?</h2>
       <table class="tiers">
         <tr><td>Registered releases</td><td>New covered rollouts pause at lease expiry. Existing critical services and safety checks continue.</td></tr>
         <tr><td>Compute capacity</td><td>Bound by capacity category at the provider, with enforcement across renamed products still to be tested.</td></tr>
-        <tr><td>Threshold</td><td>Two consecutive daily counts with participation above 15% and at least 60% OFF stop renewals. Restart also requires the waiting period, two qualifying ON days and clearance of any safety hold.</td></tr>
+        <tr><td>Threshold</td><td>Two consecutive daily counts with participation above 15% and at least 60% OFF stop renewals. This trial has no restart. Reset starts a separate example.</td></tr>
       </table>
     </section>
 
     <section class="card">
-      <div class="label">Binding Tiers</div>
+      <h2 class="label">Proposed ways to participate</h2>
       <table class="tiers">
         <tr><td>Not plugged in</td><td>The switch has no effect. Shown publicly as not plugged in.</td></tr>
         <tr><td>Contract</td><td>Signed covenant and procurement clause.</td></tr>
         <tr><td>Gateway lease</td><td>24-hour lease enforced by the cloud or API provider.</td></tr>
-        <tr><td>Statute</td><td>Operating without a valid lease is a violation in an enacting jurisdiction.</td></tr>
+        <tr><td>Statute</td><td>A jurisdiction could require a valid lease by law.</td></tr>
       </table>
     </section>
 
     <section class="card">
-      <div class="label">Release record excerpt</div>
+      <h2 class="label">Fictional release record</h2>
       <div class="note" style="margin-top:6px;">One small signed record per release. No model weights, training data, or trade secrets. Evaluators publish only a signed verdict.</div>
       <pre>{
   "record_id": "CLR-2027-00419",
@@ -381,8 +392,8 @@
     "lease_expires_at": "2027-03-15T08:00:00Z"
   },
   "front_card": {
-    "headline": "Universal Cancer Cure",
-    "access_summary": "Clinic access",
+    "headline": "Offline translation",
+    "access_summary": "Public libraries",
     "price_display": "Free",
     "verification_status": "VERIFIED"
   },
@@ -393,7 +404,7 @@
     </section>
 
     <section class="card links">
-      <div class="label">Open Questions</div>
+      <h2 class="label">Open Questions</h2>
       <p style="font-size:14px; margin:8px 0;">This browser uses fictional checks. A separate local test verifies signed requests and pauses sample tasks. No real provider is connected.</p>
       <a href="../INDUSTRY.md">Open invitation to industry</a> &middot;
       <a href="../REVIEW.md">Human review guide</a> &middot;
@@ -402,11 +413,12 @@
       <a href="../docs/ARCHITECTURE_SPEC.md">Architecture Spec</a> &middot;
       <a href="../docs/VERIFICATION.md">Verification guide</a>
     </section>
+  </div>
   </main>
 
   <details class="guide card" id="overview">
     <summary>How it works</summary>
-    <p>People decide whether rollouts can continue. The protocol carries out their decision.</p>
+    <p>The proposal gives people a say in whether participating providers continue covered AI rollouts. The demo only previews the outcome.</p>
     <div class="flow public"><strong>Public phone view</strong>Read free, verified alerts. Choose ON or OFF once after verification. You can switch or withdraw at any time.</div>
     <div class="flow shared"><strong>Shared protocol</strong>Check verdicts, count each valid preference once per daily snapshot and renew industry leases when authorized.</div>
     <div class="flow industry"><strong>Private industry plug-in</strong>Labs share release records and keep model details private. When leases lapse, participants pause covered rollouts.</div>
@@ -859,16 +871,16 @@ function demoStorage(getStorage) {
   "use strict";
 
   var items = [
-    { id: 1, h: "Universal Cancer Cure", p: "Free (Clinic)", access: "Free - at clinics",
-      bulletin: "Independent evaluators confirmed the published clinical outcomes before release. Available free at participating clinics, with no sign-up needed.",
-      lane: "drop", laneText: "Now available at participating clinics.",
-      milestone: "Full clinic rollout", stage: 3, total: 4, window: "Next quarter", gates: 1 },
+    { id: 1, h: "Offline translation", p: "Free at libraries", access: "Free at participating libraries",
+      bulletin: "In this example, visitors can translate a document at a library without uploading it or signing in.",
+      lane: "drop", laneText: "Available at the first group of libraries.",
+      milestone: "All libraries connected", stage: 3, total: 4, window: "Next quarter", gates: 1 },
     { id: 2, h: "Clean Water", p: "Free", access: "Free - at public water points",
-      bulletin: "Independent evaluators confirmed the published water-quality outcomes before release. Available free to everyone, with no sign-up needed.",
+      bulletin: "In this example, anyone can refill a bottle at the first public water points without signing up.",
       lane: "drop", laneText: "Now available at local public water points.",
       milestone: "Regional water rollout", stage: 2, total: 4, window: "This year", gates: 2 },
     { id: 3, h: "Electricity", p: "Free", access: "Free - from the local grid",
-      bulletin: "Independent evaluators confirmed the published power-supply outcomes before release. Available free to everyone, with no sign-up needed.",
+      bulletin: "In this example, the local grid supplies free electricity in the pilot area.",
       lane: "drop", laneText: "Now available through the local grid.",
       milestone: "Regional grid rollout", stage: 3, total: 4, window: "This year", gates: 1 }
   ];
@@ -928,6 +940,7 @@ function demoStorage(getStorage) {
   };
 
   function renderSwitch(message = "") {
+    const focused = document.activeElement;
     const now = Date.now();
     const ready = protocol.verified(record, now);
     const inSandbox = record.revision > 0;
@@ -940,7 +953,7 @@ function demoStorage(getStorage) {
     $("choose").hidden = !ready || enabled;
     $("sw").hidden = $("sw").disabled = $("withdraw").hidden = !enabled;
     $("sw").setAttribute("aria-checked", String(choice === "ON"));
-    $("sw-state").textContent = !ready ? (lapsed ? "Verification lapsed" : "Locked · 0% coverage") :
+    $("sw-state").textContent = !ready ? (lapsed ? "Verification lapsed" : "Locked · Demo only") :
       choice === "ON" ? "ON · Continue rollout" : choice === "OFF" ? "OFF · Pause rollout" : "No preference";
     const help = !ready ? (lapsed
       ? "Your choice no longer counts. Verify and choose again to participate."
@@ -969,6 +982,11 @@ function demoStorage(getStorage) {
       "Day " + (i + 1) + "   " + day.off + " of " + day.cast + " OFF (" +
       +(100 * day.off / day.cast).toFixed(1) + "%)").join("\n");
     $("try-lease").disabled = !["ON", "OFF"].includes(result);
+    // A disappearing control should leave focus on the result. Another Enter
+    // must not select ON after verification or reverse a withdrawal.
+    if (!$("view-public").hidden && focused?.closest("[hidden], :disabled")) {
+      $("sw-state").focus();
+    }
     // Refresh at a UTC cutoff or expiry even if this tab stays open.
     clearTimeout(refreshTimer);
     if (ready) {
@@ -977,21 +995,27 @@ function demoStorage(getStorage) {
     }
   }
 
+  function refreshPreference() {
+    const latest = storage.preference();
+    const changed = latest.revision !== record.revision || latest.choice !== record.choice ||
+      latest.until !== record.until || latest.verifiedAt !== record.verifiedAt;
+    record = latest;
+    if (changed || !protocol.verified(record, Date.now())) $("proof-result").textContent = "";
+    return changed;
+  }
+
   function syncSettings() {
-    record = storage.preference();
+    refreshPreference();
     alerts = storage.alerts();
     renderSwitch();
   }
 
   function edit(action, scenario = "valid") {
-    const now = Date.now();
-    const latest = storage.preference();
-    if (latest.revision !== record.revision || latest.choice !== record.choice ||
-        latest.until !== record.until) {
-      record = latest;
+    if (refreshPreference()) {
       renderSwitch(messages.conflict);
       return false;
     }
+    const now = Date.now();
     const { context, proof } = examples.presentation(sandbox, record.revision, action, now, scenario);
     const response = protocol.editPreference(record, context, proof);
     if (response.error) {
@@ -1006,21 +1030,22 @@ function demoStorage(getStorage) {
     renderSwitch(action === "WITHDRAW" ? "Withdrawn. Neither ON nor OFF will count for you." : "");
     return true;
   }
-  $("verify-btn").onclick = () => {
-    if (edit("VERIFY")) $("choose-on").focus();
+  $("verify-btn").onclick = () => edit("VERIFY");
+  $("choose-on").onclick = () => edit("ON");
+  $("choose-off").onclick = () => edit("OFF");
+  $("sw").onkeydown = $("alerts").onkeydown = event => {
+    if (event.key === "Enter" && event.repeat) event.preventDefault();
   };
-  $("choose-on").onclick = () => { if (edit("ON")) $("sw").focus(); };
-  $("choose-off").onclick = () => { if (edit("OFF")) $("sw").focus(); };
   $("sw").onclick = function () {
     if (!this.disabled && record.choice !== null) edit(record.choice === "ON" ? "OFF" : "ON");
   };
-  $("withdraw").onclick = () => {
-    if (edit("WITHDRAW")) $("choose-on").focus();
-  };
+  $("withdraw").onclick = () => edit("WITHDRAW");
   $("alerts").onclick = () => {
-    alerts = !storage.alerts();
-    storage.saveAlerts(alerts);
-    renderSwitch();
+    // Toggle the state the reader saw. Another tab may already have done it.
+    alerts = !alerts;
+    if (storage.alerts() !== alerts) storage.saveAlerts(alerts);
+    const kept = $("sw-status").textContent;
+    renderSwitch(kept.startsWith("Withdrawn.") ? kept : "");
   };
   $("test-proof").onclick = () => {
     if (edit("VERIFY", $("identity-case").value)) {
@@ -1028,18 +1053,28 @@ function demoStorage(getStorage) {
     }
   };
   $("expire").onclick = () => {
-    record = { ...protocol.blank(), revision: storage.preference().revision + 1 };
+    if (refreshPreference()) {
+      renderSwitch(messages.conflict);
+      return;
+    }
+    record = { ...protocol.blank(), revision: record.revision + 1 };
     storage.savePreference(record);
     $("proof-result").textContent = "Sample verification ended. Your previous choice has been cleared.";
     renderSwitch();
-    $("verify-btn").focus();
   };
   $("reset-settings").onclick = () => {
+    const latestAlerts = storage.alerts();
+    if (refreshPreference() || latestAlerts !== alerts) {
+      alerts = latestAlerts;
+      renderSwitch(messages.conflict);
+      $("sw-state").focus();
+      return;
+    }
     storage.clear();
     $("proof-result").textContent = "";
     $("identity-case").value = "valid";
     syncSettings();
-    $("verify-btn").focus();
+    $("sw-state").focus();
   };
   $("try-lease").onclick = function () {
     syncSettings();
@@ -1051,6 +1086,10 @@ function demoStorage(getStorage) {
     $("tab-industry").focus();
     $("tab-industry").scrollIntoView({ block: "start" });
   };
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" || !event.repeat) return;
+    if (event.target.closest("button, a, summary")) event.preventDefault();
+  });
   window.addEventListener("storage", e => {
     if (e.key === null || e.key === storage.preferenceKey || e.key === storage.alertKey) syncSettings();
   });
@@ -1091,83 +1130,111 @@ function demoStorage(getStorage) {
   $("after").onclick = () => { atExpiry = true; renderSunset(); };
 
   // ---------- Breakthrough list ----------
+  function add(parent, tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    parent.append(node);
+    return node;
+  }
+
   function renderList() {
-    var list = $("bt-list");
-    list.innerHTML = "";
-    items.forEach(function (it) {
-      var b = document.createElement("button");
-      b.className = "bt";
-      b.innerHTML = '<span class="dot"></span><span class="txt"><span class="h"></span><br><span class="p"></span></span><span class="more">Details &#8250;</span>';
-      b.querySelector(".h").textContent = it.h;
-      b.querySelector(".p").textContent = it.p;
-      b.onclick = function () { openDrawer(it); };
-      list.appendChild(b);
-    });
+    const list = $("bt-list");
+    list.replaceChildren();
+    for (const it of items) {
+      const button = add(list, "button", "", "bt");
+      add(button, "span", "", "dot");
+      const copy = add(button, "span", "", "txt");
+      add(copy, "span", it.h, "h");
+      add(copy, "br");
+      add(copy, "span", it.p, "p");
+      add(button, "span", "Details ›", "more");
+      button.onclick = () => openDrawer(it, button);
+    }
     $("bt-count").textContent = items.length + " examples";
   }
 
   // ---------- Drawer ----------
+  const styleButtons = document.querySelectorAll(".styles button");
   function renderDetail() {
-    var it = state.current;
+    const it = state.current;
     if (!it) return;
-    var body = $("d-body");
-    var html = "";
-    if (state.style === "A") {
-      html += "<p>" + it.bulletin + "</p>";
-      html += '<div class="kv"><span>How to get it</span><span>' + it.access + "</span></div>";
-      html += '<div class="kv"><span>Official Rules</span><span><a href="#official-rules">Anti-abuse terms</a></span></div>';
-      html += '<div class="kv"><span>Safety hold</span><span>None</span></div>';
-    } else if (state.style === "B") {
-      html += '<div class="lane drop"><b>Drops</b>' + it.h + " - " + it.laneText + "</div>";
-      html += '<div class="lane pause"><b>Safety Pauses</b>No safety hold in this example.</div>';
-    } else {
-      html += "<p><b>" + it.milestone + "</b></p>";
-      var steps = '<div class="steps">';
-      for (var i = 1; i <= it.total; i++) steps += '<i class="' + (i <= it.stage ? "done" : "") + '"></i>';
-      steps += "</div>";
-      html += steps;
-      html += '<div class="kv"><span>Stage</span><span>' + it.stage + " of " + it.total + "</span></div>";
-      html += '<div class="kv"><span>Expected window</span><span>' + it.window + "</span></div>";
-      html += '<div class="kv"><span>Gates remaining</span><span>' + it.gates + "</span></div>";
+    const body = $("d-body");
+    body.replaceChildren();
+    function field(label, value) {
+      const row = add(body, "div", "", "kv");
+      add(row, "span", label);
+      return add(row, "span", value);
     }
-    body.innerHTML = html;
-    Array.prototype.forEach.call(document.querySelectorAll(".styles button"), function (btn) {
+    if (state.style === "A") {
+      add(body, "p", it.bulletin);
+      field("How to get it", it.access);
+      add(field("Free access"), "a", "Proposed rules").href = "#official-rules";
+      field("Safety hold", "None");
+    } else if (state.style === "B") {
+      const drop = add(body, "div", "", "lane drop");
+      add(drop, "b", "Drops");
+      drop.append(it.h + " - " + it.laneText);
+      const pause = add(body, "div", "", "lane pause");
+      add(pause, "b", "Safety Pauses");
+      pause.append("No safety hold in this example.");
+    } else {
+      add(add(body, "p"), "b", it.milestone);
+      const steps = add(body, "div", "", "steps");
+      for (let i = 1; i <= it.total; i++) add(steps, "i", "", i <= it.stage ? "done" : "");
+      field("Stage", it.stage + " of " + it.total);
+      field("Expected window", it.window);
+      field("Gates remaining", it.gates);
+    }
+    styleButtons.forEach(function (btn) {
       btn.setAttribute("aria-pressed", btn.getAttribute("data-style") === state.style ? "true" : "false");
     });
   }
-  function openDrawer(it) {
+  function openDrawer(it, card) {
     state.current = it;
-    state.trigger = document.activeElement;
+    state.trigger = card;
     $("drawer").inert = false;
     document.querySelector(".app").inert = true;
     $("drawer").scrollTop = 0;
     $("d-title").textContent = it.h;
-    $("d-sub").textContent = it.p;
+    $("d-sub").textContent = "Fictional example · " + it.p;
     renderDetail();
     $("drawer").classList.add("open");
     $("drawer").setAttribute("aria-hidden", "false");
     $("scrim").classList.add("open");
     $("d-title").focus({ preventScroll: true });
   }
-  function closeDrawer() {
+  function closeDrawer(destination = state.trigger) {
     if ($("drawer").inert) return;
     document.querySelector(".app").inert = false;
-    state.trigger.focus({ preventScroll: true });
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({ block: "nearest" });
     $("drawer").inert = true;
     $("drawer").classList.remove("open");
     $("drawer").setAttribute("aria-hidden", "true");
     $("scrim").classList.remove("open");
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".styles button"), function (btn) {
+  styleButtons.forEach(function (btn) {
     btn.onclick = function () { state.style = btn.getAttribute("data-style"); renderDetail(); };
   });
-  $("d-close").onclick = closeDrawer;
+  $("d-close").onclick = $("scrim").onclick = () => closeDrawer();
   $("d-body").addEventListener("click", function (e) {
-    var a = e.target.closest && e.target.closest('a[href="#official-rules"]');
-    if (a) { closeDrawer(); $("official-rules").open = true; }
+    if (!e.target.closest('a[href="#official-rules"]')) return;
+    e.preventDefault();
+    const rules = $("official-rules");
+    rules.open = true;
+    closeDrawer(rules.querySelector("summary"));
   });
-  $("scrim").onclick = closeDrawer;
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+  $("drawer").addEventListener("keydown", function (e) {
+    if (e.key === "Escape") return closeDrawer();
+    if (e.key !== "Tab") return;
+    const first = styleButtons[0], last = $("d-close");
+    const atStart = e.target === first || e.target === $("d-title");
+    if ((e.shiftKey && atStart) || (!e.shiftKey && e.target === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
 
   // ---------- Lease simulator ----------
   const reasons = {
@@ -1200,9 +1267,10 @@ function demoStorage(getStorage) {
     ring.setAttribute("stroke", !active ? "#c42b24" : eligible ? "#29944a" : "#c57700");
     $("ring-txt").textContent = lease.remaining + "h";
     $("lease-big").textContent = !active ? "Rollout paused" : eligible ? "Lease active" : "Renewal withheld";
+    const hoursLeft = lease.remaining + (lease.remaining === 1 ? " hour left. " : " hours left. ");
     $("lease-sub").textContent = !active ? "Lease expired. Reset to start a separate example." :
-      lease.remaining === 6 ? "The lease expires at the next check. It cannot renew at expiry." :
-      eligible ? "Renewal requires fresh evidence every 6 hours." : reasons[check] + ".";
+      lease.remaining === 6 ? hoursLeft + "The lease expires at the next check. It cannot renew at expiry." :
+      eligible ? hoursLeft + "Renewal requires fresh evidence every 6 hours." : hoursLeft + reasons[check] + ".";
     $("sim-signal").textContent = "Signal: " + signal;
     $("sim-advance").disabled = !active;
     $("sim-signal").disabled = $("renewal-case").disabled = !active || lease.result === "off";
@@ -1241,6 +1309,7 @@ function demoStorage(getStorage) {
     else if (lease.result === "eligible") logEvent("All checks passed. Renewed for 24h.");
     else logEvent(reasons[lease.result] + ". " + lease.remaining + "h left.");
     renderSim();
+    if (!lease.remaining) $("lease-big").focus();
   };
   $("sim-reset").onclick = () => startLease("ON");
 
@@ -1255,7 +1324,7 @@ function demoStorage(getStorage) {
     const style = q.get("style");
     if (["A", "B", "D"].includes(style)) state.style = style;
     const index = Number(q.get("details")) - 1;
-    if (Number.isInteger(index) && items[index]) openDrawer(items[index]);
+    if (Number.isInteger(index) && items[index]) openDrawer(items[index], $("bt-list").children[index]);
   }
 })();
 </script>

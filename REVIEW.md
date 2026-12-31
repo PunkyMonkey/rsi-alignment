@@ -1,10 +1,14 @@
 # Independent review
 
-**Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. The same AI assistant wrote the implementation and its tests. No outside reviewer has signed off.
+**Pending. Global activation stays locked.** One operator controls the test data, clocks, keys and storage. AI assistants helped write and check the code. No independent human reviewer has signed off.
 
 ## Recovery handoff
 
-[At the previous revision](https://github.com/PunkyMonkey/rsi-alignment/commit/5aa80baa42b68accf0ea5e864bde28718095bef8), one unconfirmed withdrawal could stop the whole registry at midnight. The registry now keeps that request separate and counts the last accepted preference. The person can retry after midnight. Other members can keep editing.
+**Pending in [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5).** An interrupted credential revocation can leave eligibility unresolved. The draft keeps the affected count private. Identity reviewers must decide what evidence establishes eligibility at the cutoff. Governance reviewers must decide who can resolve a disputed day and how the public record resumes. Keep the count withheld while either question is open.
+
+### What works on main
+
+[In an earlier version](https://github.com/PunkyMonkey/rsi-alignment/commit/5aa80baa42b68accf0ea5e864bde28718095bef8), one unconfirmed withdrawal could stop the whole registry at midnight. The registry now keeps that request separate and counts the last accepted preference. The person can retry after midnight. Other members can keep editing.
 
 **First review** — Run `node scripts/midnight.cjs`. Compare both outcomes with the [acceptance rule](docs/ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes). Verify that every public field matches the corresponding uninterrupted run.
 
@@ -33,6 +37,8 @@ git rev-parse HEAD
 node scripts/verify.cjs
 node scripts/midnight.cjs
 node scripts/rehearse.cjs
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
+python3 -B audit/test_queue.py
 node scripts/recovery.cjs
 node scripts/interruption.cjs
 python3 -B audit/recount.py --example
@@ -48,11 +54,26 @@ The verifier runs the drills as tests. The separate scripts print results. [GitH
 | [Midnight](tests/midnight.test.cjs) | 100 eligible in both runs. Pending gives 11 OFF out of 19. Accepted gives 10 OFF out of 18. The next day both give 9 OFF out of 17. | The clock is simulated. No external receipt or appeal service. |
 | [Recovery](docs/RECOVERY.md) | Stale backups, damaged evidence or an unavailable witness release no stale result. | Losing all current copies can defeat detection. |
 | [Enrollment](tests/registry.test.cjs) | Repeated tags and holder keys fail. Expiry and revocation remove eligibility. | One person can still obtain two unrelated credentials. The registry can decrypt choices. |
-| [Counts](audit/recount.py) | Python checks the aggregate chain and independently computes the trial decision. | Same inputs and assumptions. No proof of an honest electorate or independent custody. |
-| [Provider](INDUSTRY.md) | Missing renewals stop covered writes at hour 24. Protected writes continue. | The trial checks fixed file tasks at discrete times. |
+| [Counts](tests/public-totals.test.cjs) | JavaScript and [Python](audit/test_recount.py) reject missing days even when the final record matches the checkpoint. | Both use the same inputs. Neither verifies who was eligible. |
+| [Provider](INDUSTRY.md#what-if-a-job-waits-in-a-queue) | A job queued at lease issue can run 1 ms before expiry. At expiry and after reopening the provider, only protected jobs run. | The Python check reads the same simulated run. It cannot establish when a real scheduler stops work already in progress. |
 | [Activation](docs/ACTIVATION.md) | Sample inventories can reach review only. | Global coverage, institutional independence and public legitimacy remain open. |
-| [Access](README.md#try-the-demo) | The offline demo separates withdrawal, OFF and alerts. | The browser stores fictional settings in plain text. Accessibility needs testing with participants. |
+| [Access](#keyboard-and-switch-review) | Chrome moves focus to **No preference** after withdrawal. Pressing Enter again leaves alerts on and the choice unset. | Switch controls and screen reader announcements still need testing on real devices. |
+
+## Keyboard and switch review
+
+GitHub Actions runs [the keyboard check](scripts/check-demo.cjs) in Chrome. To repeat it on Linux with Chrome and a matching ChromeDriver on your path, run `node scripts/check-demo.cjs`.
+
+Open a fresh copy of the [offline demo](demo/index.html) with your keyboard or usual switch controls. If a previous choice appears, use **Human verification → Clear demo settings** to reset the example.
+
+1. Activate **Try sandbox**, then press Enter again. **No preference** should remain visible. Neither choice should be selected.
+2. Tab to **OFF · Pause** and select it. Move to **Withdraw preference** and press Enter twice. Check for **No preference** and unchanged alerts. If there is no storage warning, reload and check again.
+3. Hold Enter on **Breakthrough alerts**. The setting should change once. Release the key and press it again to change it back.
+4. Open **Details** on a fictional breakthrough. Tab forward and backward through the dialog. **Close** or Escape should return focus to that same card. In **Bulletin**, select **Proposed rules**. Focus should move to the expanded rules heading.
+
+If two tabs share saved settings, change the choice or alerts in one tab. The other tab should show the update. If you select **Clear demo settings** before the update appears, the demo should show the newer settings and ask you to review them. This check covers changes already saved. Simultaneous writes can still conflict.
+
+If focus disappears or a choice changes unexpectedly, record the control, input method and browser. Keep personal settings and device identifiers private.
 
 ## Record a review
 
-Use the [review template](.github/PULL_REQUEST_TEMPLATE.md). Give the exact revision, reviewer, scope, environment, reproduction, deviations and unresolved objections. Recommend another isolated trial, revision or a stop. A merge confers no activation authority.
+Record the revision, reviewer, scope, evidence, decision and unresolved objections in an approved private channel. After human clearance, share only the approved findings through the [review template](.github/PULL_REQUEST_TEMPLATE.md). A merge grants no authority to activate.

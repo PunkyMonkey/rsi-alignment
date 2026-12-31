@@ -35,6 +35,27 @@ test('issuance requires a trusted issuer and possession of the enrolled key', t 
   assert.equal(f.records.closeDay(START+DAY).eligible, 0);
 });
 
+test('renewal keeps the enrolled holder key and the existing choice', t => {
+  const f = setup(t);
+  f.records.enroll(...f.credential(0));
+  f.records.edit(...f.edit(0, 0, 'OFF'));
+  const renew = i => f.records.enroll(...f.credential(i, f.issuers[0], 2, START+1));
+  // Same tag, issuer and renewal dates. Only the holder key differs.
+  f.holders[1].id = f.holders[0].id;
+  assert.throws(() => renew(1), /invalid renewal/);
+  assert.equal(renew(0), 2);
+  assert.equal(f.records.closeDay(START+DAY).off, 1);
+});
+
+test('edits require the enrolled issuer to remain active', t => {
+  const f = setup(t);
+  for (const i of [0, 1]) f.records.enroll(...f.credential(i));
+  assert.equal(f.records.edit(...f.edit(0, 0, 'ON')), 1);
+  f.authority.revoke(f.issuers[0].id);
+  assert.throws(() => f.records.edit(...f.edit(0, 1, 'OFF')), /untrusted role/);
+  assert.equal(f.records.edit(...f.edit(1, 0, 'OFF')), 1);
+});
+
 test('a signed action cannot be altered, transferred or accepted outside its time window', t => {
   const f = setup(t);
   f.records.enroll(...f.credential(0));
@@ -123,6 +144,9 @@ test('public history contains aggregates only, detects edits and requires an ext
   const anchor = checkpoint(second);
   assert.equal(inspect(history, anchor), second.tip);
   assert.deepEqual(Object.keys(first).sort(), ['cast','day','eligible','largest','off','previous','tip']);
+  for (const rows of [[null,second], [first,null]]) {
+    assert.throws(() => inspect(rows, anchor), {code:'ERR_ASSERTION', message:'unexpected aggregate fields'});
+  }
   assert.throws(() => inspect([first], anchor), /checkpoint/);
   assert.throws(() => inspect([second,first], anchor), /chain/);
   assert.throws(() => inspect([first,{...second,off:11}],anchor), /chain/);

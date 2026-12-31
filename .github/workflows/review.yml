@@ -26,6 +26,8 @@ jobs:
           git rev-parse HEAD
           node --version
           node scripts/verify.cjs
+      - name: Check keyboard focus and withdrawal in Chrome
+        run: node scripts/check-demo.cjs
       - name: Print both provider timelines
         run: node scripts/rehearse.cjs
       - name: Rehearse restored consent and lease backups
@@ -39,3 +41,8 @@ jobs:
           python3 --version
           python3 -B audit/recount.py --example
           python3 -B audit/test_recount.py
+      - name: Check queued jobs at lease expiry
+        shell: bash
+        run: |
+          python3 -B audit/test_queue.py
+          node scripts/queue.cjs --json | python3 -B audit/check_queue.py

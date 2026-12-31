@@ -1,5 +1,10 @@
 // Portable test discovery, including on systems without shell glob expansion.
 'use strict';
+if (Number(process.versions.node.split('.')[0]) < 24) {
+  console.error(`Found Node.js ${process.version}. Use Node.js 24 or newer and rerun node scripts/verify.cjs.`);
+  process.exit(1);
+}
+
 const {readdirSync} = require('node:fs');
 const {spawnSync} = require('node:child_process');
 const {join} = require('node:path');

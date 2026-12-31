@@ -2,9 +2,22 @@
 
 A proposed phone setting lets verified people choose whether frontier AI rollouts should continue or pause. Participating providers would need a **24-hour lease** to roll out covered changes.
 
-**Global activation is locked.** The demo and tests use fictional data. Independent review of the AI-assisted implementation is pending.
+**Global activation is locked.** The offline demo uses fictional data. It sends no votes or notifications and controls no real rollouts. Independent human review is pending.
 
 [Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md)
+
+## Open experiments
+
+[Follow a fictional choice through to a running job](experiments/README.md). [What to protect](experiments/PROTECTION.md) lists the evidence teams and their agents can check, including what must still work when nobody is watching.
+
+## Handoff to teams with trusted access
+
+**Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.
+
+**Keep [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data) in draft.** The proposed recovery withholds a disputed count. Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
+
+- **Keep internal** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
+- **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.
 
 ## System overview
 
@@ -18,7 +31,9 @@ Choose **ON** to support continued rollout or **OFF** to support a pause. **With
 
 ### Industry plug-in
 
-Providers check for renewal every six hours. Two consecutive daily counts with participation above 15% of eligible people and at least 60% OFF among active choices stop renewals. Covered rollouts must stop by expiry. Protected services must keep running. [Test the lease](INDUSTRY.md#first-contribution).
+Renewals would stop after two consecutive daily counts in which more than 15% of eligible people participate and at least 60% of active choices are OFF. Covered work must stop by lease expiry while protected services continue.
+
+**How long could a pause take?** If both thresholds are crossed just before midnight UTC and hold, covered work can continue for about 42 hours in the trial. Cross them just after midnight and it takes nearly 66 hours. The provider renews every six hours and has 18 hours left on its lease when the second count confirms the pause. [Test both timings](INDUSTRY.md#how-midnight-affects-the-pause).
 
 ## When would the switch count?
 
@@ -37,9 +52,13 @@ The 95% target is a stress test. A single provider controlling 8% could hold cov
 
 [Download the ZIP](https://github.com/PunkyMonkey/rsi-alignment/archive/refs/heads/main.zip), extract it and open [demo/index.html](demo/index.html) in a browser.
 
-1. In **Public settings**, select **Try sandbox**. Choose ON or OFF, reload, then withdraw.
-2. In **Global activation**, compare the seven sample scenarios.
-3. In **Collective result**, preview two counts. Follow **Preview the 24-hour lease** to test expiry.
+1. Start with **Try sandbox** in **Public settings**. If the demo remembers an earlier session, use **Human verification → Clear demo settings** first. Choose **ON · Continue** and turn on **Breakthrough alerts**. If there is no storage warning, reload. Select **Withdraw preference**. Your preference clears and the alert preview stays on.
+2. In **Global activation**, compare the seven examples. Even when all targets are met, activation stays locked.
+3. Under **Your preference**, choose **OFF · Pause**. Open **Collective result** and check for 12 of 20 OFF on both days. Select **Preview the 24-hour lease**, then **Advance 6 hours** four times. The simulator should say **Rollout paused**.
+
+In the prototype, a confirmed pause has no restart or resume path yet.
+
+The preview starts with a full 24 hours left on a sample lease. In the [timing trial](INDUSTRY.md#how-midnight-affects-the-pause), six hours have already passed when the second count confirms the pause.
 
 The [iPhone setting](https://support.apple.com/en-us/108068) inspired the interaction. This offline browser demo stores fictional choices locally and uses a sample 90-day verification period. It has no connection to the test registry.
 
@@ -68,6 +87,19 @@ The [iPhone setting](https://support.apple.com/en-us/108068) inspired the intera
 
 Run `node scripts/midnight.cjs` with Node.js 24 to compare interrupted withdrawals with uninterrupted runs. The [review guide](REVIEW.md) includes the full checks and open decisions.
 
+## A note from the founder
+
+I’m the nontechnical founder and steward of RSI Alignment. Wikipedia and Firefox inspire the kind of community I hope to build around an open protocol. Here, the **protocol layer** is the set of shared rules for counting people’s choices and deciding when participating AI providers must pause a rollout.
+
+My job is to keep those rules understandable and open to challenge. I rely on AI tools to help build the prototype and on the community to question the rules, check the code and tell me what we’ve missed.
+
 ## Contribute
+
+**Every pull request must explain in plain English**
+
+- What changes and why it matters.
+- Who is affected.
+- What was tested and what remains uncertain.
+- What decision you need to make.
 
 [Contributor guide](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE_SPEC.md) · [Verification](docs/VERIFICATION.md) · [Open questions](docs/OPEN_QUESTIONS_FOR_SOCIETY.md) · [GitHub Actions](https://github.com/PunkyMonkey/rsi-alignment/actions/workflows/review.yml) · [MIT license](LICENSE)

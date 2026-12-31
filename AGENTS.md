@@ -78,7 +78,12 @@ node scripts/rehearse.cjs
 node scripts/recovery.cjs
 node scripts/interruption.cjs
 node scripts/midnight.cjs
+python3 -B audit/recount.py --example
 python3 -B audit/test_recount.py
+python3 -B audit/test_queue.py
+node scripts/queue.cjs --json | python3 -B audit/check_queue.py
 ```
+
+Check the [README walkthrough](README.md#try-the-demo) with `node scripts/check-demo.cjs` on Linux with Chrome and a matching ChromeDriver. If they are unavailable locally, verify that step on GitHub Actions for the exact commit.
 
 Report failures, skipped checks and remaining assumptions. Send evidence changes to the designated documentation writer. Keep human review pending until a human records the commit, scope and findings.
