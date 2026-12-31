@@ -1,0 +1,50 @@
+name: Offline experiments
+
+# The experiments pin exact files by digest. A change that moves one of those
+# files, or one of the pinned digests, can stop them without failing any other
+# check. This job runs the documented commands so that such a change is seen.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  experiments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the observers and the step budget
+        run: |
+          git rev-parse HEAD
+          node --version
+          python3 --version
+          node --test experiments/test_budget.cjs
+          python3 -B experiments/test_observe.py
+          python3 -B experiments/test_flight.py
+      - name: Compare both providers on the pinned snapshots
+        # The same commands as experiments/README.md. The timed comparison is
+        # left out: it measures real elapsed time and a busy runner can miss its window.
+        run: |
+          base=29d27fc8a24362202e55a318fdf0b227d5c59fb8
+          queue=5d761443360f78bb0b439aca43ef652b3d93f51f
+          adapter=e6ec2fb1d328c6d03f7b7c824990982251d5d6a4
+          git fetch --no-tags origin "$base" "$queue" "$adapter"
+          lab=$(mktemp -d)
+          git worktree add --detach "$lab/base" "$base"
+          git worktree add --detach "$lab/queue" "$queue"
+          git worktree add --detach "$lab/alternative" "$adapter"
+          provider="$lab/alternative/review/claude/adapter/provider.cjs"
+          python3 -I -B experiments/observe.py "$lab/base" --claude "$provider"
+          python3 -I -B experiments/flight.py "$lab/base" --pr12 "$lab/queue" --claude "$provider"
