@@ -7,6 +7,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const {randomBytes} = require('node:crypto');
 const {dirname} = require('node:path');
 const {DAY, STEP, natural, token, digest, exact} = require('../../../reference/proofs.cjs');
 const {connect, WitnessMismatch} = require('../../../reference/witness.cjs');
@@ -118,10 +119,16 @@ function write(file, value, flags) {
 }
 
 // Replace a file as one step, so a crash leaves the old or the new content.
+// Each process writes its own temporary path.
 function replace(file, value) {
-  write(file + '.tmp', value, 'w');
-  fs.renameSync(file + '.tmp', file);
-  syncDirectory(file);
+  const tmp = file + '.' + process.pid + '.' + randomBytes(8).toString('hex') + '.tmp';
+  try {
+    write(tmp, value, 'wx');
+    fs.renameSync(tmp, file);
+    syncDirectory(file);
+  } finally {
+    try { fs.unlinkSync(tmp); } catch { /* Renamed away, or never created. */ }
+  }
 }
 
 function provider(path, enrollment, trust, initialCheckpoint, witness) {
@@ -158,17 +165,29 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
 
   // Proposals written before the witness was asked. Only successors of the
   // committed version matter. Anything older was fenced by a later generation.
-  function proposals(base) {
-    const list = parse(files.intent);
-    assert(Array.isArray(list) && list.length <= CANDIDATES, 'damaged provider intent');
+  // The intent file keeps the latest observed time beside the unconfirmed
+  // proposals, so clearing the list does not forget that time.
+  function intentState() {
+    const stored = parse(files.intent);
+    if (Array.isArray(stored)) {
+      assert(stored.length <= CANDIDATES, 'damaged provider intent');
+      return {observed: stored.reduce((latest, entry) => Math.max(latest, entry?.observed ?? 0), 0),
+        proposals: stored};
+    }
+    assert(exact(stored, ['observed','proposals']) && natural(stored.observed) &&
+      Array.isArray(stored.proposals) && stored.proposals.length <= CANDIDATES, 'damaged provider intent');
+    return stored;
+  }
+
+  function proposals(base, list) {
     return list.map(entry => {
       assert(exact(entry, ['generation','base','observed','lease']) && natural(entry.generation) &&
         hex(entry.base) && natural(entry.observed) && validLease(entry.lease), 'damaged provider intent');
       return {...version(entry.generation, entry.lease), base:entry.base, observed:entry.observed};
     }).filter(entry => entry.base === base.tip && entry.generation === base.generation + 1);
   }
-  const store = list => replace(files.intent, list.map(({generation, base, observed, lease}) =>
-    ({generation, base, observed, lease})));
+  const store = (observed, list) => replace(files.intent, {observed, proposals: list.map(
+    ({generation, base, observed: seen, lease}) => ({generation, base, observed: seen, lease}))});
   const commit = ({generation, lease}) => replace(files.state, {format:FORMAT, generation, lease});
 
   // Only a version mismatch permits asking about another candidate. Offline
@@ -185,36 +204,73 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
   // proposal only when the witness confirms exactly that version.
   function recover(now) {
     let base = committed();
-    let pending = proposals(base);
+    const intent = intentState();
+    let pending = proposals(base, intent.proposals);
+    // Keep the latest observed time across unconfirmed checks, including ones
+    // that are no longer candidates after an earlier proposal is accepted.
+    let observed = intent.observed;
+    for (const entry of intent.proposals) {
+      assert(natural(entry?.observed), 'damaged provider intent');
+      observed = Math.max(observed, entry.observed);
+    }
     if (!current(base)) {
       const accepted = pending.find(current);
       if (!accepted) throw new WitnessMismatch();
       commit(accepted);
-      store([]);
+      store(observed, []);
       [base, pending] = [version(accepted.generation, accepted.lease), []];
+    } else if (observed !== intent.observed || Array.isArray(parse(files.intent))) {
+      store(observed, intent.proposals);
     }
     // An unaccepted check still fixes the clock. It grants nothing else.
-    for (const entry of pending) assert(now >= entry.observed, 'clock before interrupted check');
-    return {base, pending};
+    // A time already recorded in the committed lease is left to the lease
+    // rules, which treat a backward clock as a fault.
+    if (observed > base.lease.seen) assert(now >= observed, 'clock before interrupted check');
+    return {base, pending, observed};
+  }
+
+  // Publish the owner id only after it is fully written.
+  function publishLock() {
+    const tmp = files.lock + '.' + process.pid + '.' + randomBytes(8).toString('hex');
+    write(tmp, process.pid, 'wx');
+    try {
+      fs.linkSync(tmp, files.lock);
+      syncDirectory(files.lock);
+      return true;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      return false;
+    } finally {
+      try { fs.unlinkSync(tmp); } catch { /* The temporary name is already gone. */ }
+    }
   }
 
   // One writer at a time. A lock left by a process that died is taken over.
+  // An empty lock is not treated as abandoned.
   function exclusive(action) {
     for (let attempt = 0; ; attempt++) {
-      try { write(files.lock, process.pid, 'wx'); break; }
-      catch (error) {
-        if (error.code !== 'EEXIST') throw error;
-        let owner;
-        try { owner = Number(fs.readFileSync(files.lock, 'utf8')); } catch { continue; }
-        if (owner === process.pid) throw new Error('provider state is busy');
-        let alive = false;
-        if (Number.isSafeInteger(owner) && owner > 0) {
-          try { process.kill(owner, 0); alive = true; } catch (probe) { alive = probe.code === 'EPERM'; }
-        }
-        if (!alive) { try { fs.unlinkSync(files.lock); } catch { /* Someone else removed it. */ } continue; }
+      if (publishLock()) break;
+      let text;
+      try { text = fs.readFileSync(files.lock, 'utf8'); } catch { continue; }
+      if (text.trim() === '') {
         if (attempt >= 500) throw new Error('provider state is busy');
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        continue;
       }
+      const owner = Number(text);
+      if (owner === process.pid) throw new Error('provider state is busy');
+      let alive = false;
+      if (Number.isSafeInteger(owner) && owner > 0) {
+        try { process.kill(owner, 0); alive = true; } catch (probe) { alive = probe.code === 'EPERM'; }
+      } else {
+        // The owner id is not readable yet. Leave the lock in place.
+        if (attempt >= 500) throw new Error('provider state is busy');
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        continue;
+      }
+      if (!alive) { try { fs.unlinkSync(files.lock); } catch { /* Someone else removed it. */ } continue; }
+      if (attempt >= 500) throw new Error('provider state is busy');
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
     }
     try { return action(); }
     finally { fs.unlinkSync(files.lock); }
@@ -226,7 +282,7 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
       seen:0, expires:0, lastSlot:-1, phase:'new'});
     // Exclusive creation. A new trial starts without permission.
     write(files.state, {format:FORMAT, generation:1, lease:first.lease}, 'wx');
-    write(files.intent, [], 'wx');
+    write(files.intent, {observed: 0, proposals: []}, 'wx');
     syncDirectory(files.state);
     confirm(null, first.tip); // The stream must be unused.
   } else {
@@ -238,7 +294,7 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
     assert(!closed, 'provider closed');
     assert(natural(now) && natural(now + DAY), 'invalid time');
     return exclusive(() => {
-      const {base, pending} = recover(now);
+      const {base, pending, observed} = recover(now);
       const lease = base.lease;
       let verdict = null;
       // Evidence can only matter before a first lease or during a live one.
@@ -253,10 +309,11 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
       const proposal = version(base.generation + 1, {scope:lease.scope,
         day:verdict?.day ?? lease.day, tip:verdict?.tip ?? lease.tip, ...next});
       // Persist the intent, let the witness accept it, then commit locally.
-      store([...pending, {...proposal, base:base.tip, observed:now}].slice(-CANDIDATES));
+      const latest = Math.max(observed, now);
+      store(latest, [...pending, {...proposal, base:base.tip, observed:now}].slice(-CANDIDATES));
       confirm(base, proposal.tip);
       commit(proposal);
-      store([]);
+      store(latest, []);
       return {allowed, expires:next.expires, state:next.phase, event};
     });
   }
