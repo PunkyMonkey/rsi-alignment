@@ -294,6 +294,16 @@ function registry(path, trust, secret, createAt, witness) {
     throw error;
   }
 
+  // Thrown before anything is stored. The clock, the journal and every table
+  // are as they were, so the caller can try again with the right time.
+  function unacknowledged(skipped,missed) {
+    const error = new Error(`Cutoff refused. It would record ${skipped} missed UTC day${skipped === 1 ? '' : 's'}, ` +
+      `and the caller stated ${missed}. Nothing was changed.`);
+    error.code = 'ERR_CUTOFF_GAP';
+    error.missed = skipped;
+    throw error;
+  }
+
   function activeIssuer(issuer,now) {
     try { trust.active('issuer',issuer,now); }
     catch (error) {
@@ -303,15 +313,19 @@ function registry(path, trust, secret, createAt, witness) {
     return true;
   }
 
-  function closeDay(now) {
+  // `missed` is the number of whole UTC days the caller knows went by without
+  // a count. One wrong clock reading must not move the private clock for good,
+  // so a longer gap is recorded only when the caller states its exact length.
+  function closeDay(now, missed = 0) {
     const result = state.write(() => {
       const c = clock();
-      assert(natural(now) && now >= c.seen, 'cutoff');
+      assert(natural(now) && now >= c.seen && natural(missed), 'cutoff');
       const day = Math.floor(now / DAY);
       const gap = firstGap();
       // A lost acknowledgement must give the operator the same handoff.
       if (day === c.day && gap) withheld(day,gap);
       assert(day > c.day, 'cutoff');
+      if (day - c.day - 1 !== missed) unacknowledged(day - c.day - 1,missed);
       if (day > c.day+1) {
         // No historical snapshots exist. Record one bounded range at the
         // actual recovery time, without manufacturing daily totals.
@@ -378,13 +392,7 @@ function registry(path, trust, secret, createAt, witness) {
 
   function history() {
     return state.read(() => {
-      const rows = db.prepare('SELECT * FROM totals ORDER BY day').all();
-      // Preserve the initial signed-retry warning without hiding any closed days.
-      if (!rows.length && !firstGap()) {
-        const pending = db.prepare('SELECT 1 FROM held_revocations WHERE resolvedDay IS NULL LIMIT 1').get();
-        assert(!pending, 'pending revocation requires signed retry');
-      }
-      return rows.map(r => ({...r}));
+      return db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}));
     });
   }
 

@@ -75,7 +75,10 @@ test('interrupted credential revocation blocks edits and removes the old choice'
   const fields = ['holder0',1];
   const revoke = r => r.revoke(fields,signAs(f.issuers[0],'revoke',fields),START);
   interrupt(f,revoke,true);
-  assert.throws(() => f.records.history(), /signed retry/);
+  // The read sets the request aside and answers. An empty history hides nothing.
+  assert.deepEqual(f.records.history(), []);
+  assert.equal(sql(f.file, db => db.prepare('SELECT COUNT(*) n FROM held_revocations WHERE resolvedDay IS NULL').get().n), 1);
+  assert.throws(() => f.records.edit(...f.edit(0,1,'ON')), /pending revocation requires signed retry/);
   interrupt(f,revoke);
   assert.throws(() => f.records.edit(...f.edit(0,1,'ON')), /inactive/);
   const row = f.records.closeDay(START+DAY);

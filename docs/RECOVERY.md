@@ -35,7 +35,25 @@ The result describes that revision only. `pending` means the registry has an unr
 3. **Isolate.** If the witness confirms the previous version, the next write records the unaccepted holder edit in a private table. The hold and the original compete for the same witness generation. A delayed original cannot win after the hold. If the original wins first, recovery applies it.
 4. **Resume.** Keep the original journal until the local commit. If the hold itself was interrupted, reconstruct the same record and verify its fingerprint with the witness. Recheck the current state before handling another operation.
 
-The hold applies to one holder and starting revision. A conflicting ON or OFF cannot overwrite it. A valid withdrawal can supersede either pending choice. A matching signed retry resolves the hold. No held patch enters the tally. Issuer revocations use a separate check and can still stop the registry when eligibility is uncertain.
+The hold applies to one holder and starting revision. A conflicting ON or OFF cannot overwrite it. A valid withdrawal can supersede either pending choice. A matching signed retry resolves the hold. No held patch enters the tally.
+
+## Interrupted issuer revocation
+
+An issuer's revocation that the witness never accepted is set aside in its own private table. The issuer's signature is kept with it.
+
+- **Other members are not blocked.** They can withdraw or change their choice before and after midnight UTC.
+- **The affected member** can withdraw. ON, OFF and renewal are refused with "pending revocation requires signed retry" until the request is resolved.
+- **Same day.** The next accepted write on that UTC day checks the kept signature again and completes the revocation in the same witnessed step. If the affected member's own withdrawal came first, the kept request no longer matches and only the issuer can complete it.
+- **At midnight.** If the request is still unresolved, the registry does not guess. It keeps the uncontested figures and the sealed exceptions privately, publishes nothing for that day and reports `ERR_CUTOFF_WITHHELD`. Every later day is withheld as well, because the public chain cannot skip a day. A later retry by the issuer is accepted. It does not release a past count.
+- **Leases.** Without a published count nothing renews. Each lease keeps its original deadline and stops there.
+- **Missed days.** A cutoff that skips days records the range as missed, without counts. The caller must state the exact number of whole days that went by: `closeDay(now, missed)`. A call that skips days without stating them is refused with `ERR_CUTOFF_GAP` and changes nothing. One wrong clock reading cannot move the private clock.
+
+What this does not do:
+
+- Nothing resumes publication after a withheld or missed day. Who may resolve a disputed day is an open decision in [issue #21](https://github.com/PunkyMonkey/rsi-alignment/issues/21).
+- A hold that nobody completes keeps that member from choosing or renewing. Only withdrawal works.
+- A revocation that fails before the registry can store it leaves no record. The issuer receives an error and has to send it again.
+- A late retry cannot prove eligibility at a past cutoff. The issuer signs a tag and serial, not a date.
 
 ## Experiment log
 
@@ -44,6 +62,8 @@ The hold applies to one holder and starting revision. A conflicting ON or OFF ca
 | `node scripts/recovery.cjs` | Restoring old client files together cannot bring back withdrawn choices or expired leases while the witness stays current. |
 | `node scripts/interruption.cjs` | Stop a process before acceptance, after acceptance and during repair. Both cutoffs exclude the accepted withdrawal. Two retries return the same revision. |
 | `node scripts/midnight.cjs` | Compare both cutoff outcomes with uninterrupted controls. |
+| `node scripts/revocation.cjs` | Interrupt an issuer revocation before and after acceptance, around midnight. Each case is compared with an uninterrupted control. Expectations that wait for a human decision print OPEN. |
+| `node --test tests/revocation-unit.test.cjs tests/cutoff-gap.test.cjs` | Holds, signed retries, withheld days, missed ranges and a cutoff far in the future. |
 | `node --test tests/midnight.test.cjs` | Interrupt the hold itself. Test two pending members, delayed delivery, status permissions, revocation, expiry, tampering and the pause threshold. |
 
 In the [48-hour provider drill](../scripts/interruption.cjs), covered writes run at hours 0, 6, 12 and 18. At hour 24 the test interrupts expiry and tries a clock one millisecond earlier. The deadline survives a second crash. Fresh packets at hours 30, 36, 42 and 48 cannot restart the lease. All 12 protected writes run first on their respective attempts. Continuity between checks remains untested.

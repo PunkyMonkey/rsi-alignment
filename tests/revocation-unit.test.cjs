@@ -279,8 +279,8 @@ test('a missed range is recorded once without inventing counts or backdating a r
   const first = r.closeDay(midnight);
   interrupt(f,c => c.revoke(...revoke(f,midnight+DAY-1)));
   const at = midnight+3*DAY+100;
-  assert.throws(() => r.closeDay(at),{...withheld,day:first.day+3});
-  assert.throws(() => r.closeDay(at),withheld);
+  assert.throws(() => r.closeDay(at,2),{...withheld,day:first.day+3});
+  assert.throws(() => r.closeDay(at,2),withheld);
   const gaps = rows(f.file,'SELECT * FROM missed_cutoffs');
   assert.equal(gaps.length,1);
   assert.deepEqual([gaps[0].firstDay,gaps[0].lastDay,gaps[0].observed],[first.day+1,first.day+3,at]);
@@ -298,9 +298,9 @@ test('a lost reply to a missed range survives restart and protects evidence agai
   const f = setup(t);
   interrupt(f,c => c.revoke(...revoke(f,midnight-1)),true);
   const at = midnight+DAY;
-  interrupt(f,c => c.closeDay(at),true);
+  interrupt(f,c => c.closeDay(at,1),true);
   client(f,(q,send) => send(q),r => {
-    assert.throws(() => r.closeDay(at),withheld);
+    assert.throws(() => r.closeDay(at,1),withheld);
     assert.deepEqual(r.history(),[]);
     assert.throws(() => r.edit(...f.edit(0,2,'ON',at+1)),/inactive/);
     assert.equal(r.edit(...f.edit(1,1,'WITHDRAW',at+1)),2);

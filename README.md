@@ -14,7 +14,7 @@ A proposed phone setting lets verified people choose whether frontier AI rollout
 
 **Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.
 
-**Keep [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5#reproduce-with-synthetic-data) in draft.** The proposed recovery withholds a disputed count. Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
+**A disputed count stays withheld.** When an issuer's revocation is interrupted near midnight, other members can still withdraw and [the affected count is kept private](docs/RECOVERY.md#interrupted-issuer-revocation). Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
 
 - **Keep internal** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
 - **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.

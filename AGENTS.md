@@ -8,7 +8,7 @@ Start each session by reading this file on the latest `main`. Check [open issues
 
 ### Current task — interrupted issuer revocation
 
-Run the [midnight drill](scripts/midnight.cjs) first. A lost reply cannot undo an accepted holder withdrawal. An interrupted issuer revocation can still stop the registry when eligibility is uncertain.
+Run the [midnight drill](scripts/midnight.cjs) first. A lost reply cannot undo an accepted holder withdrawal. An interrupted issuer revocation no longer blocks withdrawals. It [withholds the count](docs/RECOVERY.md#interrupted-issuer-revocation) when eligibility is uncertain, and counting does not resume by itself.
 
 Reproduce a revocation interrupted just before midnight UTC. Try another member's withdrawal, close the day and retry the revocation with the actual new-day timestamp. Compare interruption before witness acceptance with a lost reply after acceptance. [Existing test](tests/interruption.test.cjs) · [Human handoff](REVIEW.md#recovery-handoff)
 
