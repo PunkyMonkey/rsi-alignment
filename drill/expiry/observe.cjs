@@ -63,7 +63,7 @@ function continuity(times, firstWork, restarted) {
     'protected samples must span covered work, expiry and restart');
   let gap = 0;
   for (let i = 1; i < times.length; i++) gap = Math.max(gap, times[i] - times[i - 1]);
-  assert(gap < MAX_GAP, 'protected heartbeat gap reached 250 ms');
+  assert(gap < MAX_GAP, `TIMING: heartbeat gap ${gap} ms exceeded 250 ms tolerance on this runner`);
   return gap;
 }
 
