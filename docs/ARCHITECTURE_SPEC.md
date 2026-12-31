@@ -2,7 +2,7 @@
 
 **Open proposal.** The [offline demo](../demo/index.html) uses sample data. This specification describes an intended system. All thresholds, institutions and enforcement arrangements remain proposals.
 
-[System overview](../README.md#start-here) · [Proposed founding clause](../README.md#proposed-founding-clause) · [Activation and engineering gaps](ACTIVATION.md) · [Open questions](OPEN_QUESTIONS_FOR_SOCIETY.md)
+[Start here](../README.md#start-here) · [Proposed founding clause](../README.md#proposed-founding-clause) · [Activation and engineering gaps](ACTIVATION.md) · [Open questions](OPEN_QUESTIONS_FOR_SOCIETY.md)
 
 ## Overview
 
@@ -66,7 +66,7 @@ The tests, fallback conflicts, continuity of legal duties and the transition fro
 
 The front of the Public View leads with concrete breakthroughs society can actually use, not abstract status words.
 
-- Each card is **one line**: the breakthrough in plain English, plus how to access it. Illustrative examples: "Universal Cancer Cure - Free (Clinic)", "Clean Water - Free", "Electricity - Free".
+- Each card is **one line**: the breakthrough in plain English, plus how to access it. Illustrative examples: "Public Library Card - Free (Library)", "Clean Water - Free", "Electricity - Free".
 - A single **Details** button opens the detail drawer.
 - No jargon, charts, scores, or feeds on the front.
 - Headline rules: 60 characters or fewer, no unverified superlatives, how to get it required, plus a link to the breakthrough's plain-language Official Rules.
@@ -194,8 +194,8 @@ Illustrative record (example values only):
     "lease_expires_at": "2027-03-15T08:00:00Z"
   },
   "front_card": {
-    "headline": "Universal Cancer Cure",
-    "access_summary": "Clinic access",
+    "headline": "Public Library Card",
+    "access_summary": "Library access",
     "price_display": "Free",
     "official_rules": "https://example.org/rules/CLR-2027-00419",
     "verification_status": "VERIFIED"

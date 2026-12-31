@@ -42,7 +42,7 @@ All of this was run. Every run exited with 0. The whole set took 154 seconds.
 
 `grid` and `reach` contain no randomness, so their three runs are one test repeated. That leaves 1,920,095 distinct generated comparisons, not counting `reach`. Repeated inputs among the random ones were not removed. Each run also compares the seven constants. The seed 1 reports list how often each answer occurred. Every lease state, every signal and every readiness message appeared.
 
-Python 3.12.3, the version line that the project names, gave the same totals for `lease`, `grid` and `reach`. It also gave no disagreement for `signal` and `coverage` at a count of 5,000 and `ramp` at 1,000.
+Python 3.12.3, which meets Python 3.12 or newer (CI uses 3.14), gave the same totals for `lease`, `grid` and `reach`. It also gave no disagreement for `signal` and `coverage` at a count of 5,000 and `ramp` at 1,000.
 
 `test_vectors.py` passes 14 tests on both Python versions, covering all 6 decision examples, all 5 lease examples and the lease timing table in `docs/VERIFICATION.md`.
 

@@ -10,7 +10,7 @@ Only the current `main` branch is actively maintained. There are no production r
 
 **Do not open a public GitHub issue, pull request, or comment for a sensitive security finding.**
 
-Please report vulnerabilities privately using GitHub's **[Private Vulnerability Reporting](https://github.com/PunkyMonkey/rsi-alignment/security/advisories/new)** for this repository (or through an established private channel with the maintainer).
+Report privately via GitHub Private Vulnerability Reporting (Security tab, then 'Report a vulnerability'): https://github.com/PunkyMonkey/rsi-alignment/security/advisories/new
 
 ### What to report privately
 Use private reporting for any finding that could affect protocol integrity, safety boundaries, or privacy, including:
