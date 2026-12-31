@@ -79,11 +79,16 @@ function openPage(options) {
 const SANDBOX_BUTTONS = ['test-proof', 'verify-btn'];
 
 // Does this text state that activation is on? Only a plain statement counts:
-// the word "activation", then nothing but linking words, then the status.
-// "Activation depends on the checks", "activation is not enabled" and "until
-// activation is enabled" do not count.
+// the word "activation", then nothing but linking words or marks, then the
+// status. "Activation depends on the checks", "activation is not enabled" and
+// "until activation is enabled" do not count.
 const STATED = /^((?:[\s"'`*_()[\]:=|–—-]|\b(?:is|are|was|were|has|have|had|been|now|currently|status|state|set|to|switched|turned|went|goes|stays|remains|marked|as)\b)*)(unlocked|enabled|lifted|no longer locked|not locked|live|active|on)\b(?!-|\s*(?:\/|·|or\b|and\b)|\s+hold\b|\s+(?:only|after|when|if|once|unless|until)\b)/i;
 const VERB = /\b(is|are|was|were|been|now|switched|turned|went|goes|stays|remains)\b/i;
+// A colon or an equals sign states a status as plainly as a verb does: "activation: on".
+const ASSIGNS = /[:=]/;
+// In small letters "on" is also a preposition. It is one only before these nouns:
+// "on the agenda", "on track", "on our roadmap". "on hold" is left out by STATED.
+const ON_NOUN = /^\s+(?:(?:the|our|its)\s+)?(?:agenda|track|roadmap)\b/i;
 const HEDGE = /\b(until|unless|if|when|once|before|after|whether|would|could|should|cannot|never|not|no|nor|without)\b/i;
 function saysActivationIsOn(text) {
   for (const found of text.matchAll(/\bactivation\b/gi)) {
@@ -91,14 +96,15 @@ function saysActivationIsOn(text) {
     // A sentence that opens with a condition or a denial makes no claim.
     if (!stated || HEDGE.test(text.slice(0, found.index).split(/[.!?\n]/).pop())) continue;
     const [, links, status] = stated;
-    // In small letters "on" is a status only where the statement ends with it,
-    // or goes on to say for whom or since when. "Activation is on the agenda" is not one.
+    // In small letters "on" is a status whatever follows it: a place, a scope or a
+    // starting time. The only exception is the short list of nouns in ON_NOUN.
     const after = text.slice(found.index + found[0].length + stated[0].length);
-    if (/^on$/i.test(status) && status !== 'ON' &&
-      !/^\s*(?:$|[.,;:!?)\]"'`]|(?:for|now|again|today|everywhere|worldwide|globally)\b)/.test(after)) continue;
+    if (/^on$/i.test(status) && status !== 'ON' && ON_NOUN.test(after)) continue;
     // "ON" in capitals, "unlocked", "enabled" and "lifted" are a status by themselves.
-    // "on", "live" and "active" need a verb before them: "is live", "switched on".
-    if (status === 'ON' || /^(unlocked|enabled|lifted|no longer locked|not locked)$/i.test(status) || VERB.test(links)) return true;
+    // "on", "live" and "active" need a verb, a colon or an equals sign before them:
+    // "is live", "switched on", "activation: on", "activation = active".
+    if (status === 'ON' || /^(unlocked|enabled|lifted|no longer locked|not locked)$/i.test(status) ||
+      VERB.test(links) || ASSIGNS.test(links)) return true;
   }
   return false;
 }
@@ -486,7 +492,13 @@ test('no code and no document says that activation is on', () => {
     'console.log("activation enabled")', 'Global activation is live', 'Global activation: ON', 'Global activation — unlocked',
     '**Global activation** is now enabled', 'Global activation has been switched on', 'Global activation is no longer locked',
     'activation = ON', '| Global activation | Unlocked |', 'Status: global activation is active',
-    'Global activation is on.', 'Activation has been turned on for every provider']) assert(saysActivationIsOn(text), text);
+    'Global activation is on.', 'Activation has been turned on for every provider',
+    // "on" followed by a place, a scope or a starting time.
+    'Global activation is on in every region.', 'Activation is on across all providers', 'Activation is on from 1 January.',
+    'Activation is on at both labs', 'Global activation is on since Monday', 'Activation is on, and renewals follow',
+    // A status in small letters after a colon or an equals sign.
+    'Global activation: on', 'activation = on', 'Global activation: live', 'activation=active', 'Activation: on for all providers',
+    ]) assert(saysActivationIsOn(text), text);
   for (const text of ['Global activation LOCKED', 'Global activation stays locked.', 'Global activation is not enabled.',
     'Activation depends on the checks below.', 'No experiment can switch activation on by itself: it is never enabled here.',
     'Binding activation: blockers resolved, measurements validated, public approval',
@@ -495,5 +507,7 @@ test('no code and no document says that activation is on', () => {
     '## Activation: open questions', 'Activation needs a live witness and enabled providers.',
     'Global activation is unlocked only after public approval.', 'Until activation is enabled, nothing here binds anyone.',
     'Activation is enabled only when both gates are ready.', 'activation: ON/OFF',
-    'Activation is on the agenda for the next review.', 'Activation is on track for review and stays locked.']) assert(!saysActivationIsOn(text), text);
+    'Activation is on the agenda for the next review.', 'Activation is on track for review and stays locked.',
+    'Activation is on the roadmap for a later phase.', 'Activation is on our roadmap.', 'Activation: on hold until independent review.',
+    'activation: on/off', 'Activation: open questions for reviewers']) assert(!saysActivationIsOn(text), text);
 });
