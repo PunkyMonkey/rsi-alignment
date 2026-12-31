@@ -2,7 +2,7 @@
 // metadata. Never import real identities, keys or preferences.
 'use strict';
 const assert = require('node:assert/strict');
-const {DAY, natural, token, digest, checkSignature, decodeHolder} = require('./proofs.cjs');
+const {DAY, natural, token, digest, checkSignature, decodeHolder, checkedRevocations} = require('./proofs.cjs');
 const {openDatabase} = require('./database.cjs');
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
@@ -58,7 +58,8 @@ const stateQueries = [
 function loadKeyRevocations(path, witness) {
   const state = openDatabase(path, false, stateQueries, witness);
   try {
-    return state.read(() => state.db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
+    return checkedRevocations(state.read(() =>
+      state.db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id)));
   } finally { state.close(); }
 }
 
@@ -87,7 +88,7 @@ function registry(path, trust, secret, createAt, witness) {
   // tables from other work stay separate and are not created here.
   let busy = 0;
   function reloadKeys() {
-    trust.remember(db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
+    trust.remember(checkedRevocations(db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id)));
   }
   function read(action) {
     busy++;

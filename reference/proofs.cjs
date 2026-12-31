@@ -46,7 +46,16 @@ function checkSignature(key, kind, fields, proof) {
 
 // Roster comes from the local operator, never from the signed request.
 // A key cannot occupy multiple seats or roles. Expired mandates cannot sign.
+const checked = Symbol('witness-checked revocations');
+
+// Only a witness-checked loader may mark a revocation list as loaded.
+function checkedRevocations(ids) {
+  assert(Array.isArray(ids), 'revocations');
+  return Object.freeze({mark: checked, ids: Object.freeze([...ids])});
+}
+
 function trust(roster, stored) {
+  assert(stored === undefined, 'revocations unloaded');
   const entries = new Map();
   const keys = new Set();
   for (const {id, role, publicKey, from, until, human} of roster) {
@@ -59,9 +68,9 @@ function trust(roster, stored) {
   const revoked = new Set();
   let loaded = false;
   let store = null;
-  function remember(ids) {
-    assert(Array.isArray(ids), 'revocations');
-    for (const id of ids) {
+  function remember(list) {
+    assert(list && list.mark === checked && Array.isArray(list.ids), 'revocations unloaded');
+    for (const id of list.ids) {
       assert(token(id), 'revocation');
       revoked.add(id);
     }
@@ -99,9 +108,8 @@ function trust(roster, stored) {
   function unbind(current) {
     if (store === current) store = null;
   }
-  if (stored !== undefined) remember(stored);
   return {active, check, quorum, revoke, bind, unbind, remember};
 }
 
 module.exports = {HOUR, DAY, STEP, SUNSET, natural, token, digest, exact, keyId, decodeHolder,
-  signAs, checkSignature, trust};
+  signAs, checkSignature, trust, checkedRevocations};
