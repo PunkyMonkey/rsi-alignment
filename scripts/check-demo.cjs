@@ -168,14 +168,16 @@ async function check(session) {
 }
 
 async function main() {
+  // Chrome's sandbox does not start for root, and this check never switches it
+  // off: the page must be shown with the protections a visitor's browser has.
+  if (process.getuid?.() === 0) {
+    throw new Error('Run this check as a user other than root. Chrome keeps its sandbox on, and the sandbox does not start for root.');
+  }
   const port = await freePort();
   const driver = spawn('chromedriver', ['--port=' + port]);
   try {
     const base = await start(driver, port);
     const args = ['--headless', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND'];
-    // Chrome refuses to start its sandbox as root, which is how most containers run.
-    // The page is a local file and the network is switched off above.
-    if (process.getuid?.() === 0) args.push('--no-sandbox');
     const {sessionId, capabilities} = await request(base + '/session', {
       capabilities: {alwaysMatch: {browserName: 'chrome', 'goog:chromeOptions': {args}}}
     });
