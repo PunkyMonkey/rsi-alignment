@@ -34,7 +34,7 @@ Each question lists **why it matters**, the **current proposal**, and **what a g
 
 ### A4. How should a pause be communicated without causing alarm or fatigue?
 - **Why it matters:** alarm-style alerts that ask nothing of the reader train people to ignore them.
-- **Current proposal:** calm wording, fixed field order, clear reason and end date.
+- **Current proposal:** calm wording, fixed field order, clear reason and end date. Pause length, an end date and a restart after pause are not built yet.
 - **Good answer:** tested notice templates and a closure message when a pause ends.
 
 ### A5. When is the global activation gate met, and how is "frontier" defined?

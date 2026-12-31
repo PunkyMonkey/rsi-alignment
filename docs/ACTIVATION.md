@@ -68,4 +68,4 @@ In the [offline demo](../README.md#try-the-demo), open **Global activation** to 
 
 ## After activation
 
-The example pause rule is separate. At **two consecutive daily counts**, more than **15%** of the eligible verified pool must have an active preference, with **at least 60% OFF** among those preferences. Renewals then stop. Providers check every six hours and pause by the end of the existing 24-hour lease. A restart follows [additional safeguards](ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes).
+The example pause rule is separate. At **two consecutive daily counts**, more than **15%** of the eligible verified pool must have an active preference, with **at least 60% OFF** among those preferences. Renewals then stop. Providers check every six hours and pause by the end of the existing 24-hour lease. A restart would follow [additional safeguards](ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes). Those safeguards, the pause length and the re-audit are not built yet.
