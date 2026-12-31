@@ -142,6 +142,33 @@ function open(start = START) {
       return observe(now, gate.check(now));
     }
 
+    function renew(now) {
+      if (closed) throw new Error('session closed');
+      if (!gate) throw new Error('lease not started');
+      const rows = history();
+      const evidence = rows.length >= 2 && rows[rows.length - 1].day === Math.floor(now / DAY)
+        ? packet(now) : undefined;
+      return observe(now, gate.check(now, evidence));
+    }
+
+    function reopen() {
+      if (closed) throw new Error('session closed');
+      if (!gate) throw new Error('lease not started');
+      gate.close();
+      gate = null;
+      const gateTrust = trust(roster, witness(file));
+      gateTrust.remember(loadKeyRevocations(file, witness(file)));
+      gate = provider(gatePath, enrollment, gateTrust, undefined, witness(gatePath));
+    }
+
+    function withdrawalStatus(person, revision, now) {
+      if (closed) throw new Error('session closed');
+      const row = holder(person);
+      if (revisions[person] === null) throw new Error('not enrolled');
+      const fields = [row.id, revision, now, now + 60000];
+      return records.withdrawalStatus(fields, signAs(row, 'withdrawal-status', fields), now);
+    }
+
     function close() {
       if (closed) return;
       closed = true;
@@ -153,7 +180,7 @@ function open(start = START) {
     }
 
     enrollAll(start);
-    return {start, choose, count, beginLease, check, history, recorded, close};
+    return {start, choose, withdrawalStatus, count, beginLease, renew, check, reopen, history, recorded, close};
   } catch (error) {
     discard();
     throw error;
