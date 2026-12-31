@@ -38,7 +38,9 @@ if (process.argv[2] === '--probe') {
       const team = (r, n) => Array.from({length:n}, (_, i) => key(r + i, r));
       const council = team('council',12), labs = team('lab',2), providers = team('provider',2);
       const evaluator = key('eval','evaluator'), auditor = key('auditor0','auditor');
-      const authority = trust([...council, ...labs, ...providers, evaluator, auditor].map(({privateKey, ...e}) => e), []);
+      const {loadKeyRevocations} = from('reference/registry.cjs');
+      const authority = trust([...council, ...labs, ...providers, evaluator, auditor].map(({privateKey, ...e}) => e));
+      authority.remember(loadKeyRevocations(f.file, f.witness(f.file)));
       const now = START + 2 * DAY, today = now / DAY;
       const one = record(today - 1, 0, 20, GENESIS), two = record(today, 0, 20, one.tip);
       const scope = {provider:'provider0', lab:'lab0', capacity:'highest', release:'demo', revision:'v1'};
@@ -73,7 +75,13 @@ if (process.argv[2] === '--probe') {
     's-mandate-start': () => {
       const issuer = key('issuer0','issuer');
       const {privateKey, ...entry} = issuer;
-      trust([{...entry, from:START + DAY}], []).check('issuer', 'revoke', ['holder0',1], signAs(issuer, 'revoke', ['holder0',1]), START);
+      const f = fixture();
+      try {
+        const {loadKeyRevocations} = from('reference/registry.cjs');
+        const mandate = trust([{...entry, from:START + DAY}]);
+        mandate.remember(loadKeyRevocations(f.file, f.witness(f.file)));
+        mandate.check('issuer', 'revoke', ['holder0',1], signAs(issuer, 'revoke', ['holder0',1]), START);
+      } finally { f.cleanup(); }
       return 'signature accepted one day before the mandate starts';
     },
     'v-lab': () => foreignSigner('lab'),

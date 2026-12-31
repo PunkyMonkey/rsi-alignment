@@ -97,9 +97,11 @@ test('two checks leave a stopped takeover lock in place and both fail closed', a
     const {provider} = require(${JSON.stringify(join(__dirname, '../review/claude/adapter/provider.cjs'))});
     const {connection} = require(${JSON.stringify(join(__dirname, 'support/witness.cjs'))});
     const {trust} = require(${JSON.stringify(join(__dirname, '../reference/proofs.cjs'))});
+    const {loadKeyRevocations} = require(${JSON.stringify(join(__dirname, '../reference/registry.cjs'))});
     const {createPublicKey} = require('node:crypto');
     const task = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-    const authority = trust(task.roster.map(entry => ({...entry, publicKey: createPublicKey(entry.publicKey)})), []);
+    const authority = trust(task.roster.map(entry => ({...entry, publicKey: createPublicKey(entry.publicKey)})));
+    authority.remember(loadKeyRevocations(task.registry, connection(task.registryWitness)));
     const gate = provider(task.path, task.enrollment, authority, undefined, connection(task.witness));
     try { gate.check(task.now); process.exit(0); }
     catch (error) { console.error(error.message); process.exit(2); }
@@ -109,7 +111,8 @@ test('two checks leave a stopped takeover lock in place and both fail closed', a
   }));
   const payload = JSON.stringify({
     path: trial.path, enrollment: trial.f.scope(), roster,
-    witness: trial.f.witnessConfig(trial.path), now: trial.issuedAt + 1
+    witness: trial.f.witnessConfig(trial.path), now: trial.issuedAt + 1,
+    registry: trial.f.file, registryWitness: trial.f.witnessConfig(trial.f.file)
   });
   const run = () => new Promise(resolve => {
     const child = spawn(process.execPath, [script], {stdio: ['pipe', 'ignore', 'pipe']});
