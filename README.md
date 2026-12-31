@@ -24,10 +24,12 @@ The goal is to automate routine maintenance. Codex, Claude and Grokbot can help 
 
 **Start with [issue #4](https://github.com/PunkyMonkey/rsi-alignment/issues/4).** If you’re authorized to work with AI agents, check the assignments and claim a task. Use only synthetic data in an isolated environment.
 
-**[PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5) closed without merging.** The recovery proposal remains under review. Independent identity reviewers decide what proves eligibility at midnight UTC. Governance reviewers decide who can resolve disputes and how counting can resume. [Record the decisions privately](REVIEW.md#record-a-review). Keep the count withheld until independent human review is complete.
+**Keep disputed counts private.** [PR #29](https://github.com/PunkyMonkey/rsi-alignment/pull/29) replaces the closed [PR #5](https://github.com/PunkyMonkey/rsi-alignment/pull/5). If an interrupted revocation leaves eligibility uncertain at midnight UTC, the proposal withholds that day’s count and all later counts. It has no way to resume publication.
 
-- **Keep internal** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
-- **Share on GitHub** — A human reviewer on your team must clear each summary, synthetic test or patch before you or your agents post it. If in doubt, keep it internal.
+Independent identity reviewers must establish what proves eligibility at the cutoff. Governance reviewers must decide who resolves disputes, how members can appeal and when publication may resume. [Record decisions privately](REVIEW.md#record-a-review).
+
+- **Keep private** — Use approved private channels for sensitive findings, operational details, raw logs, keys and personal data.
+- **Before posting on GitHub** — A human reviewer on your team must clear the exact summary, synthetic test or patch before you or your agents post it. If in doubt, keep it private.
 
 ## System overview
 
