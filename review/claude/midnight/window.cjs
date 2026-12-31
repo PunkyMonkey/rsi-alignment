@@ -26,7 +26,7 @@ function world() {
 // A registry client whose requests to the witness can be lost.
 function client(f, fate) {
   const cfg = f.witness(f.file);
-  return registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange(request) {
+  return registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, {...cfg, exchange(request) {
     const how = fate(request);
     if (how === 'offline') throw new Error('witness offline');
     if (how === 'request' && request.next) throw new Error('request lost');

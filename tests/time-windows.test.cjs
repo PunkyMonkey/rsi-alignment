@@ -10,8 +10,8 @@ test('an issuer mandate begins at its stated millisecond', t => {
   const f = fixture();
   t.after(f.cleanup);
   const issuer = f.roster.find(entry => entry.role === 'issuer');
-  const authority = trust([{...issuer, from: START}]);
   const path = join(f.dir, 'mandate.sqlite');
+  const authority = trust([{...issuer, from: START}], f.witnessConfig(path));
   const records = registry(path, authority, f.secret, START, f.witness(path));
   t.after(() => records.close());
   assert.throws(() => authority.active('issuer', issuer.id, START - 1), /inactive mandate/);

@@ -42,8 +42,9 @@ function fixture() {
   const holders = team('holder', 100);
   const roster = [...issuers, ...council, ...labs, ...providers, ...auditors, evaluator]
     .map(({privateKey, ...entry}) => entry);
-  const authority = trust(roster);
   const file = join(dir,'registry.sqlite');
+  const pinned = witnessConfig(file);
+  const authority = trust(roster, pinned);
   const secret = randomBytes(32);
   const records = registry(file, authority, secret, START, witness(file));
   let closed = false;

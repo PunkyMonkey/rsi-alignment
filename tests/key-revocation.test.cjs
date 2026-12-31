@@ -14,9 +14,13 @@ function copyPair(from, to) {
   for (const suffix of ['', '.checkpoint.sqlite']) copyFileSync(from + suffix, to + suffix);
 }
 
+function pinned(f, path = f.file) {
+  return trust(f.roster, f.witnessConfig(path));
+}
+
 function restart(f) {
   f.records.close();
-  const authority = trust(f.roster);
+  const authority = pinned(f);
   const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   return {authority, records};
 }
@@ -57,7 +61,7 @@ test('restoring a backup taken before a key revocation is rejected', t => {
   t.after(f.cleanup);
   const path = join(f.dir, 'restore.sqlite');
   const open = (authority, at) => registry(path, authority, f.secret, at, f.witness(path));
-  let authority = trust(f.roster);
+  let authority = pinned(f, path);
   let records = open(authority, START);
   records.enroll(...f.credential(0));
   records.close();
@@ -68,7 +72,7 @@ test('restoring a backup taken before a key revocation is rejected', t => {
   records.close();
   copyPair(path, path + '.current');
   copyPair(path + '.before', path);
-  authority = trust(f.roster);
+  authority = pinned(f, path);
   records = open(authority);
   try {
     assert.throws(() => records.history(), /witness mismatch/);
@@ -76,7 +80,7 @@ test('restoring a backup taken before a key revocation is rejected', t => {
     assert.throws(() => records.closeDay(START + DAY), /witness mismatch/);
   } finally { records.close(); }
   copyPair(path + '.current', path);
-  authority = trust(f.roster);
+  authority = pinned(f, path);
   records = open(authority);
   try {
     assert.throws(() => authority.active('issuer', f.issuers[0].id, START), /untrusted role/);
@@ -161,12 +165,12 @@ test('key revocation storage stays compatible with separate member-credential ta
 test('role checks and revoke refuse until a registry has loaded revocations', t => {
   const f = fixture();
   t.after(f.cleanup);
-  const authority = trust(f.roster);
+  const authority = pinned(f);
   assert.throws(() => authority.active('issuer', f.issuers[0].id, START), /revocations unloaded/);
   assert.throws(() => authority.check('issuer', 'credential', f.credential(0)[0], f.credential(0)[1], START), /revocations unloaded/);
   assert.throws(() => authority.quorum('check', [12], f.council.slice(0, 8).map(seat => signAs(seat, 'check', [12])), START), /revocations unloaded/);
   assert.throws(() => authority.revoke(f.issuers[0].id), /no registry/);
-  const listed = trust(f.roster);
+  const listed = pinned(f);
   assert.throws(() => listed.remember([]), /revocations unloaded/);
   assert.throws(() => listed.active('issuer', f.issuers[0].id, START), /revocations unloaded/);
   f.populate();
@@ -210,7 +214,7 @@ test('one trust object accepts only one open registry', t => {
   const f = fixture();
   t.after(f.cleanup);
   assert.throws(() => registry(f.file, f.authority, f.secret, undefined, f.witness(f.file)), /already attached/);
-  const other = trust(f.roster);
+  const other = pinned(f);
   const records = registry(f.file, other, f.secret, undefined, f.witness(f.file));
   t.after(() => records.close());
   assert.equal(records.history().length, 0);
@@ -246,13 +250,13 @@ test('restoring a backup taken before a council key revocation is rejected', t =
   const packet = f.packet(0, START + 2 * DAY, history);
   f.records.close();
   copyPair(f.file, f.file + '.before');
-  let authority = trust(f.roster);
+  let authority = pinned(f);
   let records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   authority.revoke('council0');
   records.close();
   copyPair(f.file, f.file + '.current');
   copyPair(f.file + '.before', f.file);
-  authority = trust(f.roster);
+  authority = pinned(f);
   records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   const gatePath = join(f.dir, 'council-gate.sqlite');
   const now = START + 2 * DAY;
@@ -264,7 +268,7 @@ test('restoring a backup taken before a council key revocation is rejected', t =
     } finally { gate.close(); }
   } finally { records.close(); }
   copyPair(f.file + '.current', f.file);
-  authority = trust(f.roster);
+  authority = pinned(f);
   records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   try {
     const gate = provider(gatePath, f.scope(), authority, undefined, f.witness(gatePath));
@@ -280,12 +284,12 @@ test('an unverified registry pair does not load revocations into trust', t => {
   f.records.enroll(...f.credential(0));
   f.records.close();
   copyPair(f.file, f.file + '.before');
-  let authority = trust(f.roster);
+  let authority = pinned(f);
   let records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   authority.revoke(f.issuers[0].id);
   records.close();
   copyPair(f.file + '.before', f.file);
-  authority = trust(f.roster);
+  authority = pinned(f);
   records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   try {
     assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /witness mismatch/);
@@ -300,12 +304,12 @@ test('opening and closing an unverified backup leaves trust unloaded', t => {
   f.records.enroll(...f.credential(0));
   f.records.close();
   copyPair(f.file, f.file + '.before');
-  let authority = trust(f.roster);
+  let authority = pinned(f);
   let records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   authority.revoke(f.issuers[0].id);
   records.close();
   copyPair(f.file + '.before', f.file);
-  const stale = trust(f.roster);
+  const stale = pinned(f);
   const opened = registry(f.file, stale, f.secret, undefined, f.witness(f.file));
   try {
     assert.throws(() => stale.active('issuer', f.issuers[1].id, START), /witness mismatch/);
@@ -323,7 +327,7 @@ test('a hand-made empty revocation list does not load trust', t => {
   assert.equal(proofs.issueRevocations, undefined);
   const lists = require('../reference/revocation-list.cjs');
   assert.equal(lists.issueRevocations, undefined);
-  const authority = trust(f.roster);
+  const authority = pinned(f);
   const standInDb = {prepare() { return {all() { return []; }}; }};
   const standIn = {db: standInDb, read(action) { return action(); }};
   for (const helper of Object.values(lists)) {
@@ -370,13 +374,13 @@ test('a provider check loads key revocations without the registry storage key', 
   f.authority.revoke('council0');
   const ids = loadKeyRevocations(f.file, f.witness(f.file));
   assert.deepEqual([...ids], ['council0']);
-  const authority = trust(f.roster);
+  const authority = pinned(f);
   authority.remember(ids);
   assert.throws(() => authority.active('council', 'council0', START), /untrusted role/);
   assert.throws(() => f.authority.revoke('not-a-seat'), /unknown seat/);
 });
 
-test('a handle whose db getter switches after the first read is refused', t => {
+test('revocation lists are built only from the confirmed connection', t => {
   const f = fixture();
   t.after(f.cleanup);
   const other = fixture();
@@ -408,7 +412,7 @@ test('a handle whose db getter switches after the first read is refused', t => {
   assert.throws(() => lists.revocationsFromState(handle), /revocations unloaded/);
 });
 
-test('a confirmed database with a replaced prepare is refused', t => {
+test('revocation lists stay tied to the opened connection', t => {
   const f = fixture();
   t.after(f.cleanup);
   f.records.close();
@@ -429,7 +433,7 @@ test('a confirmed database with a replaced prepare is refused', t => {
   assert.throws(() => lists.revocationsFromOpenDb(db), /revocations unloaded/);
 });
 
-test('a list from a different clean registry is refused', t => {
+test('a list from another registry is refused', t => {
   const f = fixture();
   t.after(f.cleanup);
   const other = fixture();
@@ -437,6 +441,58 @@ test('a list from a different clean registry is refused', t => {
   const list = loadKeyRevocations(other.file, other.witness(other.file));
   assert.throws(() => f.authority.remember(list), /revocations unloaded/);
   assert.equal(f.authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
+});
+
+test('a provider gate refuses a list from another registry', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  f.populate();
+  const anchor = checkpoint(f.records.closeDay(START + DAY));
+  f.records.closeDay(START + 2 * DAY);
+  const authority = pinned(f);
+  const foreign = loadKeyRevocations(other.file, other.witness(other.file));
+  assert.throws(() => authority.remember(foreign), /revocations unloaded/);
+  assert.throws(() => authority.active('council', 'council0', START), /revocations unloaded/);
+  authority.remember(loadKeyRevocations(f.file, f.witness(f.file)));
+  const path = join(f.dir, 'pinned-provider.sqlite');
+  const gate = provider(path, f.scope(), authority, anchor, f.witness(path));
+  t.after(() => gate.close());
+  assert.equal(gate.check(START + 2 * DAY, f.packet(0, START + 2 * DAY)).allowed, true);
+});
+
+test('a list from another registry is refused before a registry attaches', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  f.records.close();
+  const authority = pinned(f);
+  const foreign = loadKeyRevocations(other.file, other.witness(other.file));
+  assert.throws(() => authority.remember(foreign), /revocations unloaded/);
+  const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  t.after(() => records.close());
+  assert.equal(authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
+});
+
+test('bind refuses a stand-in that only carries a registry identity', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  f.records.close();
+  const authority = pinned(f);
+  const standIn = {
+    identity: other.witnessConfig(other.file),
+    load() {},
+    persist() {},
+    guard() {}
+  };
+  assert.throws(() => authority.bind(standIn), /revocations unloaded/);
+  const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  t.after(() => records.close());
+  assert.equal(authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
 });
 
 test('a restart after reopen still refuses a key revoked before the close', t => {

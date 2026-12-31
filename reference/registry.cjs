@@ -5,6 +5,11 @@ const assert = require('node:assert/strict');
 const {DAY, natural, token, digest, checkSignature, decodeHolder} = require('./proofs.cjs');
 const {revocationsFromState, revocationsFromOpenDb} = require('./revocation-list.cjs');
 const {openDatabase} = require('./database.cjs');
+
+const issuedRegistries = new WeakSet();
+function issuedRegistry(value) {
+  return issuedRegistries.has(value);
+}
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
 const {REVIEW} = require('../core/policy.cjs');
@@ -114,6 +119,7 @@ function registry(path, trust, secret, createAt, witness) {
       if (!busy && !db.isTransaction) read(() => {});
     }
   };
+  issuedRegistries.add(keys);
   try {
     trust.bind(keys);
   } catch (error) {
@@ -283,4 +289,4 @@ function registry(path, trust, secret, createAt, witness) {
     history: () => read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
     close() { trust.unbind(keys); state.close(); box.clear(); }};
 }
-module.exports = {registry, loadKeyRevocations};
+module.exports = {registry, loadKeyRevocations, issuedRegistry};

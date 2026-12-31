@@ -28,7 +28,7 @@ function pending(f) {
 }
 function interrupt(f, action, before = false) {
   const cfg = f.witness(f.file);
-  const client = registry(f.file, trust(f.roster), f.secret, undefined, {...cfg, exchange: req => {
+  const client = registry(f.file, trust(f.roster, f.witnessConfig(f.file)), f.secret, undefined, {...cfg, exchange: req => {
     if (req.next && before) throw new Error('request lost');
     const reply = cfg.exchange(req);
     if (req.next) throw new Error('reply lost');
@@ -132,7 +132,7 @@ test('repair is read-only at the witness and a false successor reply cannot cons
   const cfg = f.witness(f.file);
   const calls = [];
   let corrupt = true;
-  const client = registry(f.file,trust(f.roster),f.secret,undefined,{...cfg, exchange: req => {
+  const client = registry(f.file,trust(f.roster, f.witnessConfig(f.file)),f.secret,undefined,{...cfg, exchange: req => {
     calls.push(req);
     const proof = cfg.exchange(req);
     return corrupt ? {...proof,signature:'bad'} : proof;
@@ -188,7 +188,7 @@ test('a later accepted version fences out an otherwise valid older patch', t => 
 test('a missing journal cannot bootstrap an empty replacement on reopen', t => {
   const f = setup(t);
   const path = join(f.dir,'separate.sqlite');
-  const open = at => registry(path,trust(f.roster),f.secret,at,f.witness(path));
+  const open = at => registry(path,trust(f.roster, f.witnessConfig(path)),f.secret,at,f.witness(path));
   open(START).close();
   renameSync(path+'.redo.sqlite',path+'.removed.sqlite');
   assert.throws(() => open(), /ENOENT/);
