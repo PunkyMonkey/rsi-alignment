@@ -94,11 +94,11 @@ function providerContractExtra(label, openProvider) {
 
   // One adapter with its own state and witness. Every check compares what is
   // allowed and when the lease expires, since no extra lease time is the rule.
-  function start(t) {
+  function start(t, authority = world().authority) {
     const w = world();
     const path = join(w.f.dir, 'extra-' + sessions++ + '.state');
     const witness = w.f.witness(path);
-    const open = anchor => openProvider(path, w.f.scope(), w.authority, anchor, witness);
+    const open = anchor => openProvider(path, w.f.scope(), authority, anchor, witness);
     let gate = open(checkpoint(w.records[0]));
     t.after(() => gate?.close());
     const session = {
@@ -156,6 +156,34 @@ function providerContractExtra(label, openProvider) {
     session.check(EXPIRY + 1, w.on(EXPIRY + 1), false, EXPIRY, 'expired', 'ON after expiry');
     session.reopen();
     session.check(EXPIRY + STEP, w.on(EXPIRY + STEP), false, EXPIRY, 'expired', 'ON after expiry and reopening');
+  });
+
+  // After OFF or expiry nothing can renew. The provider should not even look:
+  // looking costs signature checks, and it moves the stored checkpoint to a
+  // day the lease never covered.
+  test(label + ': once the lease is paused or over, later evidence is not looked at', t => {
+    const w = world();
+    let looked = 0;
+    const counting = {...w.authority};
+    for (const name of ['active', 'check', 'quorum'])
+      counting[name] = (...args) => { looked++; return w.authority[name](...args); };
+    const paused = start(t, counting);
+    paused.issue();
+    assert(looked > 0, 'issuing a lease looks at the evidence');
+    paused.check(RENEW, w.off(RENEW, w.paused(RENEW)), true, EXPIRY, 'off', 'OFF adds no time');
+    looked = 0;
+    paused.check(RENEW + STEP, w.on(RENEW + STEP), true, EXPIRY, 'off', 'ON after OFF');
+    paused.reopen();
+    paused.check(RENEW + 2 * STEP, w.on(RENEW + 2 * STEP), true, EXPIRY, 'off', 'ON after OFF and reopening');
+    assert.equal(looked, 0, 'evidence was looked at after OFF');
+    const over = start(t, counting);
+    over.issue();
+    over.check(EXPIRY, undefined, false, EXPIRY, 'expired', 'the lease runs out');
+    looked = 0;
+    over.check(EXPIRY + STEP, w.on(EXPIRY + STEP), false, EXPIRY, 'expired', 'ON after expiry');
+    over.reopen();
+    over.check(EXPIRY + 2 * STEP, w.on(EXPIRY + 2 * STEP), false, EXPIRY, 'expired', 'ON after expiry and reopening');
+    assert.equal(looked, 0, 'evidence was looked at after expiry');
   });
 
   test(label + ': a first signal of OFF never issues a lease, also when ON follows', t => {
