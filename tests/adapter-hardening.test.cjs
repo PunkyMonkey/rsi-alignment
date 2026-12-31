@@ -77,9 +77,55 @@ test('an empty lock file stays in place and the check waits', t => {
   const trial = openTrial(t);
   const lock = trial.path + '.lock';
   writeFileSync(lock, '');
+  const started = Date.now();
   assert.throws(() => trial.gate.check(trial.issuedAt + 1), error =>
     error.message === 'provider state is busy: ' + lock);
+  assert.ok(Date.now() - started >= 4000);
   assert.equal(readFileSync(lock, 'utf8'), '');
+});
+
+test('two checks leave a stopped takeover lock in place and both fail closed', async t => {
+  const trial = openTrial(t);
+  const stopped = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(stopped.status, 0);
+  const lock = trial.path + '.lock';
+  const takeover = lock + '.takeover';
+  writeFileSync(lock, String(stopped.pid));
+  writeFileSync(takeover, String(stopped.pid));
+  const script = join(trial.f.dir, 'takeover-check.cjs');
+  writeFileSync(script, `
+    const {provider} = require(${JSON.stringify(join(__dirname, '../review/claude/adapter/provider.cjs'))});
+    const {connection} = require(${JSON.stringify(join(__dirname, 'support/witness.cjs'))});
+    const {trust} = require(${JSON.stringify(join(__dirname, '../reference/proofs.cjs'))});
+    const {createPublicKey} = require('node:crypto');
+    const task = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+    const authority = trust(task.roster.map(entry => ({...entry, publicKey: createPublicKey(entry.publicKey)})));
+    const gate = provider(task.path, task.enrollment, authority, undefined, connection(task.witness));
+    try { gate.check(task.now); process.exit(0); }
+    catch (error) { console.error(error.message); process.exit(2); }
+  `);
+  const roster = trial.f.roster.map(({publicKey, ...entry}) => ({
+    ...entry, publicKey: publicKey.export({type: 'spki', format: 'pem'})
+  }));
+  const payload = JSON.stringify({
+    path: trial.path, enrollment: trial.f.scope(), roster,
+    witness: trial.f.witnessConfig(trial.path), now: trial.issuedAt + 1
+  });
+  const run = () => new Promise(resolve => {
+    const child = spawn(process.execPath, [script], {stdio: ['pipe', 'ignore', 'pipe']});
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('close', status => resolve({status, stderr}));
+    child.stdin.end(payload);
+  });
+  const results = await Promise.all([run(), run()]);
+  for (const result of results) {
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /provider takeover lock is stopped/);
+    assert.match(result.stderr, new RegExp(takeover.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.equal(readFileSync(takeover, 'utf8'), String(stopped.pid));
+  assert.equal(readFileSync(lock, 'utf8'), String(stopped.pid));
 });
 
 test('a lock left by a stopped process can be taken over', t => {

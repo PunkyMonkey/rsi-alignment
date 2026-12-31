@@ -59,7 +59,7 @@ INDUSTRY.md already says that a passing contract test does not certify infrastru
 
 ## How the adapter stores its state
 
-Two plain files: the state, and the proposals that the witness has not confirmed yet. It keeps up to 32 unconfirmed proposals and finishes whichever one the witness accepted. That is one possible design, not a recommendation for the reference. If an empty lock file remains (the error names the path), confirm no process is using the state, then delete that file.
+Two plain files: the state, and the proposals that the witness has not confirmed yet. It keeps up to 32 unconfirmed proposals and finishes whichever one the witness accepted. That is one possible design, not a recommendation for the reference. If an empty lock file remains (the error names the path), confirm no process is using the state, then delete that file. A stopped takeover lock is not removed automatically. The error names that file. Confirm no process is using the state, then delete that takeover file by hand.
 
 ## What the adapter does not cover
 

@@ -246,7 +246,10 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
   }
   const publishLock = () => publishAt(files.lock);
 
-  const busy = () => new Error('provider state is busy: ' + files.lock);
+  const busy = path => new Error('provider state is busy: ' + path);
+  const stoppedTakeover = () => new Error('provider takeover lock is stopped: ' + files.takeover +
+    '. Confirm no process is using the state, then delete that file.');
+  const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
 
   function readOwner(path) {
     const text = fs.readFileSync(path, 'utf8');
@@ -266,31 +269,22 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
     } catch { /* The lock is gone, or it no longer names this process. */ }
   }
 
-  // A stopped takeover lock is cleared only after this process re-reads it
-  // and confirms the same owner is still stopped.
-  function clearStoppedTakeover() {
-    let seen;
-    try { seen = readOwner(files.takeover); } catch { return; }
-    if (seen.text.trim() === '' || ownerAlive(seen.owner) !== false) return;
-    let again;
-    try { again = readOwner(files.takeover); } catch { return; }
-    if (again.owner !== seen.owner || ownerAlive(again.owner) !== false) return;
-    try {
-      if (readOwner(files.takeover).owner === seen.owner) fs.unlinkSync(files.takeover);
-    } catch { /* The takeover lock changed or disappeared. */ }
-  }
-
+  // A stopped takeover lock is left in place. It is not reclaimed automatically.
   function acquireTakeover() {
     for (let attempt = 0; ; attempt++) {
       if (publishAt(files.takeover)) return true;
       let seen;
-      try { seen = readOwner(files.takeover); } catch { continue; }
-      if (seen.text.trim() === '' || ownerAlive(seen.owner) !== false) {
-        if (attempt >= 500) throw busy();
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      try { seen = readOwner(files.takeover); }
+      catch {
+        if (attempt >= 500) throw busy(files.takeover);
+        pause();
         continue;
       }
-      clearStoppedTakeover();
+      if (seen.owner === process.pid) throw busy(files.takeover);
+      const alive = ownerAlive(seen.owner);
+      if (seen.text.trim() !== '' && alive === false) throw stoppedTakeover();
+      if (attempt >= 500) throw busy(files.takeover);
+      pause();
     }
   }
 
@@ -323,26 +317,33 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
     for (let attempt = 0; ; attempt++) {
       if (publishLock()) break;
       let text;
-      try { text = fs.readFileSync(files.lock, 'utf8'); } catch { continue; }
+      try { text = fs.readFileSync(files.lock, 'utf8'); }
+      catch {
+        if (attempt >= 500) throw busy(files.lock);
+        pause();
+        continue;
+      }
       if (text.trim() === '') {
-        if (attempt >= 500) throw busy();
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        if (attempt >= 500) throw busy(files.lock);
+        pause();
         continue;
       }
       const owner = Number(text);
-      if (owner === process.pid) throw busy();
+      if (owner === process.pid) throw busy(files.lock);
       const alive = ownerAlive(owner);
       if (alive === null) {
-        if (attempt >= 500) throw busy();
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        if (attempt >= 500) throw busy(files.lock);
+        pause();
         continue;
       }
       if (!alive) {
         if (takeOverStoppedLock()) break;
+        if (attempt >= 500) throw busy(files.lock);
+        pause();
         continue;
       }
-      if (attempt >= 500) throw busy();
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      if (attempt >= 500) throw busy(files.lock);
+      pause();
     }
     try { return action(); }
     finally { releaseOwned(files.lock); }
