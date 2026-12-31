@@ -10,7 +10,30 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const page = fs.readFileSync(path.join(__dirname, '../../demo/index.html'), 'utf8');
-const scripts = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+
+// The text of every script element in a page. Tag names are found without
+// regard to case, and a closing tag may carry spaces, as browsers allow. A
+// pattern that expects one exact spelling would skip such a script.
+function scriptsOf(html) {
+  const lower = html.toLowerCase(), found = [];
+  // The tag name has to end where it is found. "<scripting>" is another element.
+  const tag = (name, from) => {
+    for (let at = lower.indexOf(name, from); at >= 0; at = lower.indexOf(name, at + 1))
+      if (/[\s>/]/.test(lower[at + name.length] ?? '')) return at;
+    return -1;
+  };
+  for (let at = 0; ;) {
+    const open = tag('<script', at);
+    const start = open < 0 ? -1 : lower.indexOf('>', open);
+    const end = start < 0 ? -1 : tag('</script', start);
+    if (end < 0) break;
+    found.push(html.slice(start + 1, end));
+    const close = lower.indexOf('>', end);
+    at = close < 0 ? lower.length : close + 1;
+  }
+  return found;
+}
+const scripts = scriptsOf(page);
 
 // Remove comments from JavaScript, keeping the text of strings as it is.
 function withoutComments(source) {
@@ -162,4 +185,4 @@ function openPage({search = '', stored = []} = {}) {
   return {$, values, controls, options, handlers, use, heard, fire, redraw, reads};
 }
 
-module.exports = {openPage, page, scripts, withoutComments, literals};
+module.exports = {openPage, page, scripts, scriptsOf, withoutComments, literals};
