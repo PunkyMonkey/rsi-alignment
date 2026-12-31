@@ -106,7 +106,7 @@ The example starts with an existing collective ON signal. Assume 100 eligible pe
 
 The same OFF choice can meet the threshold at both daily cutoffs. Withdrawing between them leaves the first result at 60% and the next at 57.9%, breaking the streak. The preview assumes unchanged preferences and checks verification expiry separately at each cutoff. No live count runs in the demo.
 
-Only participation above 15% and at least 60% OFF at two consecutive daily counts stop renewals in this example. No personal preference goes to the industry plug-in. An existing pause follows separate [restart rules](ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes).
+Only participation above 15% and at least 60% OFF at two consecutive daily counts stop renewals in this example. No personal preference goes to the industry plug-in. An existing pause would follow separate [restart rules](ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes). Those restart rules, the pause length and the re-audit are not built yet.
 
 ## Private industry plug-in
 
@@ -146,7 +146,7 @@ The simulator begins with 24 hours left on an existing lease. Every six hours it
 | T+24 h, new ON signal | 6 h | OFF still applies |
 | T+30 h | 0 h | Pause covered rollout |
 
-A fresh valid ON can resolve a missing signal **before** expiry. A confirmed OFF is different. Recovery requires the [restart conditions](ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes), which the demo does not implement. Reset creates a separate example. A time change, retry, rule expiry or administrative handover cannot extend an existing lease.
+A fresh valid ON can resolve a missing signal **before** expiry. A confirmed OFF is different. Recovery requires the [restart conditions](ARCHITECTURE_SPEC.md#24-thresholds-and-rule-changes), which are not built yet. The demo does not implement them. Reset creates a separate example. A time change, retry, rule expiry or administrative handover cannot extend an existing lease.
 
 ## Security boundaries
 
@@ -160,7 +160,7 @@ The browser supplies all roles from the same script. The rehearsal gives them se
 | Lease authority → provider | An old authorization returns after a restart or an outage. | Enforce the stored expiry independently. Require fresh evidence for the enrolled scope. |
 | Administration → operations | A temporary operator or an update tries to extend privileges. | Check mandates independently and stop the affected task when authority ends. |
 
-In **Industry plug-in**, choose **Activation evidence unavailable**. After four six-hour steps with no renewal, the example pauses. Restoring evidence before expiry can allow renewal if every other check passes. A confirmed OFF still requires the restart procedure.
+In **Industry plug-in**, choose **Activation evidence unavailable**. After four six-hour steps with no renewal, the example pauses. Restoring evidence before expiry can allow renewal if every other check passes. A confirmed OFF still requires the restart procedure. That procedure is not built yet.
 
 ## Which decisions can the code actually make?
 
