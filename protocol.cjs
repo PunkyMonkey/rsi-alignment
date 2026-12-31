@@ -143,20 +143,26 @@ function open(start = START) {
     }
 
     function renew(now) {
+      if (closed) throw new Error('session closed');
       if (!gate) throw new Error('lease not started');
-      return observe(now, gate.check(now, packet(now)));
+      const rows = history();
+      const evidence = rows.length >= 2 && rows[rows.length - 1].day === Math.floor(now / DAY)
+        ? packet(now) : undefined;
+      return observe(now, gate.check(now, evidence));
     }
 
     function reopen() {
+      if (closed) throw new Error('session closed');
       if (!gate) throw new Error('lease not started');
       gate.close();
       gate = null;
-      const gateTrust = trust(roster);
+      const gateTrust = trust(roster, witness(file));
       gateTrust.remember(loadKeyRevocations(file, witness(file)));
       gate = provider(gatePath, enrollment, gateTrust, undefined, witness(gatePath));
     }
 
     function withdrawalStatus(person, revision, now) {
+      if (closed) throw new Error('session closed');
       const row = holder(person);
       if (revisions[person] === null) throw new Error('not enrolled');
       const fields = [row.id, revision, now, now + 60000];
