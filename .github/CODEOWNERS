@@ -1,0 +1,11 @@
+# Require maintainer review for the activation lock.
+# Global activation stays locked. These files keep that rule in the shared
+# policy, the offline demo, the tests that check it, and the public write-up.
+
+/docs/ACTIVATION.md @PunkyMonkey
+/core/policy.cjs @PunkyMonkey
+/demo/index.html @PunkyMonkey
+/scripts/sync-demo.cjs @PunkyMonkey
+/tests/protocol.test.cjs @PunkyMonkey
+/tests/coverage.test.cjs @PunkyMonkey
+/.github/CODEOWNERS @PunkyMonkey
