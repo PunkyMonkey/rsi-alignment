@@ -13,8 +13,8 @@ sys.path.insert(0, str(HERE))
 from observe import copy_pinned, encode, stage, unique
 
 QUEUES = {
-    "main": "4a563f42909aecd2f2e30fdcc2517483c4621581962c70fa89d23732eff5a714",
-    "pr12": "6b96fafb39aef866a714e1297eaa96ebafdba6cb1e867240d069df9a2c4e670b",
+    "before-12": "4a563f42909aecd2f2e30fdcc2517483c4621581962c70fa89d23732eff5a714",
+    "after-12": "6b96fafb39aef866a714e1297eaa96ebafdba6cb1e867240d069df9a2c4e670b",
 }
 PINNED = {
     "budget.cjs": "1bcca416614da892b6a2c13435563baa25c509642ebdbbdec2fc6a012531509d",
@@ -51,7 +51,7 @@ def run(source, other, adapter, kind):
         for name, digest in PINNED.items():
             copy_pinned(HERE/name, root/"validation"/name, digest)
         target = Path("scripts/queue.cjs")
-        copy_pinned((source if kind == "main" else other)/target, root/target, QUEUES[kind])
+        copy_pinned((source if kind == "before-12" else other)/target, root/target, QUEUES[kind])
         who = "claude" if adapter is not None else "reference"
         def node(*args):
             proc = subprocess.run(["node", *args], cwd=tmp, timeout=120, capture_output=True,
@@ -60,7 +60,7 @@ def run(source, other, adapter, kind):
             if proc.returncode:
                 raise ValueError(f"failed {kind}/{who} process {args[0]}")
             return proc.stdout
-        if kind == "main" and adapter is None:
+        if kind == "before-12" and adapter is None:
             node("--test", "validation/test_budget.cjs")
             print("Six budget tests passed.", flush=True)
         digest = check(node("validation/flight.cjs", who))
