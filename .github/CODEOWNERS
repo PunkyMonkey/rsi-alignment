@@ -14,4 +14,7 @@
 /tests/protocol.test.cjs @PunkyMonkey
 /tests/coverage.test.cjs @PunkyMonkey
 /tests/settings.test.cjs @PunkyMonkey
+/tests/activation-lock.test.cjs @PunkyMonkey
+/review/claude/adapter/CONTRACT-EXTRA.md @PunkyMonkey
+/review/claude/adapter/README.md @PunkyMonkey
 /.github/CODEOWNERS @PunkyMonkey
