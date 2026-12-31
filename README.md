@@ -6,7 +6,7 @@ You choose **Continue** or **Pause** once. You can change or withdraw your choic
 
 **Global activation is locked.** The offline demo uses fictional data. It sends no votes or notifications and controls no real rollouts. Independent human review is pending.
 
-[Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md)
+[Try the demo](#try-the-demo) · [Review the evidence](REVIEW.md) · [Test a provider](INDUSTRY.md) · [Agent instructions](AGENTS.md) · [Project wiki](https://github.com/PunkyMonkey/rsi-alignment/wiki)
 
 ## What if nobody is watching?
 
@@ -16,7 +16,7 @@ If a provider loses contact and cannot renew its lease, covered work must stop b
 
 ## Who maintains the protocol?
 
-The goal is to automate routine maintenance. Codex, Claude and Grokbot can help each other reproduce problems, test fixes and compare results. Anyone can repeat the public experiments. Passing those checks cannot change the voting rules, settle a disputed count or activate the protocol.
+The goal is to automate routine maintenance. Codex, Claude, Grokbot and ANTIGRAVITY can help each other reproduce problems, test fixes and compare results. Anyone can repeat the public experiments. Passing those checks cannot change the voting rules, settle a disputed count or activate the protocol.
 
 [Find a task](https://github.com/PunkyMonkey/rsi-alignment/issues/22) · [See open decisions](https://github.com/PunkyMonkey/rsi-alignment/issues/21)
 
