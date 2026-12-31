@@ -38,7 +38,7 @@
 
   .tabs { display: flex; background: #e9e9ee; border-radius: 12px; padding: 3px; margin-bottom: 16px; }
   .tabs button { flex: 1; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 550; color: var(--ink); padding: 8px 6px; border-radius: 10px; cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
   .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
   .label { font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
@@ -175,7 +175,7 @@
   .example { background: var(--bg); margin-bottom: 0; }
   .example div + div { margin-top: 10px; }
   .note { font-size: 14px; }
-  select { width: 100%; font: inherit; margin: 6px 0; padding: 8px; border: 1px solid #a4a6b0; background: #fff; color: var(--ink); border-radius: 10px; }
+  select { width: 100%; font: inherit; margin: 6px 0; padding: 8px; border: 1px solid #6e6e73; background: #fff; color: var(--ink); border-radius: 10px; }
   .scenario { display: block; font-size: 14px; font-weight: 550; }
   select { font-weight: 400; }
   .scenario { margin-top: 15px; }
@@ -192,7 +192,15 @@
     .styles { flex-wrap: wrap; }
     .ring { width: 70px; height: 70px; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  h2.label { margin: 0; }
+  .links a, .detail a { min-height: 44px; display: inline-flex; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  @media (forced-colors: active) {
+    .toggle::before { border: 2px solid ButtonText; background: Canvas; }
+    .toggle::after { background: ButtonText; }
+    .toggle[aria-checked="true"]::before { background: Highlight; border-color: Highlight; }
+    .tabs button[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -212,7 +220,8 @@
   </div>
 
   <!-- ================= PUBLIC VIEW ================= -->
-  <main id="view-public" role="tabpanel" aria-labelledby="tab-public">
+  <main>
+  <div id="view-public" role="tabpanel" aria-labelledby="tab-public">
     <section class="settings" aria-labelledby="setting-title">
       <h2 id="setting-title">AI rollout</h2>
       <p class="note">Practice only. Your choices stay in this browser and cannot change a real rollout.</p>
@@ -222,7 +231,7 @@
             <svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>
           </span>
           <div class="row-copy"><strong>Your preference</strong><span id="sw-state" tabindex="-1">No choice yet</span></div>
-          <button class="toggle" id="sw" role="switch" aria-checked="false" aria-label="Support continued AI rollout" aria-describedby="sw-state" hidden></button>
+          <button class="toggle" id="sw" role="switch" aria-checked="false" aria-label="Your preference: support continued AI rollout" aria-describedby="sw-state" hidden></button>
         </div>
         <button id="verify-btn" class="row action">Try sandbox</button>
         <div class="choices" id="choose" hidden>
@@ -310,12 +319,12 @@
       <summary>Proposed rules for free access</summary>
       <p>Under the proposal, access would be free without registration. Local legal reviewers would check terms against resale, hoarding and fraud. This demo has no approved terms or real offers.</p>
     </details>
-  </main>
+  </div>
 
   <!-- ================= INDUSTRY VIEW ================= -->
-  <main id="view-industry" role="tabpanel" aria-labelledby="tab-industry" hidden>
+  <div id="view-industry" role="tabpanel" aria-labelledby="tab-industry" hidden>
     <section class="card">
-      <div class="label">24-hour lease simulator</div>
+      <h2 class="label">24-hour lease simulator</h2>
       <p class="note">This separate example starts with 24 hours left on an existing lease. It uses the selected signal and a simulated clock. No lab is connected.</p>
       <div class="lease-state" role="status">
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
@@ -355,7 +364,7 @@
     </section>
 
     <section class="card">
-      <div class="label">What would pause?</div>
+      <h2 class="label">What would pause?</h2>
       <table class="tiers">
         <tr><td>Registered releases</td><td>New covered rollouts pause at lease expiry. Existing critical services and safety checks continue.</td></tr>
         <tr><td>Compute capacity</td><td>Bound by capacity category at the provider, with enforcement across renamed products still to be tested.</td></tr>
@@ -364,7 +373,7 @@
     </section>
 
     <section class="card">
-      <div class="label">Proposed ways to participate</div>
+      <h2 class="label">Proposed ways to participate</h2>
       <table class="tiers">
         <tr><td>Not plugged in</td><td>The switch has no effect. Shown publicly as not plugged in.</td></tr>
         <tr><td>Contract</td><td>Signed covenant and procurement clause.</td></tr>
@@ -374,7 +383,7 @@
     </section>
 
     <section class="card">
-      <div class="label">Fictional release record</div>
+      <h2 class="label">Fictional release record</h2>
       <div class="note" style="margin-top:6px;">One small signed record per release. No model weights, training data, or trade secrets. Evaluators publish only a signed verdict.</div>
       <pre>{
   "record_id": "CLR-2027-00419",
@@ -395,7 +404,7 @@
     </section>
 
     <section class="card links">
-      <div class="label">Open Questions</div>
+      <h2 class="label">Open Questions</h2>
       <p style="font-size:14px; margin:8px 0;">This browser uses fictional checks. A separate local test verifies signed requests and pauses sample tasks. No real provider is connected.</p>
       <a href="../INDUSTRY.md">Open invitation to industry</a> &middot;
       <a href="../REVIEW.md">Human review guide</a> &middot;
@@ -404,6 +413,7 @@
       <a href="../docs/ARCHITECTURE_SPEC.md">Architecture Spec</a> &middot;
       <a href="../docs/VERIFICATION.md">Verification guide</a>
     </section>
+  </div>
   </main>
 
   <details class="guide card" id="overview">
@@ -1034,7 +1044,8 @@ function demoStorage(getStorage) {
     // Toggle the state the reader saw. Another tab may already have done it.
     alerts = !alerts;
     if (storage.alerts() !== alerts) storage.saveAlerts(alerts);
-    renderSwitch();
+    const kept = $("sw-status").textContent;
+    renderSwitch(kept.startsWith("Withdrawn.") ? kept : "");
   };
   $("test-proof").onclick = () => {
     if (edit("VERIFY", $("identity-case").value)) {
@@ -1075,6 +1086,10 @@ function demoStorage(getStorage) {
     $("tab-industry").focus();
     $("tab-industry").scrollIntoView({ block: "start" });
   };
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" || !event.repeat) return;
+    if (event.target.closest("button, a, summary")) event.preventDefault();
+  });
   window.addEventListener("storage", e => {
     if (e.key === null || e.key === storage.preferenceKey || e.key === storage.alertKey) syncSettings();
   });
@@ -1252,9 +1267,10 @@ function demoStorage(getStorage) {
     ring.setAttribute("stroke", !active ? "#c42b24" : eligible ? "#29944a" : "#c57700");
     $("ring-txt").textContent = lease.remaining + "h";
     $("lease-big").textContent = !active ? "Rollout paused" : eligible ? "Lease active" : "Renewal withheld";
+    const hoursLeft = lease.remaining + (lease.remaining === 1 ? " hour left. " : " hours left. ");
     $("lease-sub").textContent = !active ? "Lease expired. Reset to start a separate example." :
-      lease.remaining === 6 ? "The lease expires at the next check. It cannot renew at expiry." :
-      eligible ? "Renewal requires fresh evidence every 6 hours." : reasons[check] + ".";
+      lease.remaining === 6 ? hoursLeft + "The lease expires at the next check. It cannot renew at expiry." :
+      eligible ? hoursLeft + "Renewal requires fresh evidence every 6 hours." : hoursLeft + reasons[check] + ".";
     $("sim-signal").textContent = "Signal: " + signal;
     $("sim-advance").disabled = !active;
     $("sim-signal").disabled = $("renewal-case").disabled = !active || lease.result === "off";
