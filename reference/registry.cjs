@@ -45,15 +45,26 @@ function holdEdit(db,prior,pending) {
     .run(pending.next.tip,prior.tip,prior.generation,pending.state,pending.patch,scope,intent);
 }
 
+const stateQueries = [
+  'SELECT * FROM clock ORDER BY id',
+  'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
+  'SELECT * FROM totals ORDER BY day',
+  'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target',
+  'SELECT id, revokedAt FROM key_revocations ORDER BY id'
+];
+
+// Witness-checked read of roster key revocations. This does not open choices
+// and does not take the registry storage key.
+function loadKeyRevocations(path, witness) {
+  const state = openDatabase(path, false, stateQueries, witness);
+  try {
+    return state.read(() => state.db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
+  } finally { state.close(); }
+}
+
 function registry(path, trust, secret, createAt, witness) {
   const box = privateState(secret);
-  const state = openDatabase(path, createAt !== undefined, [
-    'SELECT * FROM clock ORDER BY id',
-    'SELECT tag, holder, issuer, serial, validUntil, revoked, revision, hex(sealed) AS value FROM members ORDER BY tag',
-    'SELECT * FROM totals ORDER BY day',
-    'SELECT target,base,generation,state,hex(patch) AS bytes,scope,intent,openedDay,resolvedDay FROM held_edits ORDER BY target',
-    'SELECT id, revokedAt FROM key_revocations ORDER BY id'
-  ], witness, holdEdit);
+  const state = openDatabase(path, createAt !== undefined, stateQueries, witness, holdEdit);
   const {db} = state;
   const clock = () => db.prepare('SELECT * FROM clock WHERE id=1').get();
   const find = tag => db.prepare('SELECT * FROM members WHERE tag=?').get(tag);
@@ -72,8 +83,8 @@ function registry(path, trust, secret, createAt, witness) {
     box.open({tag,holder,issuer,serial,validUntil,revoked,revision,sealed}).choice);
 
   // Key revocations live in the same checkpointed pair as member records.
-  // The registry loads them when it attaches. Member-credential tables from
-  // other work stay separate and are not created here.
+  // Load them only after the witness has confirmed this pair. Member-credential
+  // tables from other work stay separate and are not created here.
   let busy = 0;
   function reloadKeys() {
     trust.remember(db.prepare('SELECT id FROM key_revocations ORDER BY id').all().map(row => row.id));
@@ -102,7 +113,6 @@ function registry(path, trust, secret, createAt, witness) {
     }
   };
   try {
-    reloadKeys();
     trust.bind(keys);
   } catch (error) {
     state.close();
@@ -271,4 +281,4 @@ function registry(path, trust, secret, createAt, witness) {
     history: () => read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
     close() { trust.unbind(keys); state.close(); box.clear(); }};
 }
-module.exports = {registry};
+module.exports = {registry, loadKeyRevocations};

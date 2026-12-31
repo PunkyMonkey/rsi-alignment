@@ -5,7 +5,7 @@ const {copyFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {DatabaseSync} = require('node:sqlite');
 const {DAY, signAs, trust} = require('../reference/proofs.cjs');
-const {registry} = require('../reference/registry.cjs');
+const {registry, loadKeyRevocations} = require('../reference/registry.cjs');
 const {provider} = require('../reference/provider.cjs');
 const {auditDay} = require('../reference/coverage.cjs');
 const {fixture, START, checkpoint} = require('./support/fixtures.cjs');
@@ -272,6 +272,37 @@ test('restoring a backup taken before a council key revocation is rejected', t =
       assert.equal(gate.check(now, f.packet(0, now, records.history())).allowed, false);
     } finally { gate.close(); }
   } finally { records.close(); }
+});
+
+test('an unverified registry pair does not load revocations into trust', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  f.records.enroll(...f.credential(0));
+  f.records.close();
+  copyPair(f.file, f.file + '.before');
+  let authority = trust(f.roster);
+  let records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  authority.revoke(f.issuers[0].id);
+  records.close();
+  copyPair(f.file + '.before', f.file);
+  authority = trust(f.roster);
+  records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  try {
+    assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /witness mismatch|checkpoint/);
+    assert.throws(() => records.history(), /witness mismatch|checkpoint/);
+  } finally { records.close(); }
+});
+
+test('a provider check loads key revocations without the registry storage key', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  f.authority.revoke('council0');
+  const ids = loadKeyRevocations(f.file, f.witness(f.file));
+  assert.deepEqual(ids, ['council0']);
+  const authority = trust(f.roster);
+  authority.remember(ids);
+  assert.throws(() => authority.active('council', 'council0', START), /untrusted role/);
+  assert.throws(() => f.authority.revoke('not-a-seat'), /unknown seat/);
 });
 
 test('a restart after reopen still refuses a key revoked before the close', t => {

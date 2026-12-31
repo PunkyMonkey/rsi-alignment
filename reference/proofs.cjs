@@ -68,8 +68,8 @@ function trust(roster, stored) {
     loaded = true;
   }
   function active(role, id, now) {
-    assert(loaded, 'revocations unloaded');
     store?.guard();
+    assert(loaded, 'revocations unloaded');
     const entry = entries.get(id);
     assert(entry && entry.role === role && !revoked.has(id), 'untrusted role');
     assert(natural(now) && entry.from <= now && now < entry.until, 'inactive mandate');
@@ -88,15 +88,13 @@ function trust(roster, stored) {
   }
   function revoke(id) {
     assert(store, 'no registry');
-    assert(token(id), 'revocation');
+    assert(token(id) && entries.has(id), 'unknown seat');
     revoked.add(id);
     store.persist(id);
   }
   function bind(next) {
     assert(!store, 'registry already attached');
-    next.load();
     store = next;
-    loaded = true;
   }
   function unbind(current) {
     if (store === current) store = null;

@@ -45,7 +45,7 @@ async function expiry(f, log) {
   const path = join(f.dir,'interruption.sqlite');
   const run = (now, options = {}) => runWorker(f.roster, {
     kind:'check', path, enrollment:f.scope(), witness:f.witnessConfig(path), now,
-    registry:f.file, registryWitness:f.witnessConfig(f.file), secret:f.secret.toString('base64'), ...options
+    registry:f.file, registryWitness:f.witnessConfig(f.file), ...options
   });
   const issued = await run(start,{initial:first, packet:f.packet(0,start)});
   assert.equal(issued.allowed,true);

@@ -35,7 +35,7 @@ async function rehearse(log = console.log) {
       const now = base + STEP * step;
       const results = await Promise.all(gates.map((path, i) => runWorker(f.roster, {
         path, kind:'check', now, witness:f.witnessConfig(path), enrollment:f.scope(i),
-        registry:f.file, registryWitness:f.witnessConfig(f.file), secret:f.secret.toString('base64'),
+        registry:f.file, registryWitness:f.witnessConfig(f.file),
         initial: step === 0 ? checkpoint(first) : undefined,
         packet: step === 0 ? f.packet(i, now) : undefined
       })));

@@ -50,7 +50,7 @@ In the [48-hour provider drill](../scripts/interruption.cjs), covered writes run
 
 ## Storage and limits
 
-The registry now requires `held_edits` and `key_revocations` tables. Use new synthetic fixtures. There is no automatic migration. Key revocations are stored with the registry pair and loaded when a registry attaches to the trust object. Until that list is loaded, role checks refuse. A backup taken before a recorded key revocation does not match the current witness.
+The registry now requires `held_edits` and `key_revocations` tables. Use new synthetic fixtures. There is no automatic migration. Key revocations are stored with the registry pair. A registry loads them only after the witness confirms that pair. Until that list is loaded, role checks refuse. A provider check can load the same witnessed list without the registry storage key. A backup taken before a recorded key revocation does not match the current witness.
 
 A revoked key cannot authorize a later check, including a credential or other statement it signed earlier. `revokedAt` is stored with each key revocation and is not used to decide which earlier signatures remain valid. That rule is a placeholder pending the governance decision in [#21](https://github.com/PunkyMonkey/rsi-alignment/issues/21). The one-slot journal allows a 1 MiB patch. Held records retain sealed bytes, keyed identifiers and recovery metadata even after resolution. There is no approved retention period. Full scans and accumulated evidence limit scale.
 
