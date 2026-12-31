@@ -140,7 +140,7 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
   assert(scope.every(token), 'invalid scope');
   const enrolled = {lab:enrollment.lab, provider:enrollment.provider};
   const scopeId = digest(scope);
-  const files = {state:path, intent:path + '.intent', lock:path + '.lock'};
+  const files = {state:path, intent:path + '.intent', lock:path + '.lock', takeover:path + '.lock.takeover'};
   let closed = false;
 
   // The witness remembers one generation and one fingerprint for this stream.
@@ -230,12 +230,12 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
   }
 
   // Publish the owner id only after it is fully written.
-  function publishLock() {
-    const tmp = files.lock + '.' + process.pid + '.' + randomBytes(8).toString('hex');
+  function publishAt(path) {
+    const tmp = path + '.' + process.pid + '.' + randomBytes(8).toString('hex');
     write(tmp, process.pid, 'wx');
     try {
-      fs.linkSync(tmp, files.lock);
-      syncDirectory(files.lock);
+      fs.linkSync(tmp, path);
+      syncDirectory(path);
       return true;
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
@@ -244,30 +244,81 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
       try { fs.unlinkSync(tmp); } catch { /* The temporary name is already gone. */ }
     }
   }
+  const publishLock = () => publishAt(files.lock);
 
   const busy = () => new Error('provider state is busy: ' + files.lock);
 
-  // Move a lock aside and remove it only when the renamed file still names
-  // the same stopped owner. A different owner is put back when the lock path
-  // is free, and otherwise left alone.
-  function retireDeadLock(owner) {
-    const aside = files.lock + '.dead.' + process.pid + '.' + randomBytes(8).toString('hex');
-    try { fs.renameSync(files.lock, aside); }
-    catch { return; }
-    let held = '';
-    try { held = fs.readFileSync(aside, 'utf8'); } catch { return; }
-    if (Number(held) === owner) {
-      try { fs.unlinkSync(aside); } catch { /* The renamed lock is already gone. */ }
-      return;
-    }
+  function readOwner(path) {
+    const text = fs.readFileSync(path, 'utf8');
+    return {text, owner: Number(text)};
+  }
+
+  function ownerAlive(owner) {
+    if (!Number.isSafeInteger(owner) || owner <= 0) return null;
+    try { process.kill(owner, 0); return true; }
+    catch (probe) { return probe.code === 'EPERM'; }
+  }
+
+  // Delete a lock only when it still names this process.
+  function releaseOwned(path) {
     try {
-      fs.linkSync(aside, files.lock);
-      fs.unlinkSync(aside);
-    } catch { /* The lock path is occupied again. Leave both files as they are. */ }
+      if (readOwner(path).owner === process.pid) fs.unlinkSync(path);
+    } catch { /* The lock is gone, or it no longer names this process. */ }
+  }
+
+  // A stopped takeover lock is cleared only after this process re-reads it
+  // and confirms the same owner is still stopped.
+  function clearStoppedTakeover() {
+    let seen;
+    try { seen = readOwner(files.takeover); } catch { return; }
+    if (seen.text.trim() === '' || ownerAlive(seen.owner) !== false) return;
+    let again;
+    try { again = readOwner(files.takeover); } catch { return; }
+    if (again.owner !== seen.owner || ownerAlive(again.owner) !== false) return;
+    try {
+      if (readOwner(files.takeover).owner === seen.owner) fs.unlinkSync(files.takeover);
+    } catch { /* The takeover lock changed or disappeared. */ }
+  }
+
+  function acquireTakeover() {
+    for (let attempt = 0; ; attempt++) {
+      if (publishAt(files.takeover)) return true;
+      let seen;
+      try { seen = readOwner(files.takeover); } catch { continue; }
+      if (seen.text.trim() === '' || ownerAlive(seen.owner) !== false) {
+        if (attempt >= 500) throw busy();
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        continue;
+      }
+      clearStoppedTakeover();
+    }
+  }
+
+  // Take over a stopped main lock only while this process holds the takeover lock.
+  // A live main lock is left untouched.
+  function takeOverStoppedLock() {
+    if (!acquireTakeover()) return false;
+    let held = false;
+    try {
+      let seen;
+      try { seen = readOwner(files.lock); } catch { return false; }
+      if (seen.text.trim() === '' || ownerAlive(seen.owner) !== false) return false;
+      let again;
+      try { again = readOwner(files.lock); } catch { return false; }
+      if (again.owner !== seen.owner || ownerAlive(again.owner) !== false) return false;
+      try {
+        if (readOwner(files.lock).owner === seen.owner && ownerAlive(seen.owner) === false)
+          fs.unlinkSync(files.lock);
+      } catch { return false; }
+      held = publishLock();
+      return held;
+    } finally {
+      releaseOwned(files.takeover);
+    }
   }
 
   // One writer at a time. A lock left by a process that died is taken over.
-  // An empty lock is not treated as abandoned.
+  // An empty lock is not treated as abandoned. A live lock is never removed.
   function exclusive(action) {
     for (let attempt = 0; ; attempt++) {
       if (publishLock()) break;
@@ -280,21 +331,21 @@ function provider(path, enrollment, trust, initialCheckpoint, witness) {
       }
       const owner = Number(text);
       if (owner === process.pid) throw busy();
-      let alive = false;
-      if (Number.isSafeInteger(owner) && owner > 0) {
-        try { process.kill(owner, 0); alive = true; } catch (probe) { alive = probe.code === 'EPERM'; }
-      } else {
-        // The owner id is not readable yet. Leave the lock in place.
+      const alive = ownerAlive(owner);
+      if (alive === null) {
         if (attempt >= 500) throw busy();
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
         continue;
       }
-      if (!alive) { retireDeadLock(owner); continue; }
+      if (!alive) {
+        if (takeOverStoppedLock()) break;
+        continue;
+      }
       if (attempt >= 500) throw busy();
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
     }
     try { return action(); }
-    finally { fs.unlinkSync(files.lock); }
+    finally { releaseOwned(files.lock); }
   }
 
   if (initialCheckpoint !== undefined) {

@@ -3,7 +3,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync, writeFileSync, readdirSync, existsSync} = require('node:fs');
-const {spawnSync} = require('node:child_process');
+const {spawn, spawnSync} = require('node:child_process');
 const {join, basename, dirname} = require('node:path');
 const {DAY, digest} = require('../reference/proofs.cjs');
 const {provider} = require('../review/claude/adapter/provider.cjs');
@@ -82,7 +82,7 @@ test('an empty lock file stays in place and the check waits', t => {
   assert.equal(readFileSync(lock, 'utf8'), '');
 });
 
-test('a lock left by a stopped process is removed only after the renamed file still names it', t => {
+test('a lock left by a stopped process can be taken over', t => {
   const trial = openTrial(t);
   const stopped = spawnSync(process.execPath, ['-e', '']);
   assert.equal(stopped.status, 0);
@@ -91,8 +91,39 @@ test('a lock left by a stopped process is removed only after the renamed file st
   const next = trial.gate.check(trial.issuedAt + 1);
   assert.equal(next.allowed, true);
   assert.equal(existsSync(lock), false);
-  const left = readdirSync(dirname(trial.path)).filter(name => name.startsWith(basename(lock) + '.dead.'));
-  assert.deepEqual(left, []);
+  assert.equal(existsSync(lock + '.takeover'), false);
+});
+
+test('a takeover attempt leaves another writer\'s live lock untouched', t => {
+  const trial = openTrial(t);
+  const lock = trial.path + '.lock';
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], {stdio: 'ignore'});
+  t.after(() => { try { child.kill(); } catch {} });
+  writeFileSync(lock, String(child.pid));
+  assert.throws(() => trial.gate.check(trial.issuedAt + 1), error =>
+    error.message === 'provider state is busy: ' + lock);
+  assert.equal(readFileSync(lock, 'utf8'), String(child.pid));
+  assert.equal(existsSync(lock + '.takeover'), false);
+});
+
+test('release leaves a lock that no longer names this process', t => {
+  const trial = openTrial(t);
+  const lock = trial.path + '.lock';
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 8000)'], {stdio: 'ignore'});
+  t.after(() => { try { child.kill(); } catch {} });
+  const witness = trial.f.witness(trial.path);
+  trial.gate.close();
+  const gate = provider(trial.path, trial.f.scope(), trial.f.authority, undefined, {
+    ...witness,
+    exchange(request) {
+      writeFileSync(lock, String(child.pid));
+      return witness.exchange(request);
+    }
+  });
+  t.after(() => gate.close());
+  const next = gate.check(trial.issuedAt + 1);
+  assert.equal(next.allowed, true);
+  assert.equal(readFileSync(lock, 'utf8'), String(child.pid));
 });
 
 test('a finished check leaves no shared temporary replacement file', t => {
