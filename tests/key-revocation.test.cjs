@@ -71,9 +71,9 @@ test('restoring a backup taken before a key revocation is rejected', t => {
   authority = trust(f.roster);
   records = open(authority);
   try {
-    assert.throws(() => records.history(), /witness mismatch|checkpoint/);
-    assert.throws(() => authority.active('issuer', f.issuers[0].id, START), /witness mismatch|checkpoint/);
-    assert.throws(() => records.closeDay(START + DAY), /witness mismatch|checkpoint/);
+    assert.throws(() => records.history(), /witness mismatch/);
+    assert.throws(() => authority.active('issuer', f.issuers[0].id, START), /witness mismatch/);
+    assert.throws(() => records.closeDay(START + DAY), /witness mismatch/);
   } finally { records.close(); }
   copyPair(path + '.current', path);
   authority = trust(f.roster);
@@ -257,10 +257,10 @@ test('restoring a backup taken before a council key revocation is rejected', t =
   const gatePath = join(f.dir, 'council-gate.sqlite');
   const now = START + 2 * DAY;
   try {
-    assert.throws(() => records.history(), /witness mismatch|checkpoint/);
+    assert.throws(() => records.history(), /witness mismatch/);
     const gate = provider(gatePath, f.scope(), authority, anchor, f.witness(gatePath));
     try {
-      assert.throws(() => gate.check(now, packet), /witness mismatch|checkpoint/);
+      assert.throws(() => gate.check(now, packet), /witness mismatch/);
     } finally { gate.close(); }
   } finally { records.close(); }
   copyPair(f.file + '.current', f.file);
@@ -288,8 +288,8 @@ test('an unverified registry pair does not load revocations into trust', t => {
   authority = trust(f.roster);
   records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   try {
-    assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /witness mismatch|checkpoint/);
-    assert.throws(() => records.history(), /witness mismatch|checkpoint/);
+    assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /witness mismatch/);
+    assert.throws(() => records.history(), /witness mismatch/);
   } finally { records.close(); }
   assert.throws(() => authority.active('issuer', f.issuers[1].id, START), /revocations unloaded/);
 });
@@ -308,8 +308,8 @@ test('opening and closing an unverified backup leaves trust unloaded', t => {
   const stale = trust(f.roster);
   const opened = registry(f.file, stale, f.secret, undefined, f.witness(f.file));
   try {
-    assert.throws(() => stale.active('issuer', f.issuers[1].id, START), /witness mismatch|checkpoint/);
-    assert.throws(() => opened.history(), /witness mismatch|checkpoint/);
+    assert.throws(() => stale.active('issuer', f.issuers[1].id, START), /witness mismatch/);
+    assert.throws(() => opened.history(), /witness mismatch/);
   } finally { opened.close(); }
   assert.throws(() => stale.active('issuer', f.issuers[0].id, START), /revocations unloaded/);
 });
@@ -317,9 +317,33 @@ test('opening and closing an unverified backup leaves trust unloaded', t => {
 test('a hand-made empty revocation list does not load trust', t => {
   const f = fixture();
   t.after(f.cleanup);
-  assert.throws(() => trust(f.roster, []), /revocations unloaded/);
+  const proofs = require('../reference/proofs.cjs');
+  const registryModule = require('../reference/registry.cjs');
+  assert.equal(proofs.checkedRevocations, undefined);
+  assert.equal(proofs.issueRevocations, undefined);
+  assert.equal(require('../reference/revocation-list.cjs').issueRevocations, undefined);
   const authority = trust(f.roster);
+  for (const helper of Object.values(proofs)) {
+    if (typeof helper !== 'function') continue;
+    let made;
+    try { made = helper([]); } catch { continue; }
+    if (made && (Array.isArray(made) || typeof made === 'object'))
+      assert.throws(() => authority.remember(made), /revocations unloaded/);
+  }
   assert.throws(() => authority.remember([]), /revocations unloaded/);
+  assert.throws(() => authority.remember(Object.freeze([])), /revocations unloaded/);
+  const loaded = loadKeyRevocations(f.file, f.witness(f.file));
+  assert.throws(() => authority.remember([...loaded]), /revocations unloaded/);
+  assert.throws(() => authority.remember({mark: loaded.mark, ids: [...loaded]}), /revocations unloaded/);
+  assert.equal(registryModule.issueRevocations, undefined);
+  assert.equal(proofs.issuedRevocations, undefined);
+  for (const helper of Object.values(registryModule)) {
+    if (typeof helper !== 'function' || helper === loadKeyRevocations) continue;
+    let made;
+    try { made = helper([]); } catch { continue; }
+    if (made && (Array.isArray(made) || typeof made === 'object'))
+      assert.throws(() => authority.remember(made), /revocations unloaded/);
+  }
   assert.throws(() => authority.active('council', 'council0', START), /revocations unloaded/);
   f.populate();
   const anchor = checkpoint(f.records.closeDay(START + DAY));
@@ -335,7 +359,7 @@ test('a provider check loads key revocations without the registry storage key', 
   t.after(f.cleanup);
   f.authority.revoke('council0');
   const ids = loadKeyRevocations(f.file, f.witness(f.file));
-  assert.deepEqual([...ids.ids], ['council0']);
+  assert.deepEqual([...ids], ['council0']);
   const authority = trust(f.roster);
   authority.remember(ids);
   assert.throws(() => authority.active('council', 'council0', START), /untrusted role/);
