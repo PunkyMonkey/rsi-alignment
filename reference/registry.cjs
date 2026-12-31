@@ -183,6 +183,13 @@ function registry(path, trust, secret, createAt, witness) {
       const day = c.day + 1;
       assert(natural(now) && now >= c.seen && Math.floor(now / DAY) === day, 'cutoff');
       const cutoff = day * DAY;
+      // Issuer mandate and key activity are judged at the day's cutoff, not at
+      // the later wall clock. Members are never dropped from the eligible count.
+      // A revoked key still stops the close. An ended mandate with members who
+      // still hold valid credentials leaves eligibility uncertain, so the day
+      // is not published.
+      // TODO: once #29 lands on main, withhold this day through that path.
+      const requireIssuer = issuer => { trust.active('issuer', issuer, cutoff); };
       // Compare SQL aggregates with a separate row scan of the same transaction.
       const sql = db.prepare(`WITH current AS (
         SELECT issuer, readChoice(tag,holder,issuer,serial,validUntil,revoked,revision,sealed) AS choice
@@ -197,7 +204,7 @@ function registry(path, trust, secret, createAt, witness) {
       for (const row of db.prepare('SELECT * FROM members').iterate()) {
         const {choice} = box.open(row);
         if (row.revoked || row.validUntil <= cutoff) continue;
-        trust.active('issuer', row.issuer, now);
+        requireIssuer(row.issuer);
         const n = (seen.get(row.issuer) ?? 0) + 1;
         seen.set(row.issuer, n);
         tally.largest = Math.max(tally.largest, n);

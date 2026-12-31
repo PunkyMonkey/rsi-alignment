@@ -15,6 +15,9 @@
 /tests/coverage.test.cjs @PunkyMonkey
 /tests/settings.test.cjs @PunkyMonkey
 /tests/activation-lock.test.cjs @PunkyMonkey
+/tests/support/ @PunkyMonkey
 /review/claude/adapter/CONTRACT-EXTRA.md @PunkyMonkey
 /review/claude/adapter/README.md @PunkyMonkey
+/review/claude/activation-lock/NOTES.md @PunkyMonkey
 /.github/CODEOWNERS @PunkyMonkey
+/.github/workflows/ @PunkyMonkey
