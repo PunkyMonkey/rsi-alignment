@@ -90,13 +90,15 @@ function openDatabase(path, create, queries, witness, holdProposal, extensions =
     }
   }
 
-  function finish(pending) {
+  function finish(pending, late = false) {
     const {next, state, patch} = pending;
     if (patch.length) assert(db.applyChangeset(patch), 'recovery conflict');
     assert(fingerprint() === state, 'recovery state mismatch');
     pin(next);
     db.exec('COMMIT');
-    slot.clear(next.tip);
+    // A late proposal leaves the journal as it is. The slot still holds the
+    // newest proposal for the version before, and its clock binds the next request.
+    if (!late) slot.clear(next.tip);
   }
 
   // Preserve the original journal until the database and checkpoint commit.
@@ -104,13 +106,16 @@ function openDatabase(path, create, queries, witness, holdProposal, extensions =
   // The two successors compete for the same witness generation. Only one wins.
   function hold(prior,pending,propose) {
     const target = pending.next.tip;
-    holdProposal(db,prior,pending);
-    const next = version(stream,publicKey,prior.generation+1,fingerprint(),holdEvidence(prior.tip,target));
+    // A signed request that a late proposal overtook is recorded with the
+    // version it was made from, one step before the current one.
+    const origin = pending.overtaken ?? prior;
+    holdProposal(db,origin,pending);
+    const next = version(stream,publicKey,prior.generation+1,fingerprint(),holdEvidence(origin.tip,target));
     if (propose) confirm(prior,next.tip);
     else confirm(next,null);
     pin(next);
     db.exec('COMMIT');
-    slot.clear(target);
+    slot.clear(target,next.tip);
   }
 
   function current(guard,write) {
@@ -122,10 +127,18 @@ function openDatabase(path, create, queries, witness, holdProposal, extensions =
       const pending = slot.candidate(prior);
       const recoverable = holdProposal && canHold(pending?.retry);
       if (!matches(prior)) {
-        if (!pending?.next) throw new WitnessMismatch();
-        if (matches(pending.next)) finish(pending);
-        else if (recoverable) hold(prior,pending,false);
-        else throw new WitnessMismatch();
+        if (pending?.next && !pending.overtaken && matches(pending.next)) finish(pending);
+        else {
+          // A proposal this client replaced may have reached the witness
+          // afterwards. Complete it exactly as an accepted proposal in the slot.
+          // The slot keeps the newest proposal. If that one carries a signed
+          // intent, the next pass sets it aside like any interrupted signed
+          // request. Nothing signed is discarded.
+          const late = slot.replaced(prior).find(entry => matches(entry.next));
+          if (late) finish(late,true);
+          else if (pending?.next && recoverable) hold(prior,pending,false);
+          else throw new WitnessMismatch();
+        }
         continue;
       }
       if (recoverable) {
@@ -140,7 +153,7 @@ function openDatabase(path, create, queries, witness, holdProposal, extensions =
         }
         continue;
       }
-      if (pending?.committed) slot.clear(pending.target);
+      if (pending?.committed) slot.clear(pending.target,prior.tip);
       else if (pending) {
         assert(!pending.retry || guard.retry, 'pending consent requires signed retry');
         assert(guard.observed >= pending.observed, 'clock before interrupted check');

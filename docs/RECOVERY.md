@@ -35,6 +35,8 @@ The result describes that revision only. `pending` means the registry has an unr
 3. **Isolate.** If the witness confirms the previous version, the next write records the unaccepted holder edit in a private table. The hold and the original compete for the same witness generation. A delayed original cannot win after the hold. If the original wins first, recovery applies it.
 4. **Resume.** Keep the original journal until the local commit. If the hold itself was interrupted, reconstruct the same record and verify its fingerprint with the witness. Recheck the current state before handling another operation.
 
+5. **A request that arrives late.** A request without a signed intent, such as a provider's check or a credential renewal, is not isolated. When it gets no reply, the next request replaces it. The replaced proposal is kept beside the journal until a newer version is committed, 32 at most. If the witness turns out to have accepted a replaced proposal, recovery completes it exactly like an accepted proposal in the journal. The request that replaced it is not lost: its clock still binds the next request, and if it was signed it is set aside as in step 3. [Details and limits](#a-request-that-arrives-late).
+
 The hold applies to one holder and starting revision. A conflicting ON or OFF cannot overwrite it. A valid withdrawal can supersede either pending choice. A matching signed retry resolves the hold. No held patch enters the tally.
 
 ## Interrupted issuer revocation
@@ -55,6 +57,24 @@ What this does not do:
 - A revocation that fails before the registry can store it leaves no record. The issuer receives an error and has to send it again.
 - A late retry cannot prove eligibility at a past cutoff. The issuer signs a tag and serial, not a date.
 
+## A request that arrives late
+
+A sender can give up on a request that the network still delivers afterwards. Before this was handled, the witness could end up holding a version that the client could no longer rebuild, and the store stopped for good.
+
+- **What is kept.** Each proposal that is replaced before the witness answered, up to the newest 32 for one version. They sit in their own table beside the journal. The table is created the first time a proposal has to be kept, never by opening a store.
+- **What recovery does.** If the witness holds a version that only a kept proposal describes, that proposal is applied and checked against the witnessed fingerprint, like any accepted proposal. Nothing is decided locally. The witness decided.
+- **Clock.** The newest interrupted request stays in the journal after that. A later request with an earlier clock is refused with "clock before interrupted check", as before.
+- **Cleanup.** Completing a late proposal writes nothing to the journal. The next accepted write replaces the slot and removes what can no longer be accepted.
+
+- **A signed request is never discarded.** The newest request may carry a member's or an issuer's signed intent, such as a withdrawal that came in after a renewal got no reply. When the late renewal overtakes it, recovery completes the renewal and then sets the signed request aside in the registry's private table, exactly like any interrupted signed request. The holder sees the withdrawal as pending and the same signed request completes it. A revocation is completed by the next accepted write on that day. A daily cutoff is simply tried again.
+
+What this does not do:
+
+- **Only the newest 32 are kept.** If an older one is accepted, the store stops, as before.
+- **If the overtaken signed request cannot be set aside, the registry stops** with the reason, and both requests stay on disk. Example: the late renewal changed the very credential that an overtaken revocation names. A person has to decide that case.
+- Two writers that take turns are covered by the cleanup rules and one journal-level test. Two writers that interleave inside one cleanup step were reasoned about, not run.
+- A provider's own store has no signed requests. There the newest interrupted check only keeps its clock.
+
 ## Experiment log
 
 | Command | What to check |
@@ -64,6 +84,7 @@ What this does not do:
 | `node scripts/midnight.cjs` | Compare both cutoff outcomes with uninterrupted controls. |
 | `node scripts/revocation.cjs` | Interrupt an issuer revocation before and after acceptance, around midnight. Each case is compared with an uninterrupted control. Expectations that wait for a human decision print OPEN. |
 | `node --test tests/revocation-unit.test.cjs tests/cutoff-gap.test.cjs tests/revocation-retry.test.cjs` | Holds, signed retries, withheld days, missed ranges and a cutoff far in the future. Two held revocations completed by one write. |
+| `node --test tests/late-delivery.test.cjs` | Deliver a request after its sender gave up: a provider check, a renewal, several in a row, a damaged record, a journal put back from an earlier moment, and a withdrawal, a revocation and a cutoff that the late request overtook. |
 | `node --test tests/midnight.test.cjs` | Interrupt the hold itself. Test two pending members, delayed delivery, status permissions, revocation, expiry, tampering and the pause threshold. |
 
 In the [48-hour provider drill](../scripts/interruption.cjs), covered writes run at hours 0, 6, 12 and 18. At hour 24 the test interrupts expiry and tries a clock one millisecond earlier. The deadline survives a second crash. Fresh packets at hours 30, 36, 42 and 48 cannot restart the lease. All 12 protected writes run first on their respective attempts. Continuity between checks remains untested.
