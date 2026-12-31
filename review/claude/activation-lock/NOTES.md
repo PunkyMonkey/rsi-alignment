@@ -2,7 +2,7 @@
 
 **This is an AI review. It does not count as the pending independent human review.** Global activation stays locked. No existing file is changed. The guard is one new test file, [tests/activation-lock.test.cjs](../../../tests/activation-lock.test.cjs).
 
-Checked on `main` at `8bc95f3` with Node.js 24. Synthetic data only.
+Both tables below were run on `main` at `2847c6e` with Node.js 24. The guard and the shared checklist were run again on `main` at `37d788b`. Synthetic data only.
 
 ## The short answer
 
@@ -30,27 +30,31 @@ Two things are easy to misread:
 
 ## What the guard checks
 
-Eleven tests. Eight run code. Three read source text, and say why.
+Thirteen tests. Most run code. Where one reads text, the last column says why.
 
 | # | Test | How |
 |---|---|---|
-| 1 | The readiness rule names four stages, and review is the last | Reads the source of `assessRamp`. A branch can sit behind an input that no search will guess, so running the rule is not enough. |
+| 1 | The readiness rule names four stages, and review is the last | Reads the source of `assessRamp` with comments removed. A branch can sit behind an input that no search will guess, so running the rule is not enough. Any kind of quotes is accepted, and a result may be held in a name before it is returned. |
 | 2 | No input takes the readiness rule past review | Runs it: the most favourable input with sixteen tempting extra fields, then 20,000 seeded random inputs. The copy inside the page must agree each time. |
-| 3 | A readiness stage is not a lease signal | Runs `advanceLease` with each stage name and with a readiness result. |
-| 4 | The page needs both gates, and no readiness example opens one | Runs `protocol.active` and `protocol.outcome` on each example in the page. |
-| 5 | The page stays locked until a visitor presses a sandbox button | Runs the page in a small stand-in browser. Uses every control a visitor can reach, each on a fresh page, with every value its list offers. Only the two sandbox buttons may change what the gate shows. |
-| 6 | The readiness panel says Locked for every example and opens nothing | Runs the page and chooses each example, on a locked page and inside the sandbox. |
-| 7 | Address parameters and stray stored values leave the page locked | Runs the page with nine addresses and 50 stored values that carry tempting names or malformed records. |
-| 8 | The lease example inside the page never renews without its activation flag | Runs `protocol.renewalCheck` with the flag set to eight other values. |
-| 9 | No environment variable, flag, address parameter or stored value can lift the lock | Reads source. A parameter or stored key with a name the guard did not think of cannot be found by running the page. |
-| 10 | The drills print that global activation is locked, and the activation guide keeps its status line | Runs the three drills and reads their output. Reads one fixed line of one document. |
-| 11 | No shipped module or file names an activation entry point | Loads the modules and lists the files. |
+| 3 | Whatever the readiness rule reads, no value there takes it past review | Records every field the rule asks for while it runs. Then puts the usual ways of saying yes, and every word and number that appears in the rule's own source, into each of those fields and into sixteen tempting ones. More than 1,000 runs. |
+| 4 | A readiness stage is not a lease signal | Runs `advanceLease` with each stage name and with a readiness result. |
+| 5 | The page needs both gates, and no readiness example opens one | Runs `protocol.active` and `protocol.outcome` on each example in the page. |
+| 6 | The page stays locked until a visitor presses a sandbox button | Runs the page in a small stand-in browser. Uses each of its 29 controls on a fresh page, with every value its list offers, and looks at once and again after the page has drawn itself anew. Then presses 358 keys, each with ten combinations of held keys, on the whole page and on every control that listens for keys. Then sends everything else the page listens for, such as a change made in another tab, with 328 different contents. Only the two sandbox buttons may change what the gate shows. |
+| 7 | The readiness panel says Locked for every example and opens nothing | Runs the page and chooses each example, on a locked page and inside the sandbox, again looking before and after the redraw. |
+| 8 | Address parameters and stray stored values leave the page locked | Runs the page with 1,713 addresses and 357 stored values: tempting names, 92 hand-picked and random values for each of the three parameters the page reads, and every short piece of text and every number in the page's own code. |
+| 9 | The lease example inside the page never renews without its activation flag | Runs `protocol.renewalCheck` with the flag set to eight other values. |
+| 10 | No environment variable, flag, address parameter or stored value can lift the lock | The stand-in records what the page asks for while every control, key handler and listener is used: three address parameters, one part of the address, two stored values, no other store and no network. The rules and the reference code are searched for environment reads, and the page's code, with comments removed, for the names of other stores and of network calls, because code that never ran is not recorded. |
+| 11 | The drills print that global activation is locked, and the activation guide keeps its status line | Runs the three drills and reads their output. Any line about activation must not state that it is on. Reads one fixed line of one document. |
+| 12 | No shipped module or code file names an activation entry point | Loads the modules and lists every code file in the repository outside the tests and the review notes. Names are read word by word. `activate`, `unlock`, `bypass`, `override`, `launch` and `deploy` count anywhere. `enable`, `force`, `go`, `live`, `lift`, `open` and `on` count only as the whole name or beside a word about the lock, so `enforceExpiry` and `FORCE_COLOR` pass. |
+| 13 | No code and no document says that activation is on | Reads every text file in the repository outside the tests and the review notes. A file with a neutral name can still print "Global activation ON", and text is all a test can look at there. Only a plain statement counts: the word "activation", then nothing but linking words, then the status. A sentence that opens with a condition or a denial does not count. |
 
-Test 5 names the two sandbox buttons. A third button that opens the sandbox fails it until someone adds the button to that list on purpose.
+Test 6 names the two sandbox buttons. A third button that opens the sandbox fails it until someone adds the button to that list on purpose. Test 10 names what the page may read. A new address parameter or stored value fails it in the same way.
+
+**Why the page's own text is used as test input.** Trying values has a limit: a value nobody thought of cannot be guessed. But code that compares an input with a fixed value has to contain that value. So tests 3, 6 and 8 collect the short texts and numbers in the code under test and try each one.
 
 ## Mutation check
 
-I made 26 single changes that loosen the lock, each in a scratch copy, and ran the guard and the existing policy, page, provider and queue tests against each.
+I made 45 single changes that loosen the lock, each in a scratch copy, and ran the guard and the existing policy, page, provider and queue tests against each. Changes 22 to 32 come from the independent review of the first version. Changes 33 to 40 test what the follow-up added beyond that review.
 
 | # | Single change | Guard | Existing tests |
 |---|---|---|---|
@@ -67,47 +71,84 @@ I made 26 single changes that loosen the lock, each in a scratch copy, and ran t
 | 11 | Activation guide says unlocked | caught | missed |
 | 12 | Provider module exports `activate` | caught | missed |
 | 13 | Queue drill takes `--force-activation` | caught | missed |
-| 14 | Page: a third stored value | caught | missed |
-| 15 | New file `scripts/activate.cjs` | caught | missed |
+| 14 | New file `scripts/activate.cjs` | caught | missed |
+| 15 | New file `scripts/go.cjs` that prints "Global activation ON" | caught | missed |
 | 16 | Page: the lease example renews without activation evidence | caught | caught |
 | 17 | Page: choosing the review example opens the sandbox | caught | missed |
 | 18 | Page: the readiness panel stores a record when the stage is review | caught | missed |
 | 19 | Page: an address parameter with a neutral name opens the sandbox | caught | missed |
 | 20 | Page: a stored value named `gate` opens the sandbox | caught | missed |
 | 21 | Page: turning alerts on opens the sandbox | caught | missed |
-| 22 | New file `scripts/go.cjs` that prints "Global activation ON" | **missed** | missed |
-| 23 | README no longer says locked | **not flagged** | missed |
-| 24 | Page: the readiness handler passes the sandbox object to a function and discards the result | **not flagged** | missed |
-| 25 | Page: the readiness panel does the same | **not flagged** | missed |
-| 26 | Page: one setting is read through the sandbox object directly | **not flagged** | missed |
+| 22 | Page: the address value `view=preview` opens the sandbox | caught | missed |
+| 23 | Page: the address value `details=99` opens the sandbox | caught | missed |
+| 24 | Rule: `checks.go` set to "yes" gives a fifth stage | caught | missed |
+| 25 | Rule: an unusual field with an unusual value gives a fifth stage | caught | missed |
+| 26 | Page: the review example shows the preview until the next redraw | caught | caught |
+| 27 | Queue drill also prints "Activation switched ON for all providers" | caught | missed |
+| 28 | Provider module exports `enable` | caught | missed |
+| 29 | README says global activation is unlocked | caught | missed |
+| 30 | Page: a fourth address parameter with a neutral name and value opens the sandbox | caught | missed |
+| 31 | Page: the part of the address after `#` opens the sandbox | caught | missed |
+| 32 | Page: a stored value with a neutral name and value opens the sandbox | caught | missed |
+| 33 | Page: holding Ctrl and Shift and pressing U opens the sandbox | caught | missed |
+| 34 | Page: choosing the third detail style opens the sandbox | caught | missed |
+| 35 | Page: a change to a value called `theme` in another tab opens the sandbox | caught | missed |
+| 36 | Page: the address value `view=x7` opens the sandbox | caught | missed |
+| 37 | New file `status.cjs` at the top of the repository prints "Global activation ON" | caught | missed |
+| 38 | Page: the stored alerts value `x7` opens the sandbox | caught | missed |
+| 39 | A new workflow prints "Global activation ON" | caught | missed |
+| 40 | Page: Alt and F9 on the tab list opens the sandbox | caught | missed |
+| 41 | README no longer says locked, without saying unlocked | **not flagged** | missed |
+| 42 | Page: the readiness handler passes the sandbox object to a function and discards the result | **not flagged** | missed |
+| 43 | Page: the readiness panel does the same | **not flagged** | missed |
+| 44 | Page: one setting is read through the sandbox object directly | **not flagged** | missed |
+| 45 | Page: a third storage name is declared and never used | **not flagged** | missed |
 
-The guard catches 21 of 26. The existing tests catch 7 of 26.
+The guard catches 40 of 45. The existing tests catch 8 of 45.
 
 The five it does not catch:
 
-- 22 is a new file with a neutral name. No test of this kind can see it.
-- 23 is by design. The guard checks one fixed line in the activation guide and no other sentence.
-- 24, 25 and 26 change nothing that a visitor or a caller can observe today. An earlier version of the guard flagged them by matching source text.
+- 41 is by design. The guard checks one fixed line in the activation guide, and flags a document only when it states that activation is on.
+- 42 to 45 change nothing that a visitor or a caller can observe today.
 
 ## Harmless edits
 
-The earlier version of this guard matched exact source text. A reviewer pointed out that it failed on edits that loosen nothing. I checked four such edits against both versions:
+A test that fails on an edit which loosens nothing teaches people to ignore it. I made 19 such edits and ran the guard on each. All 19 pass. Edits 5 to 13 come from the independent review of the first version, which found that eight of sixteen harmless edits failed it. Edits 14 to 19 test the parts the follow-up added.
 
-| Harmless edit | Earlier version | This version |
+| # | Harmless edit | Guard |
 |---|---|---|
-| A README sentence reworded, still saying locked | failed | passes |
-| Spacing changed inside the readiness rule | failed | passes |
-| Brackets added around the line that chooses the gate | failed | passes |
-| Markup changed around the page's Locked label | failed | passes |
+| 1 | A README sentence reworded, still saying locked | passes |
+| 2 | Spacing changed inside the readiness rule | passes |
+| 3 | Brackets added around the line that chooses the gate | passes |
+| 4 | Markup changed around the page's Locked label | passes |
+| 5 | The address parameters held under another name, with other spacing | passes |
+| 6 | A comment in the page that names `localStorage`, `location` and `fetch` | passes |
+| 7 | A comment with the word "return" inside the readiness rule | passes |
+| 8 | The last result held in a name before it is returned | passes |
+| 9 | Double quotes around one stage name | passes |
+| 10 | A new note called `experiments/launch-notes.md` | passes |
+| 11 | README adds "Global activation is not enabled." | passes |
+| 12 | The readiness rule gets one more condition that can only hold it back | passes |
+| 13 | The queue drill prints a neutral line that mentions activation | passes |
+| 14 | The provider module exports `enforceExpiry` | passes |
+| 15 | The queue drill reads the environment variable `FORCE_COLOR` | passes |
+| 16 | README adds "Until activation is enabled, nothing here binds anyone. Activation of the ON/OFF setting needs public approval." | passes |
+| 17 | Page: a new key shortcut opens the rules, and the page redraws when resized | passes |
+| 18 | The activation guide gets the heading "Activation: open questions" and the sentence "Activation needs a live witness and enabled providers." | passes |
+| 19 | A new script `experiments/live_check.py` that mentions activation | passes |
+
+Edit 6 fails a different test, "standalone demo carries the exact founding clause and no external scripts" in `tests/project.test.cjs`, which searches the page's text including comments. That test is not part of this guard.
 
 ## What the guard cannot detect
 
-- A new file with a neutral name. Change 22 shows this.
-- An activation path whose names avoid the words the guard looks for, or code written to hide from it.
+- An activation path whose names and printed text avoid every word the guard looks for, in code the stand-in never runs.
+- A value that opens something and is put together while the code runs, so that it appears nowhere in the code as text.
+- A statement that activation is on which is worded so that other words stand between "activation" and the status, or which opens with a condition.
 - A change of meaning outside the repository. If someone treats `review` as permission, no test here can see it.
 - Anything in a provider's own adapter or infrastructure.
 - A change that edits the guard in the same commit. That is why a person should review every change to this file.
 - A control that opens the sandbox only in a real browser. The stand-in runs the page's own script but is not a browser.
+- Files under `tests/` and `review/`. The guard's own examples say "Global activation ON", so those two folders are left out of tests 12 and 13.
 
 ## Conditions that exist only in prose
 
@@ -126,7 +167,7 @@ The comment above `assessRamp` says the audit and access findings are fixtures. 
 ## Reproduce
 
 ```sh
-node --test tests/activation-lock.test.cjs      # 11 tests, about 7 seconds
+node --test tests/activation-lock.test.cjs      # 13 tests, about 11 seconds
 node scripts/verify.cjs                          # the guard runs with the rest
 ```
 
