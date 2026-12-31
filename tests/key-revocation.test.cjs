@@ -476,15 +476,13 @@ test('a list from another registry is refused before a registry attaches', t => 
   assert.equal(authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
 });
 
-test('bind refuses a stand-in that only carries a registry identity', t => {
+test('bind refuses a stand-in that carries the pinned identity', t => {
   const f = fixture();
   t.after(f.cleanup);
-  const other = fixture();
-  t.after(other.cleanup);
   f.records.close();
   const authority = pinned(f);
   const standIn = {
-    identity: other.witnessConfig(other.file),
+    identity: f.witnessConfig(f.file),
     load() {},
     persist() {},
     guard() {}
@@ -493,6 +491,45 @@ test('bind refuses a stand-in that only carries a registry identity', t => {
   const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
   t.after(() => records.close());
   assert.equal(authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
+});
+
+test('bind refuses a genuine registry with a different identity', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  f.records.close();
+  other.records.close();
+  const authority = pinned(f);
+  assert.throws(() => registry(other.file, authority, other.secret, undefined, other.witness(other.file)),
+    /revocations unloaded/);
+  const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  t.after(() => records.close());
+  assert.equal(authority.active('issuer', f.issuers[0].id, START), f.issuers[0].publicKey);
+});
+
+test('changing a registry identity after creation has no effect', t => {
+  const f = fixture();
+  t.after(f.cleanup);
+  const other = fixture();
+  t.after(other.cleanup);
+  f.records.close();
+  const authority = pinned(f);
+  let attached;
+  const bind = authority.bind.bind(authority);
+  authority.bind = next => {
+    attached = next;
+    return bind(next);
+  };
+  const records = registry(f.file, authority, f.secret, undefined, f.witness(f.file));
+  records.close();
+  const original = attached.identity;
+  try { attached.identity = other.witnessConfig(other.file); } catch {}
+  assert.equal(attached.identity, original);
+  authority.bind(attached);
+  authority.remember(loadKeyRevocations(f.file, f.witness(f.file)));
+  const foreign = trust(f.roster, other.witnessConfig(other.file));
+  assert.throws(() => foreign.bind(attached), /revocations unloaded/);
 });
 
 test('a restart after reopen still refuses a key revoked before the close', t => {

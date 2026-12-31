@@ -102,9 +102,11 @@ function trust(roster, pin) {
   }
   function bind(next) {
     assert(!store, 'registry already attached');
-    assert(require('./registry.cjs').issuedRegistry(next), 'revocations unloaded');
-    assert(next.identity && next.identity.stream === pinned.stream &&
-      next.identity.publicKey === pinned.publicKey, 'revocations unloaded');
+    const registries = require('./registry.cjs');
+    assert(registries.issuedRegistry(next), 'revocations unloaded');
+    const identity = registries.issuedIdentity(next);
+    assert(identity && identity.stream === pinned.stream &&
+      identity.publicKey === pinned.publicKey, 'revocations unloaded');
     store = next;
   }
   function unbind(current) {

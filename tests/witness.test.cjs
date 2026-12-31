@@ -42,6 +42,21 @@ test('a witness cannot be omitted, substituted, silently recreated or reset', t 
   assert.deepEqual(f.records.history(), []);
 });
 
+test('a substituted witness is refused when the stored pair is checked', t => {
+  const f = setup(t);
+  const original = f.witness(f.file);
+  const otherKey = provision(join(f.dir, 'binding-key.sqlite'));
+  f.records.close();
+  for (const patch of [{stream: digest('other')}, {publicKey: otherKey}]) {
+    const substituted = {...original, ...patch};
+    const authority = trust(f.roster, substituted);
+    const opened = registry(f.file, authority, f.secret, undefined, substituted);
+    try {
+      assert.throws(() => opened.history(), /wrong witness binding/);
+    } finally { opened.close(); }
+  }
+});
+
 test('a captured response cannot confirm another read, action or state stream', t => {
   const f = setup(t);
   const cfg = f.witness('one');

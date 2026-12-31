@@ -7,8 +7,12 @@ const {revocationsFromState, revocationsFromOpenDb} = require('./revocation-list
 const {openDatabase} = require('./database.cjs');
 
 const issuedRegistries = new WeakSet();
+const issuedIdentities = new WeakMap();
 function issuedRegistry(value) {
   return issuedRegistries.has(value);
+}
+function issuedIdentity(value) {
+  return issuedIdentities.get(value);
 }
 const {GENESIS, fingerprint} = require('./tally.cjs');
 
@@ -105,8 +109,9 @@ function registry(path, trust, secret, createAt, witness) {
     try { return state.write(() => { reloadKeys(); return action(); }, guard); }
     finally { busy--; }
   }
-  const keys = {
-    identity: Object.freeze({stream: witness.stream, publicKey: witness.publicKey}),
+  const identity = Object.freeze({stream: witness.stream, publicKey: witness.publicKey});
+  const keys = Object.freeze({
+    identity,
     load: reloadKeys,
     persist(id) {
       write(() => {
@@ -118,8 +123,9 @@ function registry(path, trust, secret, createAt, witness) {
     guard() {
       if (!busy && !db.isTransaction) read(() => {});
     }
-  };
+  });
   issuedRegistries.add(keys);
+  issuedIdentities.set(keys, identity);
   try {
     trust.bind(keys);
   } catch (error) {
@@ -289,4 +295,4 @@ function registry(path, trust, secret, createAt, witness) {
     history: () => read(() => db.prepare('SELECT * FROM totals ORDER BY day').all().map(r => ({...r}))),
     close() { trust.unbind(keys); state.close(); box.clear(); }};
 }
-module.exports = {registry, loadKeyRevocations, issuedRegistry};
+module.exports = {registry, loadKeyRevocations, issuedRegistry, issuedIdentity};
