@@ -53,7 +53,7 @@ An issuer's revocation that the witness never accepted is set aside in its own p
 
 What this does not do:
 
-- Nothing resumes publication after a withheld or missed day. Who may resolve a disputed day is an open decision in [issue #21](https://github.com/PunkyMonkey/rsi-alignment/issues/21).
+- The daily-v1 history stops at a withheld or missed day. The separate [automatic reporting trial](DISPUTES.md) can publish later verified counts with an explicit gap. It cannot renew leases. [Issue #21](https://github.com/PunkyMonkey/rsi-alignment/issues/21) tracks the governance questions.
 - A hold that nobody completes keeps that member from choosing or renewing. Only withdrawal works.
 - A revocation that fails before the registry can store it leaves no record. The issuer receives an error and has to send it again.
 - A late retry cannot prove eligibility at a past cutoff. The issuer signs a tag and serial, not a date.

@@ -16,3 +16,23 @@ A missing Tuesday must remain visible when Wednesday's count is published. Under
 ## Example
 
 Suppose Monday, Wednesday and Thursday each meet the existing participation, issuer and OFF thresholds. Tuesday cannot be verified. Monday and Wednesday are separate. Wednesday and Thursday are consecutive and establish a pause. The public report still shows Tuesday's gap.
+
+Run `node scripts/disputes.cjs` with Node.js 24. The example uses 100 fictional members, 20 choices and six issuers. Monday, Wednesday and Thursday each have 12 OFF choices. The third signed record for Tuesday arrives after Thursday with 8 OFF choices. The correction points back to Tuesday's marker. Wednesday and Thursday still establish a pause.
+
+## How the record works
+
+The [reporting module](../reference/disputes.cjs) uses a separate database and witness stream. Provision it with the first UTC day and four trusted public keys. Reopen it with the same keys and witness. A keeper signs the stream, day and fingerprint of the ordered snapshot. A duplicate delivery counts once. A keeper who signs two different snapshots for the same cutoff creates a conflict.
+
+A trial caller runs `advance(now, packets)` on each UTC cutoff and when evidence arrives. Times are milliseconds. For a long outage, advance in batches of at most 366 days to bound the recovery journal. A private snapshot contains one row per credential in ascending tag order. Each row holds the member tag, issuer, start and end of validity, accepted cancellation time if any, and ordered pairs of acceptance time and choice. A null choice records a withdrawal. Changes at exactly midnight belong to the new day. A credential must still be valid at the cutoff.
+
+A JavaScript scan and a separate SQLite query each select eligible members, find the last accepted choice and calculate all four totals. Both must agree. The database keeps signed commitments and agreed totals. The record keepers retain the original evidence. Public reports omit identities, signatures and individual choices.
+
+- Until the next midnight an unresolved count stays pending. At that deadline the next call records the gap before processing late packets, including after downtime.
+- A valid count after a gap is published on its own day. Later proof can fill a gap and establish a pause. A later contradiction appends a dispute against the prior report. Neither action overwrites an earlier entry or clears a pause.
+- Each entry links to the previous publication and any earlier entry for that day. The witness protects the local record across restarts. The [tests](../tests/disputes.test.cjs) exercise interruptions, duplicate and conflicting evidence, a delayed correction and lease expiry.
+
+## Limits and compatibility
+
+This is an opt-in reporting experiment. The [existing provider](../reference/provider.cjs) still requires complete daily-v1 history. It cannot use this report to authorize work, even after a correction. Existing registry files and activation rules stay unchanged. To stop the experiment, stop feeding the separate report and retain its files for audit.
+
+The drill simulates four keepers on one computer. It assumes truthful acceptance times, a complete snapshot from authorized issuers, a trusted clock and delivery of all available evidence. Both counters see the same input. One contradictory signer can keep a day unverifiable indefinitely. Independent operation, key rotation, evidence retention and distribution of public checkpoints remain untested. A missing historical receipt cannot be reconstructed from a new request.
