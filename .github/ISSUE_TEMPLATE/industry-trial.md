@@ -4,7 +4,7 @@ about: Share a reproducible result from an isolated synthetic trial
 title: "[Industry trial] "
 ---
 
-Use synthetic data only. Keep sensitive security findings, personal data, provider details and secrets out of public issues.
+Use synthetic data only. Get human clearance for the exact material before posting. Keep sensitive security findings, personal data, provider details and secrets out of public issues.
 
 ## What did you test?
 
@@ -12,7 +12,7 @@ Use synthetic data only. Keep sensitive security findings, personal data, provid
 - Component or adapter, described without identifying private systems
 - Local rehearsal or independently observed sandbox
 - Simulated or elapsed time
-- Human reviewer and scope, or pending
+- Independent review status and scope, or pending. Keep reviewer identities private.
 
 ## How can others reproduce it?
 
