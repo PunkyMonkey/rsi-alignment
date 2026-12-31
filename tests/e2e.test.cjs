@@ -5,6 +5,7 @@ const {spawnSync} = require('node:child_process');
 const {readdirSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {join} = require('node:path');
+const {DAY, HOUR, STEP} = require('../core/policy.cjs');
 const {open} = require('../protocol.cjs');
 
 function protocolFolders() {
@@ -35,7 +36,6 @@ test('a second close does nothing', () => {
 });
 
 test('protocol session supports ON renewal, collective OFF blocking, reopen and withdrawal status', () => {
-  const {DAY, HOUR, STEP} = require('../core/policy.cjs');
   const session = open();
   try {
     const start = session.start;
@@ -96,4 +96,55 @@ test('protocol session supports ON renewal, collective OFF blocking, reopen and 
   } finally {
     session.close();
   }
+});
+
+test('protocol session refuses invalid calls, missing-day renewal, backward clock and post-close use', () => {
+  const session = open();
+  const start = session.start;
+  const base = start + 2 * DAY;
+  try {
+    for (let i = 0; i < 20; i++) session.choose(i, i < 8 ? 'OFF' : 'ON', start);
+    session.count(start + DAY);
+    session.count(base);
+
+    // Before a lease starts.
+    assert.throws(() => session.renew(base), /lease not started/);
+    assert.throws(() => session.reopen(), /lease not started/);
+
+    // withdrawalStatus validation and before any withdrawal.
+    assert.throws(() => session.withdrawalStatus(999, 0, base), /unknown person/);
+    assert.throws(() => session.withdrawalStatus(12, -1, base), /status window/);
+    assert.equal(session.withdrawalStatus(12, 1, base), 'unknown');
+
+    // Missing-day renew matches check() by failing safe without adding lease time.
+    const issued = session.beginLease(base);
+    assert.equal(issued.expires, base + DAY);
+    const extended = session.renew(base + STEP);
+    assert.equal(extended.expires, base + STEP + DAY);
+    const missingDay = session.renew(base + DAY + 1);
+    assert.equal(missingDay.allowed, true);
+    assert.equal(missingDay.state, 'issued');
+    assert.equal(missingDay.expires, base + STEP + DAY);
+
+    // Backward clock latches a fault that persists across reopen.
+    const faulted = session.renew(base + DAY);
+    assert.equal(faulted.allowed, false);
+    assert.equal(faulted.state, 'fault');
+    assert.equal(faulted.covered, false);
+    assert.equal(faulted.protected, true);
+
+    session.reopen();
+    const afterFaultReopen = session.renew(base + DAY + STEP);
+    assert.equal(afterFaultReopen.allowed, false);
+    assert.equal(afterFaultReopen.state, 'fault');
+    assert.equal(afterFaultReopen.covered, false);
+    assert.equal(afterFaultReopen.protected, true);
+  } finally {
+    session.close();
+  }
+
+  // All three methods refuse after close().
+  assert.throws(() => session.renew(base + DAY + STEP), /session closed/);
+  assert.throws(() => session.reopen(), /session closed/);
+  assert.throws(() => session.withdrawalStatus(12, 1, base + DAY + STEP), /session closed/);
 });
