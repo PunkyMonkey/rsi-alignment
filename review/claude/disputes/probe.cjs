@@ -1,6 +1,7 @@
 // Reviewer probe for the dispute-reporting trial in reference/disputes.cjs.
-// Written for the review of PR #69 at ac7c10c. Reviewer tooling: not part of
-// the project's checks, and it changes no file. Synthetic data only.
+// Written for the review of PR #69, re-run on main after that merge.
+// Reviewer tooling: not part of the project's checks, and it changes no file.
+// Synthetic data only.
 //
 //   node review/claude/disputes/probe.cjs            this checkout
 //   node review/claude/disputes/probe.cjs <path>     another checkout
@@ -46,8 +47,46 @@ function reference(rows, cutoff) {
   }
   return {eligible, cast, off, largest: Math.max(0, ...Object.values(perIssuer))};
 }
-let seed = 20270104;
-const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+// mulberry32. Small, seeded and reproducible. Safe in JavaScript: every step
+// stays inside 32-bit integer multiply, unlike seed * 1103515245.
+let state = 20270104 >>> 0;
+function rand() {
+  state = (state + 0x6D2B79F5) >>> 0;
+  let t = state;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const rnd = n => Math.floor(rand() * n);
+const EDGE = [-2, -1, 0, 1, 2];
+const EDGE_MIN = 5;
+function emptyHits() {
+  return {start: {}, end: {}, cancellation: {}, choice: {}};
+}
+function noteHit(hits, field, time, cutoff) {
+  const delta = time - cutoff;
+  if (EDGE.includes(delta)) hits[field][delta] = (hits[field][delta] || 0) + 1;
+}
+function recordHits(hits, rows, cutoff) {
+  for (const [, , from, until, cancelled, edits] of rows) {
+    noteHit(hits, 'start', from, cutoff);
+    noteHit(hits, 'end', until, cutoff);
+    if (cancelled !== null) noteHit(hits, 'cancellation', cancelled, cutoff);
+    for (const [at] of edits) noteHit(hits, 'choice', at, cutoff);
+  }
+}
+function assertEdgeCoverage(hits) {
+  for (const field of ['start', 'end', 'cancellation', 'choice']) {
+    for (const delta of EDGE) {
+      const n = hits[field][delta] || 0;
+      assert(n >= EDGE_MIN, 'A: ' + field + ' at cutoff ' + (delta > 0 ? '+' : '') + delta + ' hit ' + n + ' times, need ' + EDGE_MIN);
+    }
+  }
+}
+function formatHits(hits) {
+  return ['start', 'end', 'cancellation', 'choice'].map(field =>
+    field + ' ' + EDGE.map(delta => (delta > 0 ? '+' : '') + delta + ':' + (hits[field][delta] || 0)).join(' ')).join('; ');
+}
 function randomRows(cutoff, issuers) {
   const near = () => cutoff + [-2, -1, 0, 1, 2, -DAY, DAY, -3 * DAY][rnd(8)];
   const rows = [];
@@ -66,6 +105,18 @@ function randomRows(cutoff, issuers) {
     }
     rows.push(['m' + String(i).padStart(4, '0'), 'issuer' + (i % issuers), from, until, cancelled, edits]);
   }
+  // One credential per cutoff offset so start, end, cancellation and choice
+  // each land on cutoff -2, -1, 0, +1 and +2 even if a later generator change
+  // stops the random rows from doing so. Tags sort after the random members.
+  for (const [j, delta] of EDGE.entries()) {
+    const t = cutoff + delta;
+    rows.push(['z' + j + 's', 'issuer0', t, START + 400 * DAY, null, [[Math.max(t, START), 'OFF']]]);
+    rows.push(['z' + j + 'e', 'issuer1', START, Math.max(t, START + 1), null, []]);
+    rows.push(['z' + j + 'c', 'issuer2', START, START + 400 * DAY, Math.max(t, START), []]);
+    const choiceAt = Math.max(t, START);
+    rows.push(['z' + j + 'h', 'issuer3', START, START + 400 * DAY, null, [[choiceAt, 'ON']]]);
+  }
+  rows.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
   return rows;
 }
 function checkChain(entries, stream) {
@@ -85,10 +136,12 @@ const out = (label, value) => console.log(label.padEnd(74), value);
 {
   const s = setup();
   let verified = 0, capped = 0, wrong = 0, gapButAllowed = 0, days = 0;
+  const hits = emptyHits();
   try {
     for (let d = 0; d < 250; d++) {
       const day = first + d, cutoff = day * DAY;
       const rows = randomRows(cutoff, rnd(5) ? 9 : 4);
+      recordHits(hits, rows, cutoff);
       const want = reference(rows, cutoff);
       const allowed = policy.issuerAllowed(want.eligible, want.largest);
       const {entries} = s.reports.advance(cutoff, s.packets(day, rows));
@@ -105,6 +158,8 @@ const out = (label, value) => console.log(label.padEnd(74), value);
   out('   not published although the third count is within the issuer limit', gapButAllowed);
   out('   not published because one issuer holds more than 20%', capped);
   out('   chain of tips, previous and replaces links recomputed', 'ok');
+  out('   cutoff-edge hits (need ' + EDGE_MIN + ' each)', formatHits(hits));
+  assertEdgeCoverage(hits);
   assert(verified > 100 && wrong === 0 && gapButAllowed === 0, 'A: the counts do not agree');
 }
 
