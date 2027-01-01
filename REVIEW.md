@@ -18,6 +18,8 @@ The `experiments/` folder tests old pinned snapshots. It does not test current `
 
 `drill/slurm/` is an optional drill. It needs a disposable root VM.
 
+The disputes trial (`reference/disputes.cjs`, `scripts/disputes.cjs`, `tests/disputes.test.cjs`, `docs/DISPUTES.md`) is outside `review-1` scope.
+
 Use Node.js 24 and Python 3.12 or newer (CI uses 3.14). The demo check needs ChromeDriver.
 
 There is no `npm test` script. Run:
