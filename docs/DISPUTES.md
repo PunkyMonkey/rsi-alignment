@@ -5,7 +5,7 @@ A missing Tuesday must remain visible when Wednesday's count is published. Under
 ## Eight rules for the trial
 
 1. Use signed records from authorized record keepers.
-2. Require three of four distinct record keepers to agree. Any valid contradictory record blocks the disputed result.
+2. Require three of four distinct record keepers to agree. The first three matching receipts decide. A later contradiction inside the 24-hour window marks the day and does not undo a pause that was already recorded. Whether that rule should change is open for human reviewers in [issue #21](https://github.com/PunkyMonkey/rsi-alignment/issues/21).
 3. Use the time the system accepted the change. A delayed request cannot change yesterday's eligibility.
 4. Apply fixed rules automatically. Neither a person nor an AI selects the outcome of a case.
 5. Wait up to 24 hours after the UTC cutoff. Then mark an unresolved day unverifiable and keep checking for evidence.
@@ -23,12 +23,12 @@ Run `node scripts/disputes.cjs` with Node.js 24. The example uses 100 fictional 
 
 The [reporting module](../reference/disputes.cjs) uses a separate database and witness stream. Provision it with the first UTC day and four trusted public keys. Reopen it with the same keys and witness. A keeper signs the stream, day and fingerprint of the ordered snapshot. A duplicate delivery counts once. A keeper who signs two different snapshots for the same cutoff creates a conflict.
 
-A trial caller runs `advance(now, packets)` on each UTC cutoff and when evidence arrives. Times are milliseconds. For a long outage, advance in batches of at most 366 days to bound the recovery journal. A private snapshot contains one row per credential in ascending tag order. Each row holds the member tag, issuer, start and end of validity, accepted cancellation time if any, and ordered pairs of acceptance time and choice. A null choice records a withdrawal. Changes at exactly midnight belong to the new day. A credential must still be valid at the cutoff.
+A trial caller runs `advance(now, packets)` on each UTC cutoff and when evidence arrives. Times are milliseconds. For a long outage, advance in batches of at most 366 days to bound the recovery journal. A call that moves the report clock forward makes a later call with an earlier time refuse as a clock rollback. A private snapshot contains one row per credential in ascending tag order. Each row holds the member tag, issuer, start and end of validity, accepted cancellation time if any, and ordered pairs of acceptance time and choice. A null choice records a withdrawal. Changes at exactly midnight belong to the new day. A credential must still be valid at the cutoff.
 
 A JavaScript scan and a separate SQLite query each select eligible members, find the last accepted choice and calculate all four totals. Both must agree. The database keeps signed commitments and agreed totals. The record keepers retain the original evidence. Public reports omit identities, signatures and individual choices.
 
 - Until the next midnight an unresolved count stays pending. At that deadline the next call records the gap before processing late packets, including after downtime.
-- A valid count after a gap is published on its own day. Later proof can fill a gap and establish a pause. A later contradiction appends a dispute against the prior report. Neither action overwrites an earlier entry or clears a pause.
+- A valid count after a gap is published on its own day. Later proof can fill a gap and establish a pause. A later contradiction on the same UTC day appends a `disputed` mark. A contradiction after that day has closed appends an `unverifiable` mark. Neither action overwrites an earlier entry or clears a pause.
 - Each entry links to the previous publication and any earlier entry for that day. The witness protects the local record across restarts. The [tests](../tests/disputes.test.cjs) exercise interruptions, duplicate and conflicting evidence, a delayed correction and lease expiry.
 
 ## Limits and compatibility

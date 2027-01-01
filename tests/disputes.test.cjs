@@ -86,6 +86,29 @@ test('a valid contradiction blocks a 3 to 1 split, in either delivery order', t 
   }
 });
 
+test('a contradiction before the third match blocks the day, and one after it does not undo a pause', t => {
+  const before = trial(t);
+  before.reports.advance(M, before.packets(monday, snapshot()));
+  const early = before.packets(monday+1, snapshot());
+  const earlyChallenge = before.packets(monday+1, snapshot(9), [3]);
+  before.reports.advance(M+DAY, [...early.slice(0,2), ...earlyChallenge]);
+  const blocked = before.reports.advance(M+DAY+1, [early[2]]);
+  assert.equal(blocked.pause, false);
+  assert.equal(blocked.entries.some(entry => entry.day === monday+1 && entry.status === 'verified'), false);
+  const closed = before.reports.advance(M+2*DAY);
+  assert.equal(closed.entries.find(entry => entry.day === monday+1).status, 'unverifiable');
+  assert.equal(closed.pause, false);
+
+  const after = trial(t);
+  after.reports.advance(M, after.packets(monday, snapshot()));
+  const recorded = after.reports.advance(M+DAY, after.packets(monday+1, snapshot()));
+  assert.equal(recorded.pause, true);
+  const marked = after.reports.advance(M+DAY+1, after.packets(monday+1, snapshot(9), [3]));
+  assert.equal(marked.entries.at(-1).status, 'disputed');
+  assert.equal(marked.entries.at(-1).replaces, recorded.entries.at(-1).tip);
+  assert.equal(marked.pause, true);
+});
+
 test('a late conflict records the dispute without deleting a pause, even on reopen', t => {
   const {reports,packets,path,witness,roster} = trial(t);
   reports.advance(M,packets(monday,snapshot()));
