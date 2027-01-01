@@ -219,6 +219,15 @@ test('the provider never renews or restarts from a gap report or a correction', 
   }
 });
 
+test('one advance call catches up at most 366 gap days', t => {
+  const {reports} = trial(t);
+  assert.throws(() => reports.advance(M+367*DAY), /catch-up/);
+  assert.deepEqual(reports.read().entries, []);
+  const caught = reports.advance(M+366*DAY);
+  assert.equal(caught.entries.length, 366);
+  assert.equal(caught.entries.every(entry => entry.status === 'unverifiable'), true);
+});
+
 test('a lost acknowledgement replays the exact publication once', t => {
   const {reports,path,roster,witness,packets} = trial(t);
   let lost = false;
