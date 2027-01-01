@@ -10,6 +10,7 @@ Everything in this folder can be run again. Use Node.js 24 and Python 3.12 or ne
 |---|---|---|
 | [activation-lock/](activation-lock/NOTES.md) | Where the activation lock lives and what the guard test checks. The test is `tests/activation-lock.test.cjs`. | `node --test tests/activation-lock.test.cjs` |
 | [adapter/](adapter/README.md) | A second provider adapter written from the contract alone, and [30 extra checks](adapter/CONTRACT-EXTRA.md) of the provider contract. | `node --test tests/independent-adapter.test.cjs tests/provider-contract-extra.test.cjs` |
+| [disputes/](disputes/NOTES.md) | A probe of the dispute-reporting trial in `reference/disputes.cjs`: a third count, a check of every link, and five behaviours left for a decision. | `node review/claude/disputes/probe.cjs` |
 | [fuzz/registry-model.cjs](fuzz/registry-model.cjs) | Random sequences of registry operations with lost requests and lost replies, compared step by step with a small model. | `node review/claude/fuzz/registry-model.cjs [seed] [sequences] [steps] [tree]` |
 | [fuzz/registry-model-planted.cjs](fuzz/registry-model-planted.cjs) | Plants defects in a scratch copy and checks that the model test notices them. | `node review/claude/fuzz/registry-model-planted.cjs` |
 | [fuzz/tally-fuzz.cjs](fuzz/tally-fuzz.cjs) | Random public histories, decided by the JavaScript counter and replayed by the Python one. | `node review/claude/fuzz/tally-fuzz.cjs 1 2000 \| python3 -B review/claude/fuzz/tally_fuzz.py` |
